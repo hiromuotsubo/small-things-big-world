@@ -46,49 +46,66 @@ function flight(p,still){
 }
 
 
+// Keep the rolled tip and the mint stripe intact. The flat-water plate and
+// crest share their horizon, so no cut ever passes through the paste.
+let crestPlate;
+function makeCrest(){
+  const layer=document.createElement('canvas');
+  layer.width=1672;layer.height=941;
+  const g=layer.getContext('2d');
+  g.drawImage(art.paste,0,0,1672,941);
+  g.globalCompositeOperation='destination-in';
+  for(const args of [[1330,0,1640,0],[0,106,0,0],[0,716,0,860]]){
+    const mask=g.createLinearGradient(...args);
+    mask.addColorStop(0,'#000');mask.addColorStop(1,'#0000');
+    g.fillStyle=mask;g.fillRect(0,0,1672,941);
+  }
+  return layer;
+}
+// Sample the white and mint bands from the same crest. Feather the far
+// end into the wave and seat the rounded near end inside the threaded lip.
+let bead;
+function makeBead(){
+  const c=document.createElement('canvas');c.width=240;c.height=128;
+  const g=c.getContext('2d');
+  g.drawImage(art.paste,804,136,210,163,0,0,240,128);
+  g.globalCompositeOperation='source-atop';
+  const rim=g.createLinearGradient(0,0,0,128);
+  ['#16413c66','#ffffffe0','#faffef00','#0528268a'].forEach((color,i)=>rim.addColorStop([0,.19,.49,1][i],color));
+  g.fillStyle=rim;g.fillRect(0,0,240,128);
+  g.globalCompositeOperation='destination-in';
+  const fade=g.createLinearGradient(0,0,240,0);
+  fade.addColorStop(0,'#0000');fade.addColorStop(.79,'black');fade.addColorStop(1,'black');
+  g.fillStyle=fade;g.fillRect(0,0,240,128);
+  return c;
+}
 function surf(p,still){
-  const extrude=ease(.018,.493,p),ride=ease(.55,.992,p),lift=ease(.475,.645,p);
-  const focus=still?.61:.18+.68*extrude-.29*ease(.47,.6,p)+.36*ride;
-  stage('paste',focus,still?1:1+.084*ride);
-  // Follow the centre of the raised mint stripe, starting at the flat surface.
-  const crest=t=>{
-    const a=Math.min(1,t/.677),b=clamp((t-.677)/.323);
-    return [884*a+363*Math.sin(1.74*b),645-422*ease(.04,.972,a)+287*(1-Math.cos(b*1.57))];
-  };
-  const [X,Y]=crest(extrude);
-  if(extrude<1){
-    ctx.save();
-    ctx.drawImage(art.paste,1361,0,306,743,0,0,1672,743);
-    if(extrude>0){
-      const cut=new Path2D();
-      // Taper towards the foot of the breaking wave, ending under the nozzle.
-      const curl=ease(.54,.84,extrude);
-      const wall=Math.min(940,X+22);
-      cut.moveTo(-5,-10);cut.lineTo(wall,-10);cut.lineTo(wall,Y-49);
-      cut.bezierCurveTo(wall+96,Y+55,wall-96,551,wall+324*curl,756);
-      cut.lineTo(-5,756);cut.closePath();
-      if(extrude>.59){
-        for(let i=83;i<=140*extrude;i++){
-          const t=i/140,[x,y]=crest(t);
-          const r=116-35*ease(.8,1,t);
-          cut.moveTo(x+r,y);cut.arc(x,y,r,0,0+TAU);
-        }
-      }
-      ctx.clip(cut);ctx.drawImage(art.paste,0,0,1672,941);
+  const extrude=ease(.028,.47,p),rise=ease(.19,.59,p),ride=ease(.59,.99,p);
+  const lift=ease(.405,.592,p),touch=ease(0,.061,p);
+  const focus=still?.53:.05+.73*extrude-.48*rise+.55*ride;
+  stage('paste',focus,still?1:1+.056*ride);
+  const sx=.22+.78*extrude,sy=.087*touch+.246*extrude+.667*rise;
+  if(rise<1){
+    ctx.drawImage(art.paste,1370,0,300,748,0,0,1672,748);
+    if(sy>0){
+      crestPlate??=makeCrest();
+      ctx.drawImage(crestPlate,0,694*(1-sy),1672*sx,941*sy);
     }
-    ctx.restore();
   }
   if(lift<1){
-    const x=X+39+lift*900,y=Y-37-lift*596;
-    const neck=new Path2D();neck.moveTo(X,Y);neck.quadraticCurveTo(X+48,Y,x,y);
-    if(lift<.093&&p>.01){
-      const k=(1-lift/.093)*ease(.01,.091,p);
-      trace(neck,91*k,'#def4e9');trace(neck,35*k,'#50cdbf');
+    const x=1223*sx+lift*842,y=694-363*sy-84+41*touch-523*lift;
+    const angle=-.48+.265*extrude;
+    prop('tube',x,y,985,angle,.036,.53,1-.16*extrude);
+    const flow=ease(.02,.075,p)*(1-ease(.405,.451,p));
+    if(flow>0){
+      bead??=makeBead();
+      ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(flow,flow*(1-.19*extrude));
+      ctx.clip(new Path2D('M0 -40C19 -34 22 35 0 42C-80 48 -136 77 -204 38Q-221 -21 -200 -64C-120 -50 -120 -44 0 -40Z'));
+      ctx.drawImage(bead,-124,-67,148,142);ctx.restore();
     }
-    prop('tube',x,y,904,-.46+.26*extrude,.035,.51,1-.18*extrude);
   }
   if(ride>0){
-    const x=577+860*ride,y=436+290*ease(0,.74,ride)+11*Math.sin(ride*10);
+    const x=577+860*ride,y=436+284*ease(0,.74,ride)+9*Math.sin(ride*10);
     const tilt=.43-.54*ease(.23,.8,ride);
     ctx.save();ctx.globalAlpha=ease(0,.089,ride);
     ground(x,y,74,tilt);
