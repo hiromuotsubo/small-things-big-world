@@ -118,3 +118,16 @@ test('ペーストが出た後で水面が上がり、巻き波を作ってか�
   assert.equal(breaker(.75).curl,1);
   assert.ok(breaker(.75).ride>0);
 });
+
+test('題字と目次と全景の見出しに欠けた字形がない',()=>{
+  const files=['timeline','lettering','collection'];
+  const script=files.map(f=>readFileSync('dist/'+f+'.js','utf8')).join('\n');
+  const titles=[...script.matchAll(/\['([^']+)',\w+,\[/g)].map(m=>m[1]);
+  assert.equal(titles.length,count);
+  const {wordmark,caption}=vm.runInNewContext(script.split('const chapters=')[0]+';({wordmark,caption})');
+  assert.match(wordmark(),/class="seed"/);
+  for(const text of ['Scene Index',...titles]){
+    assert.equal(caption(text).match(/<path/g).length,text.replaceAll(' ','').length);
+    assert.ok(caption(text).includes('>'+text+'</span>'));
+  }
+});
