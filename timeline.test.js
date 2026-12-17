@@ -6,9 +6,9 @@ const {frame,count}=require('./dist/timeline.js');
 
 test('山から銀河まで十二景を順番に通る',()=>{
   assert.equal(count,12);
-  assert.equal(frame(-.1).p,0);
-  assert.equal(frame(1.2).id,11);
-  assert.equal(frame(1).p,1);
+  assert.deepEqual(frame(0),frame(1));
+  assert.equal(frame(-.001).id,11);
+  assert.equal(frame(1.001).id,0);
   for(let i=0;i<count;i++){
     assert.equal(frame((i+.105)/count).id,i);
     assert.ok(Math.abs(frame((i+.5)/count).p-.5)<1e-8);
@@ -18,13 +18,13 @@ test('停止と逆送りで同じ位置に同じ進行度を返す',()=>{
   const points=Array.from({length:1201},(_,i)=>i/1200);
   const forward=points.map(x=>frame(x));
   assert.deepEqual(forward,points.toReversed().map(x=>frame(x)).reverse());
-  for(let i=1;i<forward.length;i++){
+  for(let i=1;i<forward.length-1;i++){
     const a=forward[i-1],b=forward[i];
     assert.ok(b.id>a.id || b.p>=a.p);
   }
 });
-test('全11境界で前景と次景を等しく重ねる',()=>{
-  for(let i=1;i<count;i++){
+test('全12境界で前景と次景を等しく重ねる',()=>{
+  for(let i=1;i<=count;i++){
     const a=frame(i/count-1e-8),b=frame(i/count);
     assert.ok(Math.abs(a.fade-.5)<1e-8);
     assert.equal(b.fade,.5);assert.equal(b.neighbor,a.id);assert.equal(a.neighbor,b.id);
@@ -52,4 +52,14 @@ test('本番HTMLの順にスクリプトを読み、各描画関数と全素材�
     for(const key of art)assert.ok(existsSync('dist/art/'+key+'.webp'),key);
   }
   assert.ok(existsSync('dist/art/previews.webp'));
+});
+
+test('周回をまたいでも同じ絵を返し、銀河の終端と山の開始を結ぶ',()=>{
+  for(let i=-120;i<=120;i++){
+    const t=i/137;
+    assert.deepEqual(frame(t),frame(t+1));
+    assert.deepEqual(frame(t),frame(t-1));
+  }
+  assert.equal(frame(0).neighborPhase,1);
+  assert.equal(frame(.9999).neighborPhase,0);
 });
