@@ -205,3 +205,31 @@ test('タブとホーム用の画像が揃い、共有画像と正規URLの配�
   }
   for(const name of ['favicon.ico','favicon.svg','share.jpg'])assert.ok(existsSync('dist/'+name));
 });
+
+test('Vercelの本番URLを正規リンクと共有カードに反映し、distだけを配信する',t=>{
+  const {mkdtempSync, mkdirSync, copyFileSync, rmSync}=require('node:fs');
+  const {execFileSync}=require('node:child_process');
+  const {join}=require('node:path');
+  const {tmpdir}=require('node:os');
+  const config=JSON.parse(readFileSync('vercel.json','utf8'));
+  assert.equal(config.outputDirectory,'dist');
+  assert.equal(config.buildCommand,'node scripts/vercel-build.mjs');
+  const dir=mkdtempSync(join(tmpdir(),'small-things-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  for(const file of ['scripts/vercel-build.mjs','dist/index.html']){
+    mkdirSync(join(dir,file.split('/')[0]));
+    copyFileSync(file,join(dir,file));
+  }
+  for(const host of ['miniatures.example.org','new.example.org']){
+    execFileSync(process.execPath,['scripts/vercel-build.mjs'],{
+      cwd:dir,env:{VERCEL_PROJECT_PRODUCTION_URL:host}
+    });
+    const html=readFileSync(join(dir,'dist/index.html'),'utf8');
+    const origin='https://'+host+'/';
+    assert.ok(html.includes('rel="canonical" href="'+origin+'"'));
+    assert.ok(html.includes('property="og:url" content="'+origin+'"'));
+    assert.ok(html.includes('property="og:image" content="'+origin+'share.jpg"'));
+    assert.ok(html.includes('name="twitter:image" content="'+origin+'share.jpg"'));
+    assert.doesNotMatch(html,/chatgpt\.site/);
+  }
+});
