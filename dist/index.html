@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Small Things, Big World.</title>
-<meta name="description" content="Scroll through a miniature world made of powdered sugar, a zipper and a cup of coffee.">
+<meta name="description" content="Scroll through twelve miniature worlds, from a dusting of sugar to a galaxy in a coffee cup.">
 <link rel="preload" href="art/ridge.webp" as="image">
 <link rel="stylesheet" href="screen.css">
 <script defer src="timeline.js"></script>
@@ -12,11 +12,17 @@
 <script defer src="mountain.js"></script>
 <script defer src="canal.js"></script>
 <script defer src="coffee.js"></script>
+<script defer src="motion.js"></script>
+<script defer src="peaks.js"></script>
+<script defer src="journey.js"></script>
+<script defer src="tides.js"></script>
+<script defer src="twilight.js"></script>
+<script defer src="collection.js"></script>
 <script defer src="main.js"></script>
 </head>
 <body>
 <main>
-<canvas aria-hidden="true"></canvas>
+<canvas role="img" aria-label="Sugar Peaks"></canvas>
 <div class="shade"></div>
 <header>
 <button id="home" aria-label="Return to the start">
@@ -28,7 +34,7 @@
 </header>
 <h1>Small Things,<br><em>Big World<span>.</span></em></h1>
 <footer>
-<div class="current" aria-live="polite" aria-atomic="true"><div class="count"><span id="num">01</span><span class="line"><i></i></span>03</div><h2>Sugar Peaks</h2></div>
+<div class="current" aria-live="polite" aria-atomic="true"><div class="count"><span id="num">01</span><span class="line"><i></i></span>12</div><h2>Sugar Peaks</h2></div>
 <button id="scroll"><span class="down">↓</span><span id="hint">Scroll to explore</span></button>
 <nav aria-label="Change scene"><button id="prev" aria-label="Previous scene">←</button><button id="next" aria-label="Next scene">→</button></nav>
 </footer>
@@ -37,10 +43,6 @@
 </main>
 <dialog aria-labelledby="heading">
 <div class="top"><h2 id="heading">Scene index</h2><button id="close" aria-label="Close index">×</button></div>
-<div class="choices">
-<button data-scene="0"><img src="art/winter.webp" alt="" loading="lazy"><span>01</span> Sugar Peaks</button>
-<button data-scene="1"><img data-src="art/canal.webp" alt=""><span>02</span> Unzip the Canal</button>
-<button data-scene="2"><img data-src="art/coffee.webp" alt=""><span>03</span> Cosmic Coffee</button>
-</div>
+<div class="choices"></div>
 </dialog>
 </body></html>
