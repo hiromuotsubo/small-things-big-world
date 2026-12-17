@@ -42,3 +42,25 @@ function spray(x,y,U,t,sign,amount=1,color='#fffefa'){
   }
   ctx.restore();
 }
+
+// All scenic layers share the same camera. Portrait crops follow the action,
+// with a solid coloured mount above and below the model.
+function stage(name,focus=.5,zoom=1){
+  const W=Math.max(w,Math.min(h*1.776,w*1.71))*zoom,H=W*941/1672;
+  const x=(w-W)*focus,headroom=name==='bare'&&h<=H*1.06;
+  const y=headroom?h*.113:(h-H)*.5;
+  const photo=art[name];
+  ctx.save();
+  if(y>0){
+    const paper={empty:'#c3e1ee',carton:'#a9d7d7',bare:'#ffda85',grove:'#c7cea1',paste:'#b7d6ec'};
+    ctx.fillStyle=paper[name]||'#c9dccf';
+    ctx.fillRect(0,0,w,h);
+    if(headroom)ctx.drawImage(art.ribbon,0,0,1672,4,x,0,W,y+1);
+  }
+  ctx.translate(x,y);ctx.scale(W/1672,H/941);
+  ctx.drawImage(photo,0,0,1672,941);
+}
+function ground(x,y,r,tilt=0){
+  shade(x+ r*.27,y,r*1.25,r*.24,tilt,.58);
+  shade(x,y,r*.76,r*.105,tilt,.84);
+}
