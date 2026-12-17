@@ -2,14 +2,15 @@ function stairs(p,still){
   const open=ease(0,.76,p);
   stage('carton',.5,still?1:1+.045*p);
   // A continuous kraft liner recedes up the true corrugated cross-section.
-  const y=955-978*open;
+  const y=998-1021*open;
   const edge=Y=>Math.max(332,878-Y*.558);
+  if(y>941)ctx.drawImage(art.plain,0,0,1672,941);
   if(open<1){
     ctx.save();
     // Restrict the before plate to the torn swath, including the lifted top flap.
     const swath=new Path2D();
-    swath.moveTo(745,-4);swath.lineTo(1230,-4);swath.lineTo(1208,145);
-    swath.lineTo(1085,219);swath.lineTo(1036,946);swath.lineTo(302,946);
+    swath.moveTo(745,-4);swath.lineTo(1230,-4);swath.lineTo(1248,262);
+    swath.lineTo(1085,289);swath.lineTo(1036,946);swath.lineTo(302,946);
     swath.lineTo(753,155);swath.closePath();ctx.clip(swath);
     const peel=new Path2D();
     peel.moveTo(-10,-10);peel.lineTo(1680,-10);
@@ -18,7 +19,7 @@ function stairs(p,still){
     }
     peel.closePath();ctx.clip(peel);
     ctx.drawImage(art.plain,0,0,1672,941);
-    ctx.fillStyle='#40202c15';ctx.fillRect(0,180,1672,780);
+
     ctx.restore();
     if(y>150){
       const a=edge(y),b=1008;
@@ -88,37 +89,71 @@ function road(p,still){
   ctx.restore();
 }
 
+let carpet;
+const curlNodes=[[893,493,56],[869,394,144],[792,345,133],[704,357,111],
+  [582,424,98],[486,500,73],[363,520,61],[276,461,66],[264,369,76],
+  [329,315,74],[397,346,57],[387,386,41],[349,390,21]];
+function curlPoint(t){
+  const k=Math.floor(t),f=t-k;
+  return curlNodes[k].map((v,j)=>v*(1-f)+curlNodes[Math.min(k+1,curlNodes.length-1)][j]*f);
+}
+function curlLength(p){
+  return 12*ease(.048,.412,p)*(1-ease(.57,.814,p));
+}
 function autumn(p,still){
-  const color=ease(.42,.94,p);
-  stage('grove',still?.405:.63-.52*color,still?1:1+.11*color);
-  // Follow the curl from blade to rim. The blank plate covers only uncut wood.
-  if(p<.43){
-    ctx.save();
-    const nodes=[[893,493,60],[869,394,142],[792,345,133],[704,357,111],
-      [582,424,98],[486,500,73],[363,520,61],[276,461,66],[264,369,76],
-      [329,315,74],[397,346,57],[387,386,41],[349,390,21]];
+  const color=ease(.4,.97,p),turn=ease(.015,.77,p);
+  stage('brass',still?.44:.83-.68*ease(.04,.46,p)+.21*color,still?1:1+.095*color);
+  // Reflected studio strip passing over the facets of the rotating pencil.
+  ctx.save();
+  ctx.clip(new Path2D('M1366 306L1672 166V304L1409 421Q1364 380 1366 306'));
+  const axis=136+.5*86*Math.sin(turn*TAU*3-1.8);
+  ctx.translate(1367,298);ctx.rotate(-.401);
+  const band=axis-80;
+  ctx.fillStyle=gradient(0,band-45,0,band+38,'#40040900','#3d071260','#fff8de75','#dc070800');
+  ctx.fillRect(-40,-50,430,230);ctx.restore();
 
-    ctx.save();ctx.drawImage(art.brass,0,0,1672,941);ctx.restore();
-    const sweep=ease(0,.43,p)*(nodes.length-1),mask=new Path2D();
-    for(let i=0;i<=sweep*11;i++){
-      const t=i/11,k=Math.floor(t),f=t-k;
-      const [x,y,r]=nodes[k].map((v,j)=>v*(1-f)+nodes[Math.min(k+1,nodes.length-1)][j]*f);
-      mask.moveTo(x+r,y);mask.arc(x,y,r,0,TAU);
+  const length=curlLength(p);
+  if(length>0){
+    ctx.save();
+    const mask=new Path2D();
+    for(let i=0;i<=Math.ceil(length*11);i++){
+      const [x,y,r]=curlPoint(Math.min(length,i/11)),radius=r*ease(0,.8,length);
+      mask.moveTo(x+radius,y);mask.arc(x,y,radius,0,TAU);
     }
+    ctx.globalAlpha=ease(0,1.7,length);
     ctx.clip(mask);ctx.drawImage(art.grove,0,0,1672,941);ctx.restore();
   }
-  ctx.save();
-  ctx.globalCompositeOperation='color';ctx.globalAlpha=.9*color;
-  ctx.fillStyle=gradient(0,534,0,840,'#d4650b00','#d13907','#e15509','#ef910600');
-  ctx.fillRect(0,532,697,320);ctx.restore();
-  for(let i=0;i<88;i++){
-    const [a,b,c,d]=dust[i],birth=.394+.385*a;
-    const t=(p-birth)/(.25+c*.34);
-    if(t<0||t>1)continue;
-    const x=350+(b-.5)*762*t+93*Math.sin(7*t+c*4)*t;
-    const y=385+(328+178*d)*(.42*t+.58*t*t);
-    ctx.save();ctx.globalAlpha=ease(0,.14,t)*(1-ease(.84,1,t));
-    prop('leaf',x,y,12+45*d,TAU*(t+b),.52,.52,.15+.85*Math.abs(Math.cos(9*t+b)));
+  if(p>.36){
+    carpet??=arrivalPlate(art.carpet,(x,y,i)=>{
+      const patches=.018*Math.sin(82*x+12*y)*Math.cos(56*y)+.075*(rand(i)-.5);
+      return .432+Math.abs(x-.205)*.47+Math.abs(y-.796)*.35+patches+.32*ease(.71,.43,y);
+    },.046);
+    ctx.save();ctx.beginPath();ctx.rect(0,530,1672,411);ctx.clip();
+    ctx.drawImage(carpet(p),0,0);ctx.restore();
+    if(w/h<1){
+      // The foreground gradually loses focus below the tabletop.
+      ctx.save();
+      ctx.fillStyle=gradient(0,941,0,1330,'#acb288','#777857');
+      ctx.fillRect(0,941,1672,1250);
+      ctx.globalAlpha=ease(.45,.87,p);
+      ctx.fillStyle=gradient(0,941,0,1330,'#912719','#4d1c1d');
+      ctx.fillRect(0,941,1672,1250);ctx.restore();
+    }
+  }
+  // A leaf opens at the wood's moving edge, turns broadside and settles.
+  for(let i=0;i<186;i++){
+    const [a,b,c,d]=dust[i],birth=.184+.586*a;
+    const t=(p-birth)/(.161+.067*c);
+    if(t<=0||t>1)continue;
+    const [X,Y]=curlPoint(curlLength(birth));
+    const reach=350+890*ease(.41,.78,birth);
+    const target=350+(b-.42)*reach*1.56+416*ease(.41,.78,birth);
+    const x=X+(target-X)*ease(0,1,t)+98*Math.sin(7*t+c*5)*Math.sin(Math.PI*t);
+    const y=Y+(734+202*d-Y)*(.26*t+.74*t*t)-105*Math.sin(t*Math.PI);
+    const spread=ease(0,.187,t);
+    ctx.save();ctx.globalAlpha=spread*(1-ease(.9,1,t));
+    prop('leaf',x,y,(22+54*d)*spread,TAU*(t*.76+b),.52,.52,
+      (.23+.77*Math.abs(Math.cos(8*t+b)))*(1-.67*ease(.86,1,t)));
     ctx.restore();
   }
   ctx.restore();
