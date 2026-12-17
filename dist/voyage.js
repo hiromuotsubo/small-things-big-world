@@ -139,33 +139,16 @@ function passage(id,t){
       }
       ribbon.closePath();
       trace(ribbon,1+U*.012*peak,'rgba(208,255,247,'+peak+')');
-      ctx.clip(ribbon);showView(to,1+.3*(1-amount),.5,.76);
+      ctx.clip(ribbon);showView(to,1+.12*(1-amount),.5,.38);
       break;
     }
-    case 8:{
-      // Follow the foam across the stage until the open sea appears.
-      showView(from);
-      const edge=y=>w*(1.52*amount-.26+.15*Math.sin(5*y-1.8*amount));
-      const surfLine=curve(y=>[edge(y),y*h]);
-      const reveal=new Path2D(surfLine);
-      reveal.lineTo(0,h);reveal.lineTo(0,0);reveal.closePath();
-      ctx.save();ctx.clip(reveal);showView(to);ctx.restore();
-      trace(surfLine,1+U*.026*peak,'#c5fbf0b0');
-      trace(surfLine,1+U*.01*peak,'#fffef5');
-      for(let i=0;i<220;i++){
-        const [a,b,c,d]=dust[i];
-        ctx.globalAlpha=peak*(1-b)*.91;
-        dot(edge(a)+U*.12*b*(c-.36),h*a,U*(.001+.008*d*d),'#ffffff');
-      }
-      break;
-    }
-    case 9:
+    case 8:
       showView(from,1+.18*amount,.85,.74);
       ctx.fillStyle=gradient(0,0,0,h,'#0b1346','#322668b0','#561042');
       ctx.globalAlpha=.89*peak;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1;
       cross(.25,.937,1+.13*(1-amount),.66,.76);
       break;
-    case 10:{
+    case 9:{
       const L=Math.min(.98*h,w*1.38),x=w*.484+L*.01,y=h*.419+L*.018;
       showView(from,1+amount*3,x/w,y/h);
       const r=Math.hypot(w,h)*.85*ease(.28,1,t)**2;

@@ -4,10 +4,10 @@ const {readFileSync,existsSync}=require('node:fs');
 const vm=require('node:vm');
 const {frame,count}=require('./dist/timeline.js');
 
-test('山から星座まで十一景を順番に通る',()=>{
-  assert.equal(count,11);
+test('山から星座まで十景を順番に通る',()=>{
+  assert.equal(count,10);
   assert.deepEqual(frame(0),frame(1));
-  assert.equal(frame(-.001).id,10);
+  assert.equal(frame(-.001).id,count-1);
   assert.equal(frame(1.001).id,0);
   for(let i=0;i<count;i++){
     assert.equal(frame((i+.105)/count).id,i);
@@ -23,7 +23,7 @@ test('停止と逆送りで同じ位置に同じ進行度を返す',()=>{
     assert.ok(b.id>a.id || b.p>=a.p);
   }
 });
-test('全11境界で前景と次景の端点をつなぎの中央に合わせる',()=>{
+test('全10境界で前景と次景の端点をつなぎの中央に合わせる',()=>{
   for(let i=1;i<=count;i++){
     const a=frame(i/count-1e-8),b=frame(i/count);
     assert.ok(Math.abs(a.fade-.5)<1e-8);
@@ -73,13 +73,13 @@ test('目次と単体版に未使用の素材や廃止した景を残さない',
   const used=new Set(['previews',...items.flatMap(item=>item[2])]);
   assert.deepEqual(new Set(readdirSync('dist/art').filter(n=>n.endsWith('.webp')).map(n=>n.slice(0,-5))),used);
   assert.equal(items.at(-1)[0],'Paper Orion');
-  assert.doesNotMatch(scripts+code,/coffee|galaxy/i);
+  assert.doesNotMatch(scripts+code,/coffee|galaxy|Mint Break|toothpaste|surfer/i);
 });
 
 function motionModel(){
-  const files=['timeline','peaks','journey','tides'];
+  const files=['timeline','peaks','journey'];
   return vm.runInNewContext(files.map(f=>readFileSync('dist/'+f+'.js','utf8')).join('\n')+
-    '\n;({payout,pouring,breaker})');
+    '\n;({payout,pouring})');
 }
 
 test('瓶が傾き、流出した分だけ遅れて積もり、最後に流れが止まる',()=>{
@@ -109,14 +109,17 @@ test('道が伸びると同時にテープが回転し、巻き径が小さく�
   }
 });
 
-test('ペーストが出た後で水面が上がり、巻き波を作ってから人が乗る',()=>{
-  const {breaker}=motionModel();
-  const early=breaker(.22),middle=breaker(.44),late=breaker(.6);
-  assert.ok(early.lay>0 && early.swell===0 && early.curl===0);
-  assert.ok(middle.lay===1 && middle.swell>0 && middle.curl===0);
-  assert.ok(late.curl>0 && late.ride===0);
-  assert.equal(breaker(.75).curl,1);
-  assert.ok(breaker(.75).ride>0);
+test('運河から夕景、星空へ進み、目次の各写真と説明が一対一で対応する',()=>{
+  const html=readFileSync('dist/index.html','utf8');
+  const files=[...html.matchAll(/defer src="(.+?)"/g)].map(m=>m[1]).filter(n=>n!=='main.js');
+  const code=files.map(n=>readFileSync('dist/'+n,'utf8')).join('\n');
+  const {collection,postcards,descriptions}=vm.runInNewContext(code+'\n;({collection,postcards,descriptions})',
+    {document:{querySelector:()=>({getContext:()=>({})})}});
+  assert.deepEqual(Array.from(collection.slice(-3),c=>c[0]),['Unzip the Canal','Citrus Dusk','Paper Orion']);
+  assert.equal(postcards.length,count);
+  assert.equal(descriptions.length,count);
+  assert.ok(postcards.every(p=>p>0&&p<1));
+  assert.doesNotMatch(code+html+readFileSync('dist/main.js','utf8'),/chapters|<h3|ひとさじの粉砂糖|スクロールで、身近なもの/);
 });
 
 test('題字と目次と全景の見出しに欠けた字形がない',()=>{
@@ -124,7 +127,7 @@ test('題字と目次と全景の見出しに欠けた字形がない',()=>{
   const script=files.map(f=>readFileSync('dist/'+f+'.js','utf8')).join('\n');
   const titles=[...script.matchAll(/\['([^']+)',\w+,\[/g)].map(m=>m[1]);
   assert.equal(titles.length,count);
-  const {wordmark,caption}=vm.runInNewContext(script.split('const chapters=')[0]+';({wordmark,caption})');
+  const {wordmark,caption}=vm.runInNewContext(script.split('const collection=')[0]+';({wordmark,caption})');
   assert.match(wordmark(),/class="seed"/);
   for(const text of ['Scene Index',...titles]){
     assert.equal(caption(text).match(/<path/g).length,text.replaceAll(' ','').length);
@@ -173,11 +176,11 @@ test('長さの異なる各景で作品の中央、境界、逆送りが一致�
     }
   }
 });
-test('滑走・走行の途中と両端でも箱庭の描画を一度だけ呼ぶ',()=>{
+test('全景の途中と両端でも箱庭の描画を一度だけ呼ぶ',()=>{
   const calls=[];
   const collection=Array.from({length:count},(_,i)=>[null,(p,still)=>calls.push([i,p,still])]);
   const draw=vm.runInNewContext(readFileSync('dist/voyage.js','utf8')+'\n;drawScene',{collection});
-  for(const id of [1,4,8]){
+  for(let id=0;id<count;id++){
     for(const still of [false,true]){
       for(const p of [0,.41,.53,.66,.75,.88,.95,1,.75,.53,0]){
         draw(id,p,still);

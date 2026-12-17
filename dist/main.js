@@ -50,9 +50,7 @@ function reveal(){
     source.animate([{transform:'none'},{transform:offset+' scale('+b.width/a.width+')'}],
       {...timing,easing:'cubic-bezier(.34,.03,.1,1)'});
   }
-  for(const el of [meter,$('#intro p')]){
-    el.animate([{opacity:1},{opacity:0,transform:'translateY(6px)'}],{duration:255,fill:'forwards'});
-  }
+  meter.animate([{opacity:1},{opacity:0,transform:'translateY(6px)'}],{duration:255,fill:'forwards'});
   entryEvents.signal.addEventListener('abort',()=>windowIn.cancel(),{once:true});
   windowIn.onfinish=completeEntry;
   addEventListener('resize',completeEntry,{once:true,signal:entryEvents.signal});
@@ -62,8 +60,8 @@ function finishIntro(){
   painted=true;
   meter.setAttribute('aria-valuenow','100');
   intro.style.setProperty('--loaded',1);
-  if(skip)return completeEntry();
-  setTimeout(reveal,Math.max(0,2950-(performance.now()-startTime)));
+  if(skip||reduced.matches)return completeEntry();
+  setTimeout(reveal,Math.max(0,1450-(performance.now()-startTime)));
 }
 function skipEntry(event){
   if(event.type==='keydown'&&!['Tab','Enter',' ','Escape','Home','End','PageDown','PageUp','ArrowDown','ArrowUp','ArrowRight','ArrowLeft'].includes(event.key))return;
@@ -151,7 +149,7 @@ function render(){
   const t=(fraction<.5?seam+fraction:fraction-1+seam)/(2*seam);
   const fadeText=mix?ease(.05,.42,Math.abs(t-.5)):1;
   const nightWindow=mix&&id===0&&fraction<seam&&t<.89;
-  $('main').classList.toggle('light',!nightWindow&&[0,3,4,5,6,8].includes(id));
+  $('main').classList.toggle('light',!nightWindow&&[0,3,4,5,6].includes(id));
   $('main').classList.toggle('dark',id!==0||nightWindow);
   sceneTitle.style.opacity=fadeText;
   $('h1').style.opacity=id?0:(1-ease(.025,.29,p))*(mix&&fraction<seam?ease(.81,1,t):fadeText);
@@ -179,20 +177,16 @@ const choices=$('.choices');
 collection.forEach(([title],i)=>{
   const b=document.createElement('button');
   b.innerHTML='<i aria-hidden="true"></i><div><small>'+label(i+1)+'</small>'+caption(title)+'</div>';
-  b.style.setProperty('--order',i%3);
-  b.style.setProperty('--x',(i%3)*50+'%');
-  b.style.setProperty('--y',Math.floor(i/3)*100/3+'%');
+  // The contact sheet is five across, regardless of the viewport grid.
+  b.style.setProperty('--order',i);
+  b.style.setProperty('--x',(i%5)*25+'%');
+  b.style.setProperty('--y',Math.floor(i/5)*100+'%');
   b.onclick=()=>{
     const photo=b.querySelector('i'),box=photo.getBoundingClientRect();
     selecting={id:i,box:reduced.matches||!photo.animate?null:box};
     panel.close();jump(i,true);
   };
-  if(i%3===0){
-    const section=document.createElement('section');
-    section.innerHTML='<h3>'+label(i/3+1)+' &nbsp; '+chapters[i/3]+'</h3>';
-    choices.append(section);
-  }
-  choices.lastElementChild.append(b);
+  choices.append(b);
 });
 $('#index').onclick=()=>{
   choices.style.setProperty('--photos','url("'+assetUrl('previews')+'")');

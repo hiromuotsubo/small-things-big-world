@@ -3,10 +3,10 @@ function ease(a,b,v){
   const t=clamp((v-a)/(b-a));
   return t*t*(3-2*t);
 }
-const count=11;
 const wrap=(n,m=1)=>((n%m)+m)%m;
 // Allow more scroll distance for actions with several distinct beats.
-const distances=[1,1.18,1.19,.79,1.09,.91,.82,.88,1.24,1.09,1.21];
+const distances=[1,1.18,1.19,.79,1.09,.91,.82,.88,1.09,1.21];
+const count=distances.length;
 const stops=[0];
 for(const distance of distances)stops.push(stops.at(-1)+distance);
 const total=stops.at(-1);

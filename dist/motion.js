@@ -32,37 +32,20 @@ function curve(point,from=0,to=1,n=70){
   return path;
 }
 function unit(){return Math.min(h,w*.92)}
-function spray(x,y,U,t,sign,amount=1,color='#fffefa'){
-  ctx.save();
-  for(let i=0;i<220;i++){
-    const [a,b,c,d]=dust[i],age=(a+t*6)%1;
-    ctx.globalAlpha=amount*(1-age)*.9;
-    dot(x-sign*age*U*(.028+.16*b),y+U*age*(age*.11-.16*c),
-      U*(.0007+.003*d),color);
-  }
-  ctx.restore();
-}
-
 // For tall frames lift the horizon by using the plain sky from each
 // model. Keep the base of the model on the bottom edge, not a colour band.
 function stage(name,focus=.5,zoom=1){
-  const limit={slope:2.73,carton:2.53,brass:2.24,bare:2.16,flat:1.84}[name];
+  const limit={slope:2.73,carton:2.53,brass:2.24,bare:2.16}[name];
   const W=Math.max(w,Math.min(h*1.776,w*limit))*zoom,H=W*941/1672;
   const x=(w-W)*focus;
   const foreground=(name==='bare'||name==='brass')?Math.min(h*.173,Math.max(0,(h-H)*.51)):0;
-  const y=(name==='slope'?Math.min(0,h-H):name==='flat'?(h-H)*.5:
+  const y=(name==='slope'?Math.min(0,h-H):
     name==='bare'?Math.max(h*.074,h-H):Math.min(h-H,0)*.33+Math.max(0,h-H))-foreground;
   const photo=art[name];
   ctx.save();
   if(y>0){
     const sky=name==='carton'?95:86;
     ctx.drawImage(name==='carton'?art.plain:photo,0,0,1672,sky,x,0,W,y+2);
-    if(name==='flat'){
-      ctx.save();ctx.translate(x,y+H-1);ctx.scale(1,-1);
-      ctx.drawImage(photo,0,781,1672,160,0,-y-3,W,y+3);ctx.restore();
-      ctx.fillStyle=gradient(0,y+H,0,h,'#32b9b414','#258f99');
-      ctx.fillRect(0,y+H,w,h-y-H);
-    }
   }
   if(name==='slope'&&H<h){
     ctx.save();ctx.translate(x,H-1);ctx.scale(1,-1);
