@@ -23,7 +23,7 @@ test('停止と逆送りで同じ位置に同じ進行度を返す',()=>{
     assert.ok(b.id>a.id || b.p>=a.p);
   }
 });
-test('全11境界で前景と次景を等しく重ねる',()=>{
+test('全11境界で前景と次景の端点をつなぎの中央に合わせる',()=>{
   for(let i=1;i<=count;i++){
     const a=frame(i/count-1e-8),b=frame(i/count);
     assert.ok(Math.abs(a.fade-.5)<1e-8);
@@ -156,4 +156,30 @@ test('巻き取り中に麺が伸びず、握った位置に端が追従する',
   assert.deepEqual(coilFrames(0),coilFrames(2*Math.PI));
   const seam=coilFrames(-.00001);
   assert.equal(seam.first,95);assert.equal(seam.next,0);assert.ok(seam.mix>.99);
+});
+
+test('長さの異なる各景で作品の中央、境界、逆送りが一致する',()=>{
+  const {address,locate,seam,total,distances}=require('./dist/timeline.js');
+  assert.equal(distances.length,count);
+  for(let i=0;i<count;i++){
+    const mid=locate(address(i,.5)),edge=address(i);
+    assert.equal(mid.id,i);
+    assert.ok(Math.abs(mid.p-.5)<1e-7);
+    assert.equal(locate(edge).fade,.5);
+    for(let k=0;k<=100;k++){
+      const x=edge+(k-50)*seam/(50*total);
+      assert.deepEqual(locate(x),locate(x+1));
+      assert.equal(locate(x,true).fade,0);
+    }
+  }
+});
+test('三つの乗車視点と引き上げの構図を区別し、転倒前に外へ戻す',()=>{
+  const {lens,rides}=vm.runInNewContext(['timeline','voyage'].map(n=>readFileSync('dist/'+n+'.js','utf8')).join('\n')+
+    '\n;({lens,rides})');
+  assert.deepEqual(Object.keys(rides),['1','4','8']);
+  assert.equal(lens(1,.53).amount,1);
+  assert.equal(lens(1,.675).amount,0);
+  assert.equal(lens(4,.6).amount,0);
+  assert.equal(lens(8,.75).amount,0);
+  for(const id of [4,8])assert.equal(lens(id,1).amount,1);
 });
