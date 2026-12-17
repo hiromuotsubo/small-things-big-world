@@ -18,3 +18,6 @@ Node 22 以降で node --test を実行。外部パッケージ不要。単体�
 dist/collection.js が順序と読み込む素材、timeline.js が周回と進行度、main.js が操作と読み込み、lettering.js が題字・見出しの字形を担当する。各景は scenes.js と motion.js の共通処理を使う。編集後は Index の previews.webp と単体版も更新すること。
 
 [コンセプト](docs/concept.md) / [美術と調査](docs/art-direction.md) / [絵コンテ](docs/storyboard.md) / [素材台帳](docs/assets.md) / [実装計画](docs/implementation-plan.md)
+
+### 巻いた麺を作り直す場合
+通常は同梱の coils.webp をそのまま使う。形状や照明を変える場合のみ、Node から @napi-rs/canvas 0.1.100 を参照できる環境で node scripts/coils.cjs を実行する。出力は既存の dist/art/coils.webp を更新する。コマ数や寸法を変えたら dist/pasta.js の切り出しも合わせる。

@@ -40,80 +40,24 @@ function windFork(angle,length,sway,endX){
     // Use the same section-normal for the reflected strip and the steel edge.
     ctx.fillStyle=steel(y,t);ctx.fill(tine);trace(tine,1.7,'#322b27');ctx.restore();
   }
-  // A bed of pasta hides the roots of the tines. The winding rotates
-  // around it. The leading strand rolls off tangent to the nearest turn.
-  const gold=gradient(0,-155,0,155,'#985115','#fab72f','#c47c12','#803500');
-  const bed=new Path2D();bed.roundRect(-198,-148,403,296,90);
-  ctx.fillStyle=gold;ctx.fill(bed);
-  const dx=angle*7;
-  for(let i=-4;i<=4;i++){
-    const a=angle+i*1.7;
-    const center=i*43+9*Math.sin(a);
-    const radius=139+9*Math.cos(a)+7*Math.cos(i);
-    const side=t=>{
-      const u=Math.PI*(t-.5);
-      return [center+9*Math.sin(u+a)+18*Math.sin(u)+(14+i*2)*Math.cos(u+a*.19+angle*.81),
-        radius*Math.sin(u)+4*Math.sin(a)];
-    };
-    const arc=curve(side,0,1,36);
-    trace(arc,51,'#70380080');trace(arc,47,'#ad6007');
-    trace(arc,42,'#ef9b13');trace(arc,33,'#f8b31f');
-    trace(arc,26,'#ffbf2a');
-    ctx.save();ctx.translate(-6,-1);
-    trace(arc,10,'#ffde6355');trace(arc,3,'#fff7b46b');ctx.restore();
-    // A strip of the same semolina texture as the free end follows each
-    // changing turn. Shadow the receding side of its circular section.
-    for(let j=0;j<25;j++){
-      const u=(j+.5)/25,[x,y]=side(u),[xx,yy]=side(u+.005);
-      ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(x-xx,yy-y));
-      ctx.globalAlpha=.94*Math.sin(Math.PI*u)**.46;
-      const sample=780+320*Math.sin(a-u*3);
-      ctx.drawImage(art.noodle,555,sample,90,25,-43,-12,90,25);
-      ctx.restore();
-    }
-  }
-  // Material coordinates travel continuously over the top of the winding.
-  for(let i=0;i<390;i++){
-    const [a,b,d]=dust[i],v=TAU*a+angle;
-    const j=i%9-4,q=angle+j*1.7;
-    const y=(139+9*Math.cos(q)+7*Math.cos(j))*Math.sin(v)+4*Math.sin(q);
-    if(Math.cos(v)<0)continue;
-    const x=j*43+9*Math.sin(q)+9*Math.sin(v+q)+18*Math.sin(v)+(14+2*j)*Math.cos(v+q*.19+angle*.81);
-    dot(x-7+19*(b-.5),y,.4+1.65*d,'#fff7c67d');
-  }
-  // Coil to free end: sample the actual strand, with its round cap. The
-  // tangent changes smoothly as slack is taken up and the hiker swings.
-  ctx.save();
-  ctx.transform(1,0,sway/(length+167),1,0,0);
-  const exposed=length+167;
-  const root=curve(t=>[(-37+dx*.6)*(1-t)**2,-139+139*t]);
-  trace(root,44,'#b56e0c');trace(root,39,'#f3a717');trace(root,30,'#ffc638');
-  ctx.drawImage(art.noodle,555,416,90,786,-43,0,90,exposed-40);
-  for(let i=0;i<12;i++){
-    const y=i*10-110;
-    ctx.save();ctx.globalAlpha=ease(0,8,i);
-    ctx.drawImage(art.noodle,555,306+10*i,90,12,-43+(-37+dx*.6)*(y/139)**2,y,90,12);
-    ctx.restore();
-  }
-  ctx.drawImage(art.noodle,555,1202,90,52,-43,exposed-40,90,52);
-  ctx.restore();ctx.restore();
+  woundPasta(angle,length,sway);
+  ctx.restore();
 }
 function rescue(p,still){
   const U=unit(),drop=ease(.035,.394,p),pull=ease(.45,.83,p),land=ease(.898,.905,p);
   ctx.fillStyle=gradient(0,0,0,h,'#8fb9bf','#bad0c8','#e4ccaa');
   ctx.fillRect(0,0,w,h);
-  const ledge=w*.42,top=h*.44,base=h*.803,travel=ease(.582,.865,p);
+  const ledge=w*.42,top=h*.515,base=h*.803,travel=ease(.582,.865,p);
   const footX=w*(.64-.306*travel),size=U*.167;
-  const footY=base-(base-top)*pull-U*.12*Math.sin(Math.PI*ease(.45,.903,p));
+  const footY=base-(base-top)*pull-U*.063*Math.sin(Math.PI*ease(.45,.903,p));
   const gripX=footX+size*.17,gripY=footY-size*.94;
-  const scale=Math.min(U*.68,w*.72)/1254;
+  const scale=Math.min(U*.815,w*.79)/1254;
   const sway=U*(.044*Math.sin(p*10)*(1-ease(.19,.45,p))-.054*Math.sin(TAU*travel));
-  const home=Math.min(h*.303,top-size*.80);
-  const ax=gripX+sway,ay=home-U*.077*pull-h*.45*ease(.943,1,p);
-  const reach=gripY+U*.025-home+U*.077*pull;
-  const length=reach*(.118+.882*drop)*(1-ease(.92,.993,p))/scale;
+  const home=h*.337;
+  const {length,offset}=winch(p,drop,pull,base,top,size,home,gripY);
+  const ax=gripX+sway,ay=home+offset;
   ctx.save();ctx.translate(ax,ay);ctx.scale(scale,scale);
-  windFork(length/154,length,-sway/scale,(w-ax)/scale+570);
+  windFork(length/(154*scale),length/scale,-sway/scale,(w-ax)/scale+570);
   ctx.restore();
   const rockW=Math.max(w*.47,h*.71);
   prop('ledge',ledge,top,rockW,0,.978,.087);

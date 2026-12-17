@@ -2,7 +2,7 @@ const chapters=['The Mountains','On the Road','Wild Waters','Into the Sky'];
 const collection=[
   ['Sugar Peaks',mountain,['ridge','winter','spoon']],
   ['A Grain of Snow',ski,['drift','empty','slope','bank','rider','tumble']],
-  ['Pasta Patrol',rescue,['noodle','climber','hiker','ledge']],
+  ['Pasta Patrol',rescue,['noodle','coils','climber','hiker','ledge']],
   ['Paper Steps',stairs,['carton','plain','hiker']],
   ['Roll Out the Road',road,['ribbon','bare','van','headon']],
   ['A Twist of Autumn',autumn,['brass','leaf','carpet']],
