@@ -8,14 +8,14 @@ dist/index.html をブラウザで開く。ビルド、通信、パッケージ�
     python3 -m http.server 4187 --bind 127.0.0.1 --directory dist
 
 ## 体験
-冒頭の説明から自動で雪山へ移る。タップ、スクロール、矢印キーなどで読み込み後の待ち時間を省略できる。スクロール、スワイプ、上下キーで進行・逆送り。左右キーと Index で場面を選択する。Home は山、End はオリオン座。オリオン座を過ぎると山に戻り、逆方向にも一周できる。音声は使用しない。端末で動きを減らした場合、各景を三段階で表示する。
+冒頭の説明から自動で雪山へ移る。タップ、スクロール、矢印キーなどで読み込み後の待ち時間を省略できる。スクロール、スワイプ、上下キーで進行・逆送り。左右キーは各景の冒頭へ、Index の写真はその瞬間へ移動する。雪上・車内・波の中で旅人の目線に切り替わる。Home は山、End はオリオン座。オリオン座を過ぎると山に戻り、逆方向にも一周できる。音声は使用しない。端末で動きを減らした場合、各景を三段階で表示する。
 
 ## 開発
 Node 22 以降で node --test を実行。外部パッケージ不要。単体版は次のコマンドで作る。出力先に既存ファイルがある場合は上書きしない。
 
     node scripts/standalone.mjs ../output.html
 
-dist/collection.js が順序と読み込む素材、timeline.js が周回と進行度、main.js が操作と読み込み、lettering.js が題字・見出しの字形を担当する。各景は scenes.js と motion.js の共通処理を使う。編集後は Index の previews.webp と単体版も更新すること。
+dist/collection.js が順序と読み込む素材、timeline.js が周回と進行度、voyage.js が視点と11種類のつなぎ、main.js が操作と読み込み、lettering.js が題字・見出しの字形を担当する。各景は scenes.js と motion.js の共通処理を使う。編集後は Index の previews.webp と単体版も更新すること。
 
 [コンセプト](docs/concept.md) / [美術と調査](docs/art-direction.md) / [絵コンテ](docs/storyboard.md) / [素材台帳](docs/assets.md) / [実装計画](docs/implementation-plan.md)
 
