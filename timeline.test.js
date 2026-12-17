@@ -189,3 +189,19 @@ test('全景の途中と両端でも箱庭の描画を一度だけ呼ぶ',()=>{
     }
   }
 });
+
+test('タブとホーム用の画像が揃い、共有画像と正規URLの配信先が一致する',()=>{
+  const html=readFileSync('dist/index.html','utf8');
+  const canonical=html.match(/rel="canonical" href="([^"]+)"/)[1];
+  assert.ok(canonical.startsWith('https://'));
+  assert.ok(html.includes('property="og:url" content="'+canonical+'"'));
+  for(const key of ['og:image','twitter:image']){
+    assert.ok(html.includes(key+'" content="'+canonical+'share.jpg"'));
+  }
+  const manifest=JSON.parse(readFileSync('dist/site.webmanifest','utf8'));
+  for(const {src,sizes} of [...manifest.icons,{src:'apple-touch-icon.png',sizes:'180x180'},{src:'icon-32.png',sizes:'32x32'}]){
+    const png=readFileSync('dist/'+src);
+    assert.equal(png.readUInt32BE(16)+'x'+png.readUInt32BE(20),sizes);
+  }
+  for(const name of ['favicon.ico','favicon.svg','share.jpg'])assert.ok(existsSync('dist/'+name));
+});

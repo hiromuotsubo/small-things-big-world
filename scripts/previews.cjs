@@ -17,5 +17,18 @@ async function render(){
     sheet.getContext('2d').drawImage(canvas,i%5*400,Math.floor(i/5)*225,400,225);
   }
   fs.writeFileSync('dist/art/previews.webp',sheet.toBuffer('image/webp',88));
+  // Compose the social preview with the actual first scene and its lettering.
+  api.setup(1200,630);
+  collection[0][1](.37,false);
+  const g=canvas.getContext('2d');
+  let y=198;
+  for(const [svg] of api.wordmark().matchAll(/<svg.*?<\/svg>/g)){
+    const width=574, height=Math.round(width*110/Number(svg.match(/-5 (\d+) 110/)[1]));
+    const markup=svg.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" fill="#142633" `)
+      .replace('class="seed"','fill="#e8542e"');
+    g.drawImage(await loadImage(Buffer.from(markup)),74,y);
+    y+=height+6;
+  }
+  fs.writeFileSync('dist/share.jpg',canvas.toBuffer('image/jpeg',92));
 }
 render().catch(error=>{console.error(error);process.exitCode=1});
