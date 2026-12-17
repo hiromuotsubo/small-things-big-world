@@ -75,3 +75,46 @@ test('目次と単体版に未使用の素材や廃止した景を残さない',
   assert.equal(items.at(-1)[0],'Paper Orion');
   assert.doesNotMatch(scripts+code,/coffee|galaxy/i);
 });
+
+function motionModel(){
+  const files=['timeline','peaks','journey','tides'];
+  return vm.runInNewContext(files.map(f=>readFileSync('dist/'+f+'.js','utf8')).join('\n')+
+    '\n;({payout,pouring,breaker})');
+}
+
+test('瓶が傾き、流出した分だけ遅れて積もり、最後に流れが止まる',()=>{
+  const {pouring}=motionModel();
+  assert.equal(pouring(0).flow,0);
+  assert.ok(pouring(.1).tilt<pouring(0).tilt);
+  assert.ok(pouring(.39).flow>0);
+  assert.ok(pouring(.4).y<pouring(.1).y);
+  for(let i=1;i<=500;i++){
+    const a=pouring((i-1)/500),b=pouring(i/500);
+    assert.ok(a.out<=b.out && a.settle<=b.settle && b.settle<=b.out);
+  }
+  assert.equal(pouring(1).out,1);
+  assert.equal(pouring(1).settle,1);
+  assert.equal(pouring(1).flow,0);
+});
+
+test('道が伸びると同時にテープが回転し、巻き径が小さくなる',()=>{
+  const {payout}=motionModel();
+  let prev=payout(0);
+  for(let i=1;i<=500;i++){
+    const curr=payout(i/500);
+    assert.ok(curr.radius<prev.radius && curr.angle<prev.angle);
+    assert.ok(Math.abs((prev.angle-curr.angle)*(prev.radius+curr.radius)/2-
+      (curr.length-prev.length))<1e-8);
+    prev=curr;
+  }
+});
+
+test('ペーストが出た後で水面が上がり、巻き波を作ってから人が乗る',()=>{
+  const {breaker}=motionModel();
+  const early=breaker(.22),middle=breaker(.44),late=breaker(.6);
+  assert.ok(early.lay>0 && early.swell===0 && early.curl===0);
+  assert.ok(middle.lay===1 && middle.swell>0 && middle.curl===0);
+  assert.ok(late.curl>0 && late.ride===0);
+  assert.equal(breaker(.75).curl,1);
+  assert.ok(breaker(.75).ride>0);
+});
