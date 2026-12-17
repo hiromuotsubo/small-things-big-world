@@ -78,17 +78,127 @@ function rescue(p,still){
 
 // Model space for the jar is 836 by 470.5. The neck, contents and lip
 // travel together, but gravity and the snowbank stay in world space.
+// A table of cumulative discharge. The same grains leave the neck,
+// travel through the air, then land. Seeking never advances a clock.
+const discharge=(()=>{
+  const rate=[],sum=[0],N=1000;
+  for(let i=0;i<=N;i++){
+    const p=i/N;
+    rate[i]=ease(.131,.30,p)*(1-ease(.514,.824,p))*
+      (.91+.045*Math.sin(p*42)+.045*Math.sin(p*74)+.105*ease(.70,.755,p));
+    if(i)sum[i]=sum[i-1]+(rate[i-1]+rate[i])*.5;
+  }
+  const sample=(arr,p)=>{
+    const i=clamp(p)*N,j=Math.min(N-1,Math.floor(i));
+    return arr[j]+(arr[j+1]-arr[j])*(i-j);
+  };
+  return {rate:p=>sample(rate,p),total:p=>sample(sum,p)/sum[N]};
+})();
+const flightTime=.092;
 function pouring(p){
   const tip=ease(.015,.774,p);
   const tilt=.092-.548*tip+.036*ease(.85,1,p);
   const X=456+54*tip,Y=193-93*tip;
-  const flow=ease(.129,.295,p)*(1-ease(.655,.86,p));
-  const out=.6*ease(.137,.6,p)+.4*ease(.388,.86,p);
-  const settle=.6*ease(.19,.658,p)+.4*ease(.447,.923,p);
-  const s=1.07,dy=123-30*flow+21*out;
-  const x=X+s*(-12*Math.cos(tilt)-dy*Math.sin(tilt));
-  const y=Y+s*(-12*Math.sin(tilt)+dy*Math.cos(tilt));
+  const flow=discharge.rate(p),out=discharge.total(p);
+  const settle=discharge.total(p-flightTime);
+  const s=1.07,dy=148-49*Math.sqrt(flow)+11*ease(.61,.765,p);
+  const x=X+s*(-6*Math.cos(tilt)-dy*Math.sin(tilt));
+  const y=Y+s*(-6*Math.sin(tilt)+dy*Math.cos(tilt));
   return {tip,tilt,X,Y,flow,out,settle,s,x,y};
+}
+
+// Profiles are in the original half-size jar coordinates. Solve for
+// depth at fixed area so the uphill end retreats as the jar rotates.
+function snowBed(p,tilt,out,flow){
+  const travel=out*226+ease(.02,.22,p)*25;
+  const slope=-.53+.39*ease(.02,.37,p)-.35*Math.tan(tilt)*ease(.26,.6,p);
+  const lip=301-83*Math.sqrt(flow)-103*ease(.31,.693,p);
+  const rows=[];
+  for(let i=0;i<=256;i++){
+    const x=332+i*2,u=x+travel;
+    const bed=x<465?379-.0046*(420-x)**2:370-.213*Math.max(0,x-537);
+    const ceiling=Math.max(12,103-(x-540)*.36,142-(x-475)*1.04);
+    const rough=4.3*Math.sin(.065*u+Math.sin(u*.037))+
+      2.15*Math.sin(.219*u)+1.24*Math.sin(.51*u)+0.59*Math.sin(1.167*u+Math.cos(.31*u));
+    const neck=1-ease(421,616,x);
+    const y=(x-566)*slope+neck*(lip-210+(.50-slope)*(421-x)*.32)
+      +rough*(1-.86*ease(.91,1,out));
+    rows.push({x,y,bed,ceiling});
+  }
+  let lo=-100,hi=540;
+  for(let pass=0;pass<15;pass++){
+    const middle=(lo+hi)/2;
+    let area=0;
+    for(const row of rows)area+=Math.max(0,row.bed-Math.max(row.ceiling,row.y+middle));
+    if(area>50700*(1-out))lo=middle;else hi=middle;
+  }
+  for(const row of rows)row.y=Math.max(row.ceiling,row.y+hi);
+  return rows;
+}
+let powderTile;
+function powderTexture(){
+  // A tile assembled from different areas of the original white powder.
+  const c=document.createElement('canvas');c.width=640;c.height=600;
+  const g=c.getContext('2d');
+  g.drawImage(art.drift,680,570,230,210,0,0,640,600);
+  for(let i=0;i<670;i++){
+    const x=rand(i+24)*640,y=rand(i+731)*600,r=35+rand(i+6729)*51;
+    for(const dx of [0,x>320?-640:640]){
+      if(x+dx+r>0&&x+dx-r<640)g.drawImage(flecks,i%4*96,0,96,96,x+dx-r,y-r,r*2,r*2);
+    }
+  }
+  return c;
+}
+function drawPowder(p,tilt,out,flow){
+  if(out>=1)return;
+  flecks??=snowClumps();powderTile??=powderTexture();
+  const rows=snowBed(p,tilt,out,flow);
+  const region=new Path2D();
+  for(const r of rows)region.lineTo(r.x,r.y);
+  for(let i=rows.length-1;i>=0;i--)region.lineTo(rows[i].x,Math.max(rows[i].y,rows[i].bed));
+  region.closePath();
+  ctx.save();ctx.clip(region);
+  // Keep the glass threads in place when the powder behind them moves.
+  ctx.clip(new Path2D('M343 197Q367 66 473 101L553 63L839 -10V333L538 383L487 357Q433 399 388 355Q351 333 343 197'));
+  ctx.globalAlpha=1-.13*ease(.34,.56,p)-.87*ease(.55,.693,p);
+  ctx.drawImage(art.drift,0,0,836,470.5);ctx.globalAlpha=1;
+  const offset=226*out+25*ease(.02,.22,p);
+  function conveyor(alpha,travel,drop){
+    ctx.globalAlpha=alpha;
+    for(let i=0;i<3;i++)ctx.drawImage(powderTile,320-travel+i*320,94+drop,320,300);
+    ctx.globalAlpha=1;
+  }
+  ctx.save();
+  ctx.clip(new Path2D('M341 277 Q351 134 442 104 C521 116 526 286 466 358 Q430 394 383 351Z'));
+  conveyor(.86,offset,35*out);
+  ctx.fillStyle=gradient(360,350,485,185,'#ffffff1a','#fcfaff00','#5a72934d','#22416580');
+  ctx.fillRect(330,87,195,310);
+  ctx.restore();
+  // The uppermost grains run over the more compact, shaded core.
+  ctx.save();
+  ctx.clip(new Path2D('M572 0H841V326L558 390Q655 285 572 0'));
+  const edge=new Path2D();
+  for(const r of rows)edge.lineTo(r.x,r.y+9+2*Math.sin(r.x*.159));
+  edge.lineTo(844,-80);edge.lineTo(332,-80);edge.closePath();
+  ctx.clip(edge);
+  ctx.globalAlpha=.22*(1-ease(.51,.63,p));
+  for(let i=0;i<3;i++)ctx.drawImage(powderTile,318-offset+i*320,0,320,375);
+  ctx.restore();
+  ctx.restore();
+  // Individual soft crumbs break up the skyline of the sliding bed.
+  ctx.save();
+  for(let i=0;i<225;i++){
+    const [a,b,c,d]=dust[i+200],xx=344+wrap(a-offset/497)*497;
+    if(xx<370||(xx>503&&xx<606))continue;
+    const row=rows[Math.floor((xx-332)/2)],yy=row.y;
+    const alpha=ease(0,24,row.bed-yy)*ease(0,26,yy-row.ceiling)*
+      (xx<510?ease(370,399,xx)*(1-ease(475,503,xx)):.6*ease(606,628,xx));
+    if(!alpha)continue;
+    const r=1.3+4.2*b;
+    ctx.globalAlpha=alpha*(.55+.4*c);
+    ctx.drawImage(flecks,i%4*96,0,96,96,xx-r,yy-r+r*d*.6,2*r,2*r);
+  }
+  ctx.restore();
 }
 // Each clump has a diffuse boundary and a grainy centre. Keep the
 // source patches in a small atlas so scrolling never allocates a texture.
@@ -108,7 +218,7 @@ function snowClumps(){
   return atlas;
 }
 function ski(p,still){
-  const {tip,tilt,X,Y,flow,out,settle,s,x,y}=pouring(p);
+  const {tip,tilt,X,Y,flow,out,settle,s}=pouring(p);
   const run=ease(.294,.895,p),fall=ease(.56,.738,p);
   stage('slope',still?.32:.584-.45*run,still?1:1+.059*run);
   ctx.scale(2,2);
@@ -117,22 +227,7 @@ function ski(p,still){
   ctx.save();ctx.translate(X,Y);ctx.rotate(tilt);ctx.scale(s,s);ctx.translate(-420,-222);
   ctx.clip(new Path2D('M320 213 C320 135 354 89 394 75 L426 58 Q450 46 482 56 Q500 25 549 16 L665 -2 L836 -2 L836 305 L610 368 Q568 379 545 370 C523 380 501 383 491 383 Q466 399 413 384 C366 365 322 289 322 213Z'));
   ctx.drawImage(art.empty,0,0,836,470.5);
-  // The free surface moves down the whole barrel, then the neck empties.
-  if(out<1){
-    ctx.save();
-    const profile=curve(t=>{
-      const a=303+536*t;
-      const neck=ease(566,421,a);
-      const surface=108-.171*(a-570)+out*(273+.05*(a-570));
-      const mouth=301-148*ease(.044,.31,p)+229*ease(.35,.873,p);
-      const noise=4*Math.sin(41*t+out*9)+2*Math.sin(123*t+out*33)+rand(Math.floor(t*155))*3;
-      return [a,surface*(1-neck)+mouth*neck+noise];
-    },0,1,155);
-    profile.lineTo(839,455);profile.lineTo(304,455);profile.closePath();
-    ctx.clip(profile);
-    ctx.clip(new Path2D('M343 197Q367 66 473 101L553 63L839 -10V333L538 383L487 357Q433 399 388 355Q351 333 343 197'));
-    ctx.drawImage(art.drift,0,0,836,470.5);ctx.restore();
-  }
+  drawPowder(p,tilt,out,flow);
   ctx.restore();
   if(settle>0){
     ctx.save();
@@ -145,32 +240,39 @@ function ski(p,still){
     ctx.drawImage(bankLayer,412-W*.5,403-H*403/470.5,W,H);
     ctx.restore();
   }
-  if(flow>0){
+  if(p>.131 && p<.824+flightTime){
     flecks??=snowClumps();
-    const head=ease(.128,.209,p);
-    // Carry loose grains across the lip from the inner surface. Offset
-    // the origin along the tilted bed so the stream has no flat seam.
-    const bedDepth=flow*(1-ease(.47,.76,p));
-    const bottom=399-41*settle;
-    const wide=Math.sqrt(flow);
-    const sprayX=375+36*tip;
-    for(let i=0;i<390;i++){
-      const [a,b,c,d]=dust[i];
-      const t=wrap(a+p*4.9)*head;
-      const inner=(1-ease(0,.45,t))*bedDepth*d;
-      const px=x+44*inner+(sprayX-x)*t-19*Math.sin(Math.PI*t)+(b-.5)*(53+33*t)*wide;
-      const py=y-47*inner+(bottom-y)*(.28*t+.72*t*t)+9*(d-.5);
-      const r=(10+21*c)*wide;
-      ctx.globalAlpha=(1-ease(.82,1,t))*.85;
-      ctx.drawImage(flecks,i%4*96,0,96,96,px-r,py-r,2*r,2*r);
+    // Sample the emitting mouth at the time each grain left it.
+    const path=[];
+    for(let i=0;i<=96;i++){
+      const t=i/96,q=p-flightTime*t,j=pouring(q);
+      const wide=Math.sqrt(j.flow);
+      const bottom=399-41*discharge.total(q);
+      const distance=j.x-(375+36*j.tip);
+      path.push({x:j.x-distance*t-15*t*(1-t),
+        y:j.y+(bottom-j.y)*(.29*t+.71*t*t),wide});
     }
-    for(let i=0;i<1150;i++){
-      const [a,b,c,d]=dust[i],t=wrap(a+p*6.8)*head;
-      const offset=(b-.5)*(60+93*t)*wide;
-      const tx=x+(sprayX-x)*t+offset-23*c*Math.sin(Math.PI*t);
-      const ty=y+(bottom-y)*(.3*t+.7*t*t)-16*d*Math.sin(Math.PI*t);
-      ctx.globalAlpha=flow*(1-t*t)*(.28+.66*c);
-      dot(tx,ty,.19+d**3*1.65,b>.28?'#fafdff':'#e3eeff');
+    for(let i=0;i<1540;i++){
+      const [a,b,c,d]=dust[i],t=wrap(a+p/flightTime),u=t*96,k=Math.floor(u);
+      const j=path[k],next=path[k+1],f=u-k;
+      const wide=j.wide+f*(next.wide-j.wide);
+      if(wide<.012)continue;
+      const x0=j.x+f*(next.x-j.x),y0=j.y+f*(next.y-j.y);
+      const taper=(1-ease(.86,1,t))*ease(.035,.39,wide);
+      const spread=(b-.5)*(.19+.81*wide);
+      if(i<390){
+        const inner=(1-ease(0,.36,t))*wide*d*(1-ease(.56,.715,p));
+        const px=x0+38*inner+spread*(52+35*t);
+        const py=y0-48*inner+(d-.5)*(12+13*t);
+        const r=(10+22*c)*(.11+.89*wide);
+        ctx.globalAlpha=taper*.86;
+        ctx.drawImage(flecks,i%4*96,0,96,96,px-r,py-r,2*r,2*r);
+      }else{
+        const tx=x0+spread*(54+95*t)-25*c*Math.sin(Math.PI*t);
+        const ty=y0-18*d*Math.sin(Math.PI*t)+22*(c-.5)-23*d*(1-t)*wide;
+        ctx.globalAlpha=taper*wide*(.28+.66*c)*ease(0,.145,t);
+        dot(tx,ty,.19+d**3*1.55,b>.28?'#fafdff':'#e3eeff');
+      }
     }
     ctx.globalAlpha=1;
   }
