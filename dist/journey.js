@@ -5,7 +5,7 @@ function stairPosition(p,delay){
 }
 function stairs(p,still){
   const open=ease(0,.76,p);
-  stage('carton',still?.5:.307+.223*ease(.19,.97,p),still?1:1+.045*p);
+  stage('carton',still?.5:.307+.223*ease(.19,.97,p),still?1:1+.045*p,ease(.15,.91,p));
   // A continuous kraft liner recedes up the true corrugated cross-section.
   const y=998-1021*open;
   const edge=Y=>Math.max(332,878-Y*.558);
@@ -45,7 +45,20 @@ function stairs(p,still){
     if(side>.5)ctx.filter='hue-rotate(172deg) saturate(.65)';
     const stride=still?0:lift*(i%2?1:-1);
     // Rise over the lip, lean toward the supporting boot, settle on contact.
-    prop('hiker',x,Y-lift*B*.117,B,stride*.056,.5,.958);
+    ctx.translate(x,Y-lift*B*.089);
+    ctx.rotate(stride*.045);
+    // Support each boot independently below the hem. The hip stays joined
+    // while the trailing knee bends to clear the next corrugation.
+    const hip=-B*.79;
+    ctx.save();ctx.beginPath();ctx.rect(-B,-3*B,2*B,3*B+hip+.6);ctx.clip();
+    prop('hiker',0,0,B,0,.5,.958);ctx.restore();
+    for(const side of [-1,1]){
+      ctx.save();ctx.beginPath();ctx.rect(side<0?-B:0,hip,B,B*1.3);ctx.clip();
+      ctx.translate(0,hip);
+      ctx.scale(1,1-.205*Math.max(0,stride*side));
+      prop('hiker',0,-hip,B,0,.5,.958);
+      ctx.restore();
+    }
     ctx.restore();
     if(!still&&i>0&&f<.48){
       ctx.save();ctx.globalAlpha=.46*(1-f/.48);
@@ -134,15 +147,23 @@ function tapeRoll(t){
     ctx.drawImage(art.ribbon,1160,srcY,177,4.5/k,1193-33*k,y,177*k,4.5);
   }
 }
-function road(p,still){
-  const laid=ease(0,.836,p),drive=ease(.173,1,p);
-  // Keep the van on the last visible bend as the leaves arrive.
-  const along=.044+.956*drive;
+// Project a wheelbase along the curve, rather than flipping a side view
+// on the single frame where the tangent changes sign.
+function drivePose(p){
+  const drive=ease(.173,1,p),along=.044+.956*drive;
   const u=along<=.7?along:.7+.13*(1-Math.exp(-((along-.7)/.13)));
-  const [carX,carY]=bend(u);
+  const [x,y]=bend(u),[a,b]=bend(u-.023),[c,d]=bend(u+.023);
+  const dx=c-a,dy=d-b;
+  const facing=ease(.14,.88,dy*2.4/Math.hypot(dx,dy*2.4));
+  const steer=clamp((x-(a+c)/2)/11)-clamp(((a+c)/2-x)/11);
+  return {x,y,u,drive,facing,steer,dx,dy};
+}
+function road(p,still){
+  const laid=ease(0,.836,p);
+  const {drive,u,x:carX,y:carY,facing,steer,dx,dy}=drivePose(p);
   const follow=clamp((carX/1672-.5)*1.78+.5);
   const lead=ease(.156,.336,p);
-  stage('bare',still?.71:.99+(clamp(.252+.682*follow)-.99)*lead,still?1:1+.021*drive);
+  stage('bare',still?.71:.99+(clamp(.252+.682*follow)-.99)*lead,still?1:1+.021*drive,ease(.16,.77,u));
   extendGround('#756e3c');
   ctx.beginPath();ctx.rect(0,0,1672,941);ctx.clip();
   // Project the cast shadow from the shrinking reel onto the unlit grass.
@@ -174,24 +195,32 @@ function road(p,still){
   if(p>.173){
     const x=carX,y=carY,B=58+112*u**2;
     ctx.save();ctx.globalAlpha=ease(.173,.254,p);
-    const [X,Y]=bend(u+.005),a=Math.atan2(Y-y,X-x);
-    ground(x,y,B*.55);
-    const sign=Math.cos(a)<0?-1:1;
-    ctx.translate(x,y);ctx.scale(sign,1);
-    const facing=ease(.41,.92,Math.abs(Math.sin(a)));
-    const front=ease(.16,.96,facing);
-    const wide=B*(1-.42*front),alpha=ctx.globalAlpha;
-    const roll=still?0:.016*Math.sin(49*u)+.007*Math.sin(116*u);
-    ctx.rotate(roll-.055*(1-front));
-    ctx.globalAlpha=alpha*(1-ease(.33,.84,facing));
-    prop('van',0,0,wide,0,.5,.96,B/wide);
-    if(!still)for(const side of [-1,1]){
-      const x=wide*(side*.259-.02),y=-.084*B;
-      const angle=115*u+side;
-      dot(x+wide*.035*Math.cos(angle),y+B*.035*Math.sin(angle),B*.012,'#ffeed0');
+    const sign=dx<0?-1:1;
+    const wide=B*(1-.39*facing),alpha=ctx.globalAlpha;
+    const front=ease(.41,.91,facing);
+    const roll=still?0:.045*steer+.009*Math.sin(49*u)*(1-front);
+    const pitch=Math.atan2(dy,Math.abs(dx))*.32*(1-front);
+    shade(x+.135*B,y+.01*B,wide*.77,B*(.112+.07*front),sign*pitch,.53);
+    shade(x,y,wide*.51,.08*B,sign*pitch,.84);
+    ctx.translate(x,y);ctx.rotate(roll);
+    if(front<1){
+      ctx.save();ctx.scale(sign,1);ctx.rotate(pitch);
+      ctx.globalAlpha=alpha*(1-ease(.62,.91,facing));
+      prop('van',0,0,wide,0,.5,.96,B/wide);
+      const spin=payout(u).length/(58*.085);
+      if(!still)for(const side of [-1,1]){
+        const cx=wide*(side*.257-.008),cy=-.073*B;
+        for(let i=0;i<3;i++){
+          const angle=spin+i*TAU/3;
+          dot(cx+wide*.03*Math.cos(angle),cy+B*.03*Math.sin(angle),B*.008,'#ffecc3bd');
+        }
+      }
+      ctx.restore();
     }
-    ctx.globalAlpha=alpha*ease(.2,.77,facing);
-    prop('headon',0,0,B*.55,0,.5,.98,.946);
+    if(front>0){
+      ctx.globalAlpha=alpha*front;
+      prop('headon',0,0,B*.535,0,.5,.98,.92);
+    }
     ctx.restore();
   }
   ctx.restore();

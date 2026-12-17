@@ -128,11 +128,21 @@ function expandSelection(){
   addEventListener('scroll',stop,{passive:true});
   opening.onfinish=opening.oncancel=()=>removeEventListener('scroll',stop);
 }
-function render(){
+let steering=null,previousTick=0;
+const touch=matchMedia('(pointer:coarse)');
+function render(now){
   queued=false;
   const length=range(), position=scrollY/length;
   if(position<.34||position>2.66)window.scrollTo({top:length*(1+wrap(position)),behavior:'instant'});
-  lastPosition=wrap(position);previousRange=length;
+  // Native scroll stays in charge. Smooth small wheel steps in display space only.
+  const dt=Math.max(8,Math.min(36,now-previousTick||16));
+  previousTick=now;
+  const delta=wrap(position-(lastPosition??position)+.5)-.5;
+  if(!steering&&!reduced.matches&&!touch.matches&&Math.abs(delta)<.065&&Math.abs(delta)*length>1){
+    lastPosition=wrap(position-Math.sign(delta)*Math.min(.009,Math.abs(delta)*Math.exp(-dt/43)));
+    queue();
+  }else lastPosition=wrap(position);
+  previousRange=length;
   const {id,p,fade,neighbor,fraction}=locate(lastPosition,reduced.matches);
   keepNearby(id);
   loadScene(id);
@@ -168,10 +178,70 @@ function move(v,smooth=false){
   const top=range()*v;
   window.scrollTo({top,behavior:smooth&&!reduced.matches?'smooth':'instant'});
 }
-function jump(i,preview=false){ambience.seek();move(1+address(i,preview?(seam+(distances[i]-2*seam)*postcards[i])/distances[i]:seam/distances[i]+.002));queue()}
+function stopTravel(){
+  if(!steering)return;
+  cancelAnimationFrame(steering.frame);
+  steering=null;
+  ambience.seek();
+}
+function jump(i,preview=false){
+  stopTravel();ambience.seek();
+  lastPosition=sceneAddress(i,preview?postcards[i]:.002);
+  move(1+lastPosition);queue();
+}
+// Buttons use the same reversible joins as scrolling. Give the boundary
+// its own time even when most of the preceding action is still to come.
+function travel(dir){
+  const id=steering?.target??Math.max(0,current),target=wrap(id+dir,count);
+  if(reduced.matches||steering)return jump(target);
+  if(!ready(target)){
+    loadScene(target);
+    const deadline=performance.now()+1200;
+    function poll(now){
+      if(ready(target)){steering=null;travel(dir)}
+      else if(now>=deadline)jump(target);
+      else steering.frame=requestAnimationFrame(poll);
+    }
+    steering={target,frame:requestAnimationFrame(poll)};
+    return;
+  }
+  const start=lastPosition,finish=sceneAddress(target,.002);
+  const end=start+dir*wrap(dir*(finish-start));
+  const edge=address(dir>0?target:id);
+  const middle=start+wrap(edge-start+.5)-.5;
+  const half=joins[dir>0?id:target]/total;
+  const points=[start,middle-dir*half,middle+dir*half,end];
+  const steps=[];
+  for(let i=0;i<3;i++){
+    const a=dir>0?Math.max(start,points[i]):Math.min(start,points[i]);
+    const b=dir>0?Math.min(end,points[i+1]):Math.max(end,points[i+1]);
+    if((b-a)*dir<=0)continue;
+    const ms=i===1?((dir>0?id:target)===0?1060:740)*Math.sqrt(Math.abs(b-a)/(2*half)):870*Math.sqrt(Math.abs(b-a)*total);
+    steps.push({a,b,ms});
+  }
+  if(!steps.length)return jump(target);
+  ambience.seek();
+  steering={target};
+  let began=performance.now();
+  function tick(now){
+    while(steps.length&&now-began>=steps[0].ms)began+=steps.shift().ms;
+    if(!steps.length)return jump(target);
+    const {a,b,ms}=steps[0],u=clamp((now-began)/ms);
+    move(1+a+(b-a)*u);
+    steering.frame=requestAnimationFrame(tick);
+  }
+  steering.frame=requestAnimationFrame(tick);
+}
+for(const type of ['wheel','touchstart','pointerdown','keydown']){
+  addEventListener(type,e=>{
+    if(e.target.closest?.('#next,#prev')&&type==='pointerdown')return;
+    if(type==='keydown'&&['ArrowLeft','ArrowRight'].includes(e.key))return;
+    stopTravel();
+  },{passive:true});
+}
 $('#home').onclick=()=>jump(0);
-$('#prev').onclick=()=>jump((current+count-1)%count);
-$('#next').onclick=()=>jump((current+1)%count);
+$('#prev').onclick=()=>travel(-1);
+$('#next').onclick=()=>travel(1);
 $('#scroll').onclick=()=>move(scrollY/range()+.43/count,true);
 const panel=$('dialog');
 const choices=$('.choices');
@@ -202,10 +272,12 @@ panel.onclick=e=>{if(e.target===panel)panel.close()};
 addEventListener('keydown',e=>{
   if(panel.open||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==='Home'||e.key==='End'){
-    e.preventDefault();ambience.seek();move(e.key==='Home'?1+(seam+.002)/total:2-(seam+.002)/total);return;
+    e.preventDefault();stopTravel();ambience.seek();
+    lastPosition=e.key==='Home'?sceneAddress(0,.002):sceneAddress(count-1,.998);
+    move(1+lastPosition);queue();return;
   }
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
-    e.preventDefault();jump((current+(e.key==='ArrowLeft'?count-1:1))%count);
+    e.preventDefault();if(!e.repeat)travel(e.key==='ArrowLeft'?-1:1);
   }
 });
 addEventListener('scroll',queue,{passive:true});
@@ -214,6 +286,6 @@ addEventListener('resize',()=>{
   if(previousRange&&range()!==previousRange)move(1+lastPosition);
   queue();
 });
-reduced.addEventListener('change',queue);
+reduced.addEventListener('change',()=>{stopTravel();queue()});
 history.scrollRestoration='manual';
 size();jump(0);queue();
