@@ -233,3 +233,15 @@ test('Vercelの本番URLを正規リンクと共有カードに反映し、dist�
     assert.doesNotMatch(html,/chatgpt\.site/);
   }
 });
+
+test('瓶内の粉の断面積が流出量に従い、逆送りでも同じ形になる',()=>{
+  const {pouring,snowBed}=vm.runInNewContext(['timeline','peaks'].map(f=>readFileSync('dist/'+f+'.js','utf8')).join('\n')+'\n;({pouring,snowBed})');
+  const bedAt=p=>{const {tilt,out,flow}=pouring(p);return snowBed(p,tilt,out,flow)};
+  const first=bedAt(.37);
+  for(let i=0;i<=100;i++){
+    const p=i/100,{out}=pouring(p),a=bedAt(p).reduce((total,r)=>total+Math.max(0,r.bed-r.y),0);
+    assert.ok(Math.abs(a/50700-(1-out))<.0002, p+' '+a);
+  }
+  assert.deepEqual(first,bedAt(.37));
+  assert.equal(pouring(.83).flow,0);assert.ok(pouring(.83).settle<1);
+});
