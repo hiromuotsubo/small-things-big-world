@@ -159,11 +159,17 @@ test('操作するまで無音。音源はオフラインで生成でき、全10
     assert.ok(events.length>0);
     for(const e of events)assert.ok(bank.has(e.k)&&e.p>0&&e.p<=1);
   }
-  const used=new Set(score.flat().map(e=>e.k));
+  const used=new Set([...score.flat().map(e=>e.k),'motor','zip']);
+  assert.deepEqual([...new Set(score[0].map(e=>e.k))],['sugar0','sugar1','sugar2']);
+  assert.ok(score[0].every(e=>e.p<.78));
   assert.deepEqual(new Set(bank.keys()),used);
   for(const [name,clip] of bank){
     assert.ok(!clip.loop&&clip.samples.length<=2.5*clip.rate,name);
   }
+  assert.deepEqual(Array.from(score[1],e=>e.k),['powder','powder','skid','snow','powder']);
+  assert.ok(score[1][0].p>.131&&score[1][0].p<.3);
+  assert.deepEqual(Array.from(score[2],e=>e.k),['strand','grip','strand','step']);
+  assert.ok(score[2][0].p>.1&&score[2][0].p<.383);
   assert.equal(score[8].length,3);assert.equal(score[9].length,16);
 });
 test('巻き取り中に麺が伸びず、握った位置に端が追従する',()=>{
@@ -284,7 +290,7 @@ test('音響のオン、停止、逆送り、移動、非表示で音量と発�
     createDynamicsCompressor(){return node()}
     createStereoPanner(){return node()}
     createBuffer(){return {getChannelData(){return {set(){}}}}}
-    createBufferSource(){return {...node(),start(when){assert.ok(!this.loop);voices.push(this)},stop(){this.stopped=true}}}
+    createBufferSource(){return {...node(),start(when){voices.push(this)},stop(t){this.end=t;this.stopped=true}}}
     async suspend(){this.state='suspended'}
     async resume(){this.state='running'}
   }
@@ -318,5 +324,44 @@ test('音響のオン、停止、逆送り、移動、非表示で音量と発�
   assert.equal(voices.length,n+4,'復帰時にも鳴らない');
   mix.seek();mix.update(8,.1,.184,true);mix.update(8,.16,.2314,true);
   mix.update(8,.16,.235,true);assert.equal(voices.length,n+5);
+  assert.ok(voices.every(v=>!v.loop));
+  for(const id of [4,7]){
+    mix.seek();
+    const move=(p,still=false)=>{audio.currentTime+=.02;mix.update(id,p,.105+.79*p,still)};
+    move(.24);
+    const start=voices.length;
+    move(.25);move(.26);
+    assert.equal(voices.length,start+1);
+    const contact=voices.at(-1);
+    assert.ok(contact.loop);
+    const end=contact.end;
+    assert.ok(end>audio.currentTime&&end-audio.currentTime<.22);
+    move(.26);assert.equal(contact.end,end,'同位置の再描画で音を延ばさない');
+    move(.27);assert.ok(contact.end>end);
+    move(.26);assert.equal(voices.at(-1),contact);
+    audio.currentTime+=.4;
+    move(.25);assert.notEqual(voices.at(-1),contact,'停止後は新たに発音');
+    move(.26,true);assert.ok(voices.at(-1).end-audio.currentTime<.08);
+    move(.275);mix.seek();assert.ok(voices.at(-1).end-audio.currentTime<.08);
+  }
   button.onclick();assert.ok(voices.every(v=>v.stopped));timers.get(120)();assert.equal(audio.state,'suspended');assert.equal(button['aria-pressed'],'false');
+});
+
+test('走行中と画面内での開閉中だけ持続音を許可する',()=>{
+  const files=['timeline','scenes','journey','sound'];
+  const contact=Function('document',files.map(f=>readFileSync('dist/'+f+'.js','utf8')).join('\n')+';return movingContact')(
+    {querySelector:()=>({getContext:()=>({})})});
+  for(const [w,h] of [[390,844],[1440,900],[2000,700]]){
+    for(let i=0;i<10;i++){
+      for(let j=0;j<=100;j++){
+        const c=contact(i,j/100,.5,w,h);
+        if(!c)continue;
+        assert.ok((i===4&&j>17&&j<97&&c.key==='motor')||(i===7&&j>1&&j<82&&c.key==='zip'));
+        assert.ok(c.gain>0&&c.gain<.15&&Math.abs(c.pan)<1&&c.rate>0);
+      }
+    }
+    for(const i of [4,7])assert.ok(contact(i,.31,.8,w,h).rate>contact(i,.31,.2,w,h).rate);
+  }
+  assert.ok(contact(4,.27,.5).pan>contact(4,.86,.5).pan);
+  assert.ok(!contact(7,.6,.5,2000,700)&&contact(7,.6,.5,390,844));
 });

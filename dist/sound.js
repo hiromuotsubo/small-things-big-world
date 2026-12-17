@@ -8,7 +8,7 @@ function soundStudio(){
     return seed/2147483648-1;
   }
   const library=new Map();
-  function clip(key,seconds,write){
+  function clip(key,seconds,write,periodic=false){
     const samples=new Float32Array(Math.round(rate*seconds));
     const add=(at,duration,fn)=>{
       const start=Math.round(at*rate),n=Math.min(samples.length-start,Math.round(duration*rate));
@@ -30,49 +30,124 @@ function soundStudio(){
       });
     }
     const tap=(at,len,hz,q,amp)=>air(at,len,hz,q,amp,(t,u)=>Math.exp(-6*u)*Math.min(1,t*2600));
-    write({tone,air,tap});
+    write({tone,air,tap,add});
     let peak=.0001;
     for(let i=0;i<samples.length;i++){
-      samples[i]*=Math.min(1,(samples.length-1-i)/92,i/8);
+      const edge=periodic?14:92;
+      samples[i]*=Math.min(1,(samples.length-1-i)/edge,i/8);
       peak=Math.max(peak,Math.abs(samples[i]));
     }
     for(let i=0;i<samples.length;i++)samples[i]/=peak;
     library.set(key,{samples,rate});
   }
-  // Each gesture is a finite cluster of contacts, with silence between strokes.
-  for(const [key,d,hz,n] of [['wood',.18,1380,11],['grate',.165,2320,10],
-    ['tape',.204,1030,16],['zip',.147,1580,9],['powder',.245,740,25]]){
-    clip(key,d,({tap,tone})=>{
-      for(let i=0;i<n;i++){
-        const u=i/n,t=(d-.042)*(u+.15*noise()/n+.16/n);
-        const level=(.26+.74*Math.sin(Math.PI*u))*(.8+.2*noise());
-        tap(t,.032,hz*(1+.24*noise()),1.68,level);
-        if(key==='zip')tone(t,.023,1480+noise()*120,.48*level,5,-420);
-        if(key==='wood')tone(t,.019,448+noise()*62,.13*level,4,-110);
-        if(key==='powder')tap(t,.016,3200+noise()*1100,1,.26*level);
+  // The mesh moves first. A scattered, softer second layer lands on the ridge.
+  for(let j=0;j<3;j++)clip('sugar'+j,.47,({tap,tone,air})=>{
+    // Loose clusters, with pauses between them, rather than a steady hiss.
+    for(let group=0;group<8;group++){
+      const centre=.017+group*.018+.005*noise(),amount=(.65+.32*noise())*(.38+.62*Math.sin(Math.PI*group/8));
+      for(let i=0;i<9;i++){
+        const t=centre+.009*noise(),hz=(2360+noise()*1670);
+        tap(t,.008,hz*1.32,3.1,.23*amount);
+        tone(t,.012,hz,.083*amount,6,-247,.00048);
       }
+    }
+    for(let i=0;i<72;i++){
+      const u=.5+.5*noise(),t=.087+.294*u*u;
+      tap(t,.019,710+noise()*445,1.9,.114*(1-u));
+    }
+    air(.098,.249,518,1.2,.045,(t,u)=>Math.sin(Math.PI*u)**2);
+    const glint=[2093,2637,3136][j];
+    tone(.129,.281,glint,.019,5.8,-8,.014);
+    tone(.184,.235,glint*1.501,.008,6,-6,.012);
+  });
+  // Dry fibres, sticky tape and brittle shavings have different contact patterns.
+  for(const [key,d,hz,n] of [['wood',.29,1270,22],['grate',.21,2200,15],
+    ['tape',.32,1130,31],['powder',.35,590,49],['leaf',.268,3530,28]]){
+    clip(key,d,({tap,tone,air})=>{
+      const dry=key==='leaf'||key==='powder';
+      for(let i=0;i<n;i++){
+        const u=i/n,t=(d-.042)*(u+(.49+.48*noise())/n);
+        const level=(.18+.82*Math.sin(Math.PI*u))*(.65+.35*noise());
+        tap(t,.031,hz*(1+.37*noise()),1.68,level);
+        if(key==='grate')tone(t,.024,2760+noise()*152,.12*level,5,-180);
+        if(key==='wood')tone(t,.035,423+noise()*42,.18*level,4,-79);
+        if(key==='tape')tap(t+.002,.021,3100+530*noise(),2.2,level*.48);
+        if(dry)tap(t,.014,3280+noise()*1400,1.4,.27*level);
+      }
+      air(.003,d-.012,hz*.61,1.1,dry?.25:.42,(t,u)=>Math.sin(Math.PI*u)**2);
     });
   }
-  clip('motor',.36,({tone})=>{
-    for(let i=1;i<=6;i++)tone(0,.35,i*71,.6/i,3.8,54*i,.046);
+  // One second of synthesized detail for each moving contact. No source runs at rest.
+  // Four-cylinder exhaust pulses, intake, road and soft mechanical overtones.
+  clip('motor',1,({add,air,tap})=>{
+    const phases=[0,.02,.041,.07];
+    add(0,1,t=>{
+      const v=tau*(42*t+.024*Math.sin(tau*3*t)+.011*Math.sin(tau*7*t));
+      return .14*Math.sin(v)+.48*Math.sin(2*v)+.22*Math.sin(4*v+.38)
+        +.099*Math.sin(6*v+2.5)+.049*Math.sin(8*v+1)+.036*Math.sin(13*v);
+    });
+    for(let i=0;i<84;i++){
+      const t=(i+.02+phases[i%4]+.014*noise())/84;
+      tap(t,.022,355+noise()*48,2,.74+.2*noise());
+      tap(t+.001,.009,1100+noise()*95,1.3,.16);
+    }
+    air(0,1,282,1.1,.82,t=>.85+.15*Math.cos(tau*4*t));
+    air(0,1,884,.78,.21,t=>.85+.15*Math.sin(tau*7*t));
+  },true);
+  // Two rows of interlocking teeth. A body click followed by a brighter catch.
+  clip('zip',1,({tap,tone,air})=>{
+    for(let i=0;i<47;i++){
+      const at=(i+.05+.031*noise())/47,weight=.82+.15*noise();
+      tap(at,.017,1120+91*noise(),2.4,1.2*weight);
+      tap(at+.005,.011,3810+295*noise(),1.9,.52*weight);
+      tone(at,.013,905+noise()*41,.27*weight,4,-330,.0006);
+      tone(at+.002,.015,2110+noise()*93,.145*weight,5,-680,.0005);
+    }
+    air(0,1,1890,2,.36,t=>.71+.29*Math.cos(tau*47*t));
+  },true);
+  clip('pull',.25,({tap,tone})=>{
+    for(const [t,g] of [[0,.65],[.039,1],[.073,.35]]){
+      tap(t,.036,1310,1.3,g);
+      tone(t,.155,2310,.115*g,7,-51);
+      tone(t,.087,4050,.065*g,6);
+    }
   });
-  clip('silver',.72,({tap,tone})=>{
-    tap(0,.062,2900,1.3,.83);
-    for(const [f,a] of [[1760,.18],[2923,.09],[4790,.06]])tone(0,.66,f,a,7);
-    tap(.034,.08,4500,2,.27);
+  clip('grip',.16,({tap,tone})=>{
+    tap(0,.074,590,.9,1);tap(.012,.071,1490,.92,.32);
+    tone(.009,.105,275,.12,6,82);
   });
-  clip('glass',1.1,({tone,tap})=>{
-    tap(0,.09,1220,1.7,.72);tone(0,1,862,.27);tone(.004,.58,2235,.134);tone(0,.25,3316,.052);
+  clip('skid',.31,({tap,air})=>{
+    air(0,.29,1760,.79,.83,(t,u)=>Math.sin(Math.PI*u)**2);
+    for(let i=0;i<51;i++)tap((1+noise())*.137,.021,850+noise()*554,1,.39);
+  });
+  // The fork is suspended in air. Only the pasta rubbing against
+  // neighbouring strands and tightening under load makes a sound.
+  clip('strand',.286,({air,tap,tone})=>{
+    for(const [start,weight] of [[.004,.7],[.072,1],[.147,.54]]){
+      air(start,.129,486,1.52,.42*weight,(t,u)=>Math.sin(Math.PI*u)**2);
+      for(let i=0;i<11;i++){
+        const at=start+.005+i*.007+.003*noise();
+        const v=weight*Math.sin((i+1)*Math.PI/12);
+        tap(at,.023,740+noise()*260,2.4,.28*v);
+        tone(at,.021,335+noise()*120,.044*v,5,98,.002);
+      }
+    }
   });
   clip('snow',.62,({tap,tone})=>{
     tone(0,.19,126,.32,5,-82);tap(0,.31,330,.7,1.8);tap(.032,.52,1340,.8,.56);
     for(let i=0;i<49;i++)tap(.046+i*.008,.024,2600+1100*noise(),1,.13*(1-i/50));
   });
   clip('step',.2,({tap,tone})=>{
-    tap(0,.067,580,.7,1.2);tap(.013,.136,2130,.83,.31);tone(0,.114,183,.17,6,-60);
+    tap(0,.079,402,1.4,.72);tap(.023,.111,1370,.95,.13);
+    tone(.003,.09,186,.31,5,-33);tone(.011,.115,341,.084,7,-66);
+    for(let i=0;i<8;i++)tap(.031+.007*i,.014,980+noise()*410,1.2,.12/(1+i*.42));
   });
-  clip('tear',.26,({tap})=>{
-    for(let i=0;i<20;i++)tap(.008*i+.003*(noise()+1),.038,1400+noise()*810,1.35,.78+.19*noise());
+  clip('tear',.346,({tap})=>{
+    for(let i=0;i<39;i++){
+      const t=i/39;
+      tap(.28*t**1.44+.003*(noise()+1),.044,1260+noise()*810,1.35,.67+.32*noise());
+      if(i%5===0)tap(.28*t**1.44,.047,455+196*noise(),1.7,.88);
+    }
   });
   clip('wing',.38,({air})=>{
     air(0,.35,690,.84,1,(t,u)=>Math.sin(Math.PI*u)**2*(.54+.46*Math.cos(41*t)));
@@ -84,7 +159,12 @@ function soundStudio(){
   });
   clip('splash',.41,({tone,tap})=>{
     tap(0,.23,1100,1,.55);
-    for(let i=0;i<12;i++)tone(i*.021,.079,431+noise()*250,.2/(1+i*.28),5,1060);
+    tone(.002,.124,304,.34,4,479,.002);
+    for(let i=0;i<17;i++){
+      const t=.008+.31*((1+noise())*.5)**1.8;
+      tone(t,.043+.014*noise(),706+noise()*488,.13*(1-t*2),5,586+255*noise());
+      tap(t,.033,2080+noise()*1200,1.1,.28*(1-t*2.5));
+    }
   });
   clip('snap',.19,({tone,tap})=>{
     tap(0,.04,2050,1,.85);tap(.018,.043,912,1,1);tone(.016,.115,273,.28,6,-61);
@@ -101,20 +181,22 @@ function soundStudio(){
 function foleyScore(){
   const score=Array.from({length:count},()=>[]);
   const mark=(id,p,k,level,pan=0,speed=1,delay=0)=>score[id].push({p,k,level,pan,speed,delay});
-  for(let i=0;i<9;i++)mark(0,(i+.5)*Math.PI/38,'silver',.054,.38,1-.02*i);
-  mark(1,.126,'glass',.109,.48,.82);mark(1,.646,'snow',.28,-.4);mark(1,.729,'snow',.12,-.54,1.29);
-  mark(1,.226,'powder',.137,.23);mark(1,.43,'powder',.089,-.17,1.29);
-  mark(2,.061,'silver',.119,.31,.72);mark(2,.388,'step',.135,.3,1.47);
-  mark(2,.47,'silver',.087,.19,.94);mark(2,.902,'step',.209,-.34,.89);
-  mark(3,.115,'tear',.209,-.24);mark(3,.592,'tear',.135,.06,1.15);
+  for(let i=0;i<9;i++){
+    const p=(i+.5)*Math.PI/38;
+    mark(0,p,'sugar'+i%3,.105*(1-.56*ease(.52,.78,p)),.43-.32*ease(.04,.63,p)+.045*(i%2),[1,1,.999,1.002][i%4]);
+  }
+  mark(1,.185,'powder',.096,.39,1.09);mark(1,.296,'powder',.119,.05,.86);
+  mark(1,.43,'skid',.099,-.18,1.07);
+  mark(1,.646,'snow',.19,-.4);mark(1,.729,'powder',.081,-.54,1.29);
+  mark(2,.184,'strand',.084,.29,.96);mark(2,.388,'grip',.139,.3);
+  mark(2,.514,'strand',.107,.19,1.18);mark(2,.902,'step',.209,-.34,.89);
+  mark(3,.115,'tear',.144,-.24);mark(3,.592,'tear',.135,.06,1.15);
   for(let i=1;i<=15;i++){
     let lo=.083,hi=1;
     for(let j=0;j<16;j++){const mid=(lo+hi)/2;if(stairPosition(mid,0)<i)lo=mid;else hi=mid}
-    mark(3,hi,'step',.158,-.31+.022*i,.85+.09*(i%3));
+    mark(3,hi,'step',.113-.0038*i,-.31+.022*i,.91+.065*(i%2)+.007*i);
   }
-  mark(4,.062,'tear',.116,.55,.79);mark(4,.23,'step',.11,.43,.61);
-  mark(4,.155,'tape',.103,.48);mark(4,.294,'motor',.075,.41);
-  mark(4,.572,'tape',.076,.17,1.15);
+  mark(4,.062,'tape',.128,.54,.87);mark(4,.151,'tape',.096,.41,1.12);
   // The pencil completes 3.25 turns, with one short rasp per revolution.
   for(let i=0;i<3;i++){
     let lo=0,hi=.791;
@@ -122,19 +204,39 @@ function foleyScore(){
     mark(5,hi,'wood',.122,.29,1-.055*i);
   }
   for(let i=0;i<5;i++)mark(6,(i*Math.PI+.47)/26,'grate',.094,i%2?-.13:.13,1-.024*i);
-  for(const p of [.12,.32,.58,.79])mark(5,p,'wing',.118,.47-p,.87+p*.3);
-  for(const p of [.26,.45,.61,.83])mark(6,p,'wing',.17,p-.11,1+p*.4);
-  mark(6,.52,'call',.031,.34,.88);mark(6,.814,'call',.025,.63,1.1);
-  mark(7,.041,'snap',.138,0,.72);mark(7,.4,'splash',.096,0,.7);
-  mark(7,.112,'zip',.159,0,.87);mark(7,.315,'zip',.126,0,1.16);
+  for(const p of [.12,.32,.58,.79])mark(5,p,'leaf',.082,.47-p,.87+p*.3);
+  for(const p of [.26,.45,.61,.83])mark(6,p,'wing',.17,p-.11,1+p*.32);
+  mark(6,.52,'call',.022,.34,.88);
+  mark(7,.023,'pull',.138,0,.82);mark(7,.498,'splash',.073,0,.71);
   for(const [i,start] of squeezes.entries())mark(8,start+.12,'splash',.168,-.12+.12*i,.83+.12*i);
   const notes=[1,1.12246,1.25992,1.49831,1.68179,1.25992,1.49831,2];
   for(const [i,ratio] of notes.entries()){
     const when=(i+.22)/9.6,pan=orion[i][0]*2.5;
-    mark(9,when,'snap',.175,pan,.96+.024*(i%3));
-    mark(9,when,'star',.079,pan,ratio,.023);
+    mark(9,when,'snap',.134,pan,.96+.024*(i%3));
+    mark(9,when,'star',.082,pan,ratio,.023);
   }
   return score.map(list=>list.sort((a,b)=>a.p-b.p));
+}
+
+// Only two actions need sustained sound. Follow the same travel as the drawings.
+function movingContact(id,p,speed,width=1152,height=648){
+  const v=Math.sqrt(clamp(speed));
+  if(id===4&&p>.173&&p<1){
+    const drive=ease(.173,1,p),along=.044+.956*drive;
+    const u=along<=.7?along:.7+.13*(1-Math.exp(-((along-.7)/.13)));
+    const x=bend(u)[0],pan=(x/1672-.5)*1.45;
+    const nearby=ease(.14,.8,u),throttle=Math.sin(Math.PI*drive);
+    const gain=ease(.173,.27,p)*(1-ease(.72,.97,p))*(.053+.057*nearby)*(.36+.64*v);
+    if(gain>.001)return {key:'motor',gain,pan,rate:.72+.29*v+.51*throttle-.128*nearby-.137*ease(.31,.37,drive)+.096*ease(.4,.58,drive)};
+  }
+  if(id===7&&p>.012&&p<.95){
+    const gap=Math.min(Math.max(width/.77,height*1672/941)*.113,width*.233);
+    const r=Math.min(width,height)*.032;
+    const end=-2*r+(height+gap*2.35+r*4)*ease(-.12,.98,p);
+    const reach=end/height;
+    const gain=.168*ease(.012,.067,p)*(1-ease(.93,1.055,reach))*(.41+.59*v);
+    if(gain>.001)return {key:'zip',gain,pan:0,rate:.37+.54*v+.69*Math.sin(Math.PI*clamp(reach))};
+  }
 }
 
 function installSound(button){
@@ -144,20 +246,53 @@ function installSound(button){
   let frame,skip=true,revision=0;
   const active=new Set(),bank=new Map(),score=foleyScore(),played=new Map();
   const param=(node,target,ramp=.033)=>{
-    node.cancelScheduledValues(audio.currentTime);
+    if(node.cancelAndHoldAtTime)node.cancelAndHoldAtTime(audio.currentTime);
+    else node.cancelScheduledValues(audio.currentTime);
     node.setTargetAtTime(target,audio.currentTime,ramp);
   };
-  function play(k,g,x,r,delay=0){
+  function play(k,g,x,r,delay=0,sustain=false){
     const source=audio.createBufferSource(),gain=audio.createGain(),pan=audio.createStereoPanner();
-    source.buffer=bank.get(k);
+    source.buffer=bank.get(k);source.loop=sustain;
     active.add(source);
     source.onended=()=>active.delete(source);
     source.playbackRate.value=r;gain.gain.value=g;pan.pan.value=x;
     source.connect(pan).connect(gain).connect(master);
     source.start(audio.currentTime+delay);
+    return {source,gain:gain.gain,pan:pan.pan};
+  }
+  // Schedule the release on the audio clock, so an idle scroll, a stalled
+  // render or a background tab cannot leave an engine or zipper running.
+  let moving,updatedAt=0,velocity=0;
+  function endContact(){
+    if(!moving){velocity=0;return}
+    param(moving.gain,0,.012);
+    moving.source.stop(audio.currentTime+.066);
+    moving=undefined;
+    velocity=0;
+  }
+  function follow(id,p,dp,now){
+    const dt=Math.max(.012,Math.min(.065,now-updatedAt));
+    updatedAt=now;
+    velocity=.68*velocity+.32*clamp(Math.abs(dp)/dt*1.43);
+    const contact=movingContact(id,p,velocity,w||1152,h||648);
+    if(!contact){endContact();return}
+    const {key,gain,pan,rate}=contact;
+    if(moving&&moving.key!==key)endContact();
+    if(!moving||now>=moving.until){
+      const voice=play(key,0,pan,rate,0,true);
+      moving={...voice,key};
+    }
+    const fade=key==='zip'?.012:.024;
+    param(moving.gain,gain,.012);
+    param(moving.pan,pan,.039);
+    param(moving.source.playbackRate,rate,key==='zip'?.027:.084);
+    moving.gain.setTargetAtTime(0,now+.065,fade);
+    moving.until=now+.065+fade*6;
+    moving.source.stop(moving.until);
   }
   function release(){
     if(!audio)return;
+    moving=undefined;velocity=0;
     for(const source of active)source.stop(audio.currentTime+.046);
     active.clear();
     played.clear();
@@ -247,17 +382,23 @@ function installSound(button){
     const delta=last?wrap(id+fraction-last[0]-last[2]+count/2,count)-count/2:0;
     const prev=last;
     last=frame;
-    if(skip||!prev||Math.abs(delta)>.57){skip=false;return}
+    if(skip||!prev||Math.abs(delta)>.57){skip=false;endContact();return}
+    if(prev[0]!==id)endContact();
     if(prev[0]===id&&prev[1]===p)return;
     const previous=prev[0]===id?prev[1]:delta>0?0:1;
+    if(!still&&p!==previous&&(id===4||id===7))follow(id,p,p-previous,now);
+    else endContact();
     const cross=e=>p>previous?previous<e.p&&e.p<=p:p<=e.p&&e.p<previous;
     const crossed=score[id].filter(cross);
     if(!crossed.length)return;
     // Avoid unwinding a queue of missed sounds after jumps or a fast flick.
-    const target=crossed.reduce((best,e)=>Math.abs(e.p-p)<Math.abs(best.p-p)?e:best);
+    const priority=e=>['snow','splash','snap','pull','grip','tear'].includes(e.k)?2:1;
+    const target=crossed.reduce((best,e)=>priority(e)>priority(best)||
+      (priority(e)===priority(best)&&Math.abs(e.p-p)<Math.abs(best.p-p))?e:best);
     for(const e of crossed){
-      if(e.p!==target.p||now-(played.get(e.k)??-1)<(e.k==='step'?.068:.091))continue;
-      played.set(e.k,now);
+      const group=id===0?'sugar':e.k;
+      if(e.p!==target.p||now-(played.get(group)??-1)<(id===0?.119:e.k==='step'?.068:.091))continue;
+      played.set(group,now);
       play(e.k,e.level*(still?.65:1)*(delta>0?1:.64),e.pan,e.speed*(delta>0?1:.91),e.delay);
     }
   }
