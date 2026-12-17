@@ -22,7 +22,7 @@ function mountain(p,still){
   const tall=w/h<.8;
   const zoom=still?1:1+.22*ease(.15,1,p);
   const H=Math.max(w*941/1672,h*(tall?.66:1))*zoom, W=H*1672/941;
-  const X=Math.min(0,w*(tall?.71:.76)-W*.778);
+  const X=Math.max(w-W,Math.min(0,w*(tall?.68:.744)-W*.778));
   const Y=h-H+(H-Math.max(w*941/1672,h*(tall?.66:1)))*.53+Math.max(0,w*.5628-h)*.62;
   const peakX=X+.778*W,peakY=Y+H*.34;
   if(Y>0)ctx.drawImage(ridge,0,0,1672,4,X,0,W,Y+1);
@@ -40,21 +40,21 @@ function mountain(p,still){
   const t=still?.15:p;
   const scale=Math.min(w/1200,h/720);
   const canH=tall?w*.41:Math.min(h*.35,w*.241);
-  const cx=peakX-(tall?.09:.045)*w+Math.sin(t*27)*canH*.07-t*canH*.26;
-  const cy=peakY-(tall?.077:.125)*h+Math.cos(t*28)*canH*.027-ease(.69,.97,t)*h*.59;
-  const angle=.48+.14*Math.sin(t*30);
+  const cx=peakX-(tall?.05:.044)*w+Math.sin(t*27)*canH*.055-t*canH*.26;
+  const cy=peakY-(tall?.055:.131)*h+Math.cos(t*28)*canH*.027-ease(.69,.97,t)*h*.59;
+  const angle=(tall?-.45:.33)+.12*Math.sin(t*30);
   // Ballistic scatter. Every particle has a fixed seed and local flight time.
   ctx.save();
   for(const [a,b,c,d] of dust){
     const f=(a+t*3.7)%1;
-    const start=(b-.5)*.31*canH;
-    const x=cx+start+f*(canH*((c-.5)*.58+.13))+Math.sin(30*t-f*5)*canH*.028;
+    const start=(b-.5)*.33*canH;
+    const x=cx+start+f*(canH*((c-.5)*.58+.23))+Math.sin(30*t-f*5)*canH*.028;
     const y=cy+start*Math.sin(angle)+f*f*h*(.25+.24*d)-canH*.035;
     ctx.globalAlpha=.88*(1-f*f)*(1-ease(.62,.87,t));
     dot(x,y,(.35+1.65*d*d)*Math.max(.6,scale),'white');
   }
   ctx.restore();
-  ctx.save();ctx.translate(cx,cy);ctx.rotate(angle);
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(angle);if(!tall)ctx.scale(-1,1);
   ctx.drawImage(sifter,-.38*canH,-.918*canH,.855*canH,canH);
   ctx.restore();
 }
@@ -66,7 +66,7 @@ function brass(width){
 function canal(p,still){
   const photo=art.canal;
   const W=Math.max(w,h*1.777),H=W*941/1672, Y=(h-H)/2;
-  const gap=W*.113, middle=w/2;
+  const gap=Math.min(W*.113,w*.233), middle=w/2;
   const end=h*(-.08+1.44*ease(-.13,.9,p));
   const r=Math.min(w,h)*.032;
   const span=y=>gap*ease(0,1,(end-y)/(gap*1.68));
@@ -78,7 +78,7 @@ function canal(p,still){
     for(let y=0;y<h;y+=2){
       const half=span(y), width=w/2-half;
       if(width<=0)continue;
-      const sw=Math.min(.387,width/W)*1672;
+      const sw=Math.min(.387,width/Math.min(W,w*1.79))*1672;
       const source=sign===1?.613*1672:.387*1672-sw;
       ctx.save();
       if(sign<0){ctx.translate(w/2,0);ctx.scale(-1,1)}
@@ -115,10 +115,19 @@ function canal(p,still){
 }
 function coffee(p,still){
   const zoom=still?1:1+ease(.25,.88,p)**3*3.4;
-  const W=Math.max(w,h*1.78)*zoom,H=W*941/1672;
+  const W=Math.max(w,Math.min(h*1.78,w*2.18))*zoom,H=W*941/1672;
   const r=H*.254, a=ease(.08,.6,p);
   ctx.save();ctx.translate(w/2,h/2);
+  ctx.fillStyle='#080a0e';ctx.fillRect(-w/2,-h/2,w,h);
   ctx.drawImage(art.coffee,-W*.485,-H*.46,W,H);
+  if(H<h*1.13){
+    for(const d of [-1,1]){
+      const y=d<0?-H*.46:H*.54;
+      const mask=ctx.createLinearGradient(0,y,0,y-d*.18*H);
+      mask.addColorStop(0,'#080a0e');mask.addColorStop(1,'rgba(8,10,14,0)');
+      ctx.fillStyle=mask;ctx.fillRect(-w/2,y-d*.001*H,w,-d*.181*H);
+    }
+  }
   // Spiral with several strands at different radii, carried into the galaxy.
   ctx.save();
   ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.clip();
@@ -127,9 +136,9 @@ function coffee(p,still){
   ctx.globalAlpha=(1-ease(.36,.6,p))*a;
   for(let k=0;k<45;k++){
     ctx.beginPath();ctx.strokeStyle='rgba(255,233,196,.21)';
-    ctx.lineWidth=r*(.01+rand(k)*.059);
+    ctx.lineWidth=r*(.01+rand(k)*.039);ctx.lineCap='round';
     for(let i=0;i<=104;i++){
-      const u=i/104,theta=flow*(u*10+.9*rand(k))+Math.sin(u*11+k)*.07;
+      const u=(i+.2)/104,theta=flow*(u*10+.9*rand(k))+Math.sin(u*11+k)*.07;
       const d=r*u*(.68+rand(k+73)*.48);
       ctx.lineTo(d*Math.cos(theta),d*Math.sin(theta));
     }
@@ -147,7 +156,7 @@ function coffee(p,still){
   const G=Math.max(w,h*1.78)*(still?1:1.25+.18*ease(.7,1,p));
   ctx.save();
   if(p<.86){
-    ctx.beginPath();ctx.arc(0,0,r*(1+ease(.61,.86,p)),0,TAU);ctx.clip();
+    ctx.beginPath();ctx.arc(0,0,r*(1+ease(.55,.86,p)*Math.max(1,Math.hypot(w,h)/r)),0,TAU);ctx.clip();
   }
   ctx.globalAlpha=ease(.26,.56,p);
   if(!still)ctx.rotate(-.5*(1-arrive));
