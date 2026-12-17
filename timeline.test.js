@@ -193,10 +193,10 @@ test('巻き取り中に麺が伸びず、握った位置に端が追従する',
 });
 
 test('長さの異なる各景で作品の中央、境界、逆送りが一致する',()=>{
-  const {address,locate,seam,total,distances}=require('./dist/timeline.js');
+  const {address,sceneAddress,locate,seam,total,distances}=require('./dist/timeline.js');
   assert.equal(distances.length,count);
   for(let i=0;i<count;i++){
-    const mid=locate(address(i,.5)),edge=address(i);
+    const mid=locate(sceneAddress(i,.5)),edge=address(i);
     assert.equal(mid.id,i);
     assert.ok(Math.abs(mid.p-.5)<1e-7);
     assert.equal(locate(edge).fade,.5);
@@ -364,4 +364,34 @@ test('走行中と画面内での開閉中だけ持続音を許可する',()=>{
   }
   assert.ok(contact(4,.27,.5).pan>contact(4,.86,.5).pan);
   assert.ok(!contact(7,.6,.5,2000,700)&&contact(7,.6,.5,390,844));
+});
+
+test('最初の遷移だけ長くし、全10景で操作位置と両側のつなぎを往復できる',()=>{
+  const {sceneAddress,locate,joins,wrap,total,address}=require('./dist/timeline.js');
+  assert.ok(joins[0]>1.5*Math.max(...joins.slice(1)));
+  for(let i=0;i<count;i++){
+    for(const p of [0,.002,.5,.91,1]){
+      const state=locate(sceneAddress(i,p));
+      assert.equal(state.id,i);assert.ok(Math.abs(state.p-p)<1e-7);
+      assert.equal(state.fade,0);
+    }
+    const next=wrap(i+1,count),mid=address(next);
+    for(let j=1;j<100;j++){
+      const d=j*joins[i]/(100*total),a=locate(mid-d),b=locate(mid+d);
+      assert.equal(a.id,i);assert.equal(b.id,next);
+      assert.equal(a.neighbor,b.id);assert.equal(b.neighbor,a.id);
+      assert.ok(Math.abs(a.fade-b.fade)<1e-7);
+    }
+  }
+});
+test('カーブで車の左右が変わるときは正面を向き、巻き戻しても同じ姿勢になる',()=>{
+  const pose=vm.runInNewContext(['timeline','journey'].map(f=>readFileSync('dist/'+f+'.js','utf8')).join('\n')+';drivePose');
+  let turns=0;
+  for(let i=180;i<1000;i++){
+    const a=pose(i/1000),b=pose((i+1)/1000);
+    if(a.dx*b.dx<0){turns++;assert.ok(a.facing>.95&&b.facing>.95)}
+    assert.deepEqual(a,pose(i/1000));
+    assert.ok(a.y<=b.y+.01);
+  }
+  assert.equal(turns,2);
 });

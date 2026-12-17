@@ -34,13 +34,14 @@ function curve(point,from=0,to=1,n=70){
 function unit(){return Math.min(h,w*.92)}
 // For tall frames lift the horizon by using the plain sky from each
 // model. Keep the base of the model on the bottom edge, not a colour band.
-function stage(name,focus=.5,zoom=1){
-  const limit={slope:2.73,carton:2.53,brass:2.24,bare:2.16}[name];
+function stage(name,focus=.5,zoom=1,track=0){
+  const limit={slope:2.47,carton:2.53,brass:2.24,bare:2.16}[name];
   const W=Math.max(w,Math.min(h*1.776,w*limit))*zoom,H=W*941/1672;
   const x=(w-W)*focus;
   const foreground=(name==='bare'||name==='brass')?Math.min(h*.173,Math.max(0,(h-H)*.51)):0;
   const y=(name==='slope'?Math.min(0,h-H):
-    name==='bare'?Math.max(h*.074,h-H):Math.min(h-H,0)*.33+Math.max(0,h-H))-foreground;
+    name==='bare'?Math.max(h*.074,h-H)+track*Math.min(0,.80*h-.84*H):
+    Math.min(h-H,0)*(name==='carton'?1-.94*track:.33)+Math.max(0,h-H))-foreground;
   const photo=art[name];
   ctx.save();
   if(y>0){

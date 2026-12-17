@@ -56,9 +56,11 @@ function soundStudio(){
       tap(t,.019,710+noise()*445,1.9,.114*(1-u));
     }
     air(.098,.249,518,1.2,.045,(t,u)=>Math.sin(Math.PI*u)**2);
-    const glint=[2093,2637,3136][j];
-    tone(.129,.281,glint,.019,5.8,-8,.014);
-    tone(.184,.235,glint*1.501,.008,6,-6,.012);
+    // A soft second impact as a little pocket of powder collapses.
+    for(let i=0;i<18;i++){
+      const u=(i+.44*noise())/18;
+      tap(.134+.216*u*u,.026,350+120*noise()+38*j,1.31,.16*(1-u));
+    }
   });
   // Dry fibres, sticky tape and brittle shavings have different contact patterns.
   for(const [key,d,hz,n] of [['wood',.29,1270,22],['grate',.21,2200,15],
@@ -117,7 +119,11 @@ function soundStudio(){
     tone(.009,.105,275,.12,6,82);
   });
   clip('skid',.31,({tap,air})=>{
-    air(0,.29,1760,.79,.83,(t,u)=>Math.sin(Math.PI*u)**2);
+    air(0,.29,1460,.79,.56,(t,u)=>Math.sin(Math.PI*u)**2);
+    for(let i=0;i<23;i++){
+      const u=i/23;
+      tap(.016+.22*u**1.35,.032,374+155*noise(),1.54,.68*Math.sin(Math.PI*u));
+    }
     for(let i=0;i<51;i++)tap((1+noise())*.137,.021,850+noise()*554,1,.39);
   });
   // The fork is suspended in air. Only the pasta rubbing against
@@ -183,13 +189,13 @@ function foleyScore(){
   const mark=(id,p,k,level,pan=0,speed=1,delay=0)=>score[id].push({p,k,level,pan,speed,delay});
   for(let i=0;i<9;i++){
     const p=(i+.5)*Math.PI/38;
-    mark(0,p,'sugar'+i%3,.105*(1-.56*ease(.52,.78,p)),.43-.32*ease(.04,.63,p)+.045*(i%2),[1,1,.999,1.002][i%4]);
+    mark(0,p,'sugar'+i%3,.105*(1-.56*ease(.52,.78,p)),.43-.32*ease(.04,.63,p)+.045*(i%2),[.96,1.04,.99,1.02][i%4]);
   }
-  mark(1,.185,'powder',.096,.39,1.09);mark(1,.296,'powder',.119,.05,.86);
+  mark(1,.185,'powder',.096,.39,1.09);mark(1,.277,'powder',.119,-.02,.79);
   mark(1,.43,'skid',.099,-.18,1.07);
   mark(1,.646,'snow',.19,-.4);mark(1,.729,'powder',.081,-.54,1.29);
   mark(2,.184,'strand',.084,.29,.96);mark(2,.388,'grip',.139,.3);
-  mark(2,.514,'strand',.107,.19,1.18);mark(2,.902,'step',.209,-.34,.89);
+  mark(2,.514,'strand',.107,.19,1.18);mark(2,.904,'step',.169,-.34,.81);
   mark(3,.115,'tear',.144,-.24);mark(3,.592,'tear',.135,.06,1.15);
   for(let i=1;i<=15;i++){
     let lo=.083,hi=1;
@@ -222,12 +228,11 @@ function foleyScore(){
 function movingContact(id,p,speed,width=1152,height=648){
   const v=Math.sqrt(clamp(speed));
   if(id===4&&p>.173&&p<1){
-    const drive=ease(.173,1,p),along=.044+.956*drive;
-    const u=along<=.7?along:.7+.13*(1-Math.exp(-((along-.7)/.13)));
-    const x=bend(u)[0],pan=(x/1672-.5)*1.45;
+    const {drive,u,x,facing}=drivePose(p);
+    const pan=(x/1672-.5)*1.45;
     const nearby=ease(.14,.8,u),throttle=Math.sin(Math.PI*drive);
     const gain=ease(.173,.27,p)*(1-ease(.72,.97,p))*(.053+.057*nearby)*(.36+.64*v);
-    if(gain>.001)return {key:'motor',gain,pan,rate:.72+.29*v+.51*throttle-.128*nearby-.137*ease(.31,.37,drive)+.096*ease(.4,.58,drive)};
+    if(gain>.001)return {key:'motor',gain,pan,rate:.72+.29*v+.51*throttle-.128*nearby-.137*ease(.31,.37,drive)+.096*ease(.4,.58,drive)-.116*facing};
   }
   if(id===7&&p>.012&&p<.95){
     const gap=Math.min(Math.max(width/.77,height*1672/941)*.113,width*.233);

@@ -21,7 +21,7 @@ function bookends(id){
       plates.width!==w||plates.height!==h){
     drawScene(id,1,false);
     capture(plates[0]);
-    drawScene(wrap(id+1,count),0,false);
+    if(id===0)ski(0,false,0);else drawScene(wrap(id+1,count),0,false);
     capture(plates[1]);
     plates.id=id;plates.width=w;plates.height=h;
   }
@@ -38,7 +38,7 @@ function paperEdge(next,t,up){
     return [a*w,h*(up?1.18-1.41*t-.146*a:1.43*t-.18-.174*a)+grain];
   },0,1,280);
   edge.lineTo(w,up?h+16:-16);edge.lineTo(0,up?h+16:-16);
-  ctx.save();ctx.shadowColor='#3928148c';ctx.shadowBlur=18*dpr;
+  ctx.save();ctx.globalAlpha=ease(0,.07,t)*(1-ease(.93,1,t));ctx.shadowColor='#3928148c';ctx.shadowBlur=18*dpr;
   trace(edge,7,'#f5dfc2');ctx.restore();
   ctx.clip(edge);
   showView(next,1+.21*(1-t),.54,up?.08:.93);
@@ -50,7 +50,8 @@ function paperEdge(next,t,up){
   }
 }
 function passage(id,t){
-  const [from,to]=bookends(id),U=unit(),amount=ease(0,1,t),peak=Math.sin(Math.PI*amount);
+  const amount=ease(0,1,t),peak=Math.sin(Math.PI*amount);
+  const [from,to]=bookends(id),U=unit();
   const cross=(a,b,k=1,x=.5,y=.5)=>{
     ctx.save();ctx.globalAlpha=ease(a,b,t);showView(to,k,x,y);ctx.restore();
   };
@@ -59,15 +60,26 @@ function passage(id,t){
   ctx.save();
   switch(id){
     case 0:{
-      // Move in on the sugar dusting the summit.
-      showView(from,1+1.5*amount,.71,.362);
-      cross(.385,.618,1+.23*(1-amount),.48,.53);
-      ctx.fillStyle='rgba(239,248,255,'+peak**5*.91+')';ctx.fillRect(0,0,w,h);
-      for(let i=0;i<350;i++){
-        const [a,b,c,d]=dust[i],depth=wrap(t*.85+d);
-        ctx.globalAlpha=peak*(1-depth)*.92;
-        dot((a*1.4-.2)*w-U*.25*t,(b*1.8-.4)*h+(t-.5)*h*.68,
-          .5+U*c**4*(.006+.054*depth**2),'#fff');
+      // Drift down the ridge, then let the glass enter a clear sky.
+      // A slow layer of near snow survives both sides of the dissolve.
+      const lift=ease(.08,.69,t),entry=ease(.48,1,t);
+      if(entry>0)ski(0,false,entry);
+      else showView(to);
+      if(lift<1){
+        ctx.globalAlpha=1-lift;
+        showView(from,1+.84*ease(0,.84,t),.68,.62);
+      }
+      const drift=Math.sin(Math.PI*ease(.01,.89,t));
+      const cy=h*(1.32-1.78*amount);
+      ctx.fillStyle=gradient(0,cy-h*.58,0,cy+h*.58,'#edf6ff00','#e8f4ff','#f7fbff00');
+      ctx.globalAlpha=.53*drift;
+      ctx.fillRect(0,0,w,h);
+      for(let i=0;i<245;i++){
+        const [a,b,c,d]=dust[i],depth=c**3;
+        const x=(a*1.56-.09-(.19+.39*depth)*amount)*w;
+        const y=h*(b*1.65-.49+(.17+.45*depth)*amount);
+        ctx.globalAlpha=drift*(.12+.68*d)*(1-.65*depth);
+        dot(x,y,.42+U*(.002*c+.019*depth**4),'#fff');
       }
       break;
     }

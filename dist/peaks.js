@@ -72,9 +72,11 @@ function rescue(p,still){
   // The shadow stays on a ledge, never on empty air between them.
   if(footX>w*.551||footX<ledge)ground(footX,footX>ledge?base:top,U*.048);
   ctx.globalAlpha=hold;
-  const swing=still?0:.13*Math.sin(travel*TAU)-.05*Math.sin(p*28)*Math.sin(Math.PI*pull);
+  // The suspended boots trail the moving hand and swing back as it brakes.
+  const swing=still?0:.228*Math.sin(travel*TAU)-.064*Math.sin(p*28)*Math.sin(Math.PI*pull);
+  const compression=still?0:ease(.877,.906,p)*(1-ease(.906,.966,p));
   prop('climber',gripX,gripY,size*.615,swing,.755,.055);
-  ctx.globalAlpha=1-hold;prop('hiker',footX,footY,size*.473,0,.5,.99);ctx.restore();
+  ctx.globalAlpha=1-hold;prop('hiker',footX,footY,size*.473,.042*compression,.5,.99,1-.115*compression);ctx.restore();
   ctx.restore();
 }
 
@@ -99,11 +101,11 @@ const discharge=(()=>{
 const flightTime=.092;
 function pouring(p){
   const tip=ease(.015,.774,p);
-  const tilt=.092-.548*tip+.036*ease(.85,1,p);
-  const X=456+54*tip,Y=193-93*tip;
+  const tilt=.042-.498*tip+.036*ease(.85,1,p);
+  const X=499+33*tip,Y=178-72*tip;
   const flow=discharge.rate(p),out=discharge.total(p);
   const settle=discharge.total(p-flightTime);
-  const s=1.07,dy=148-49*Math.sqrt(flow)+11*ease(.61,.765,p);
+  const s=.87,dy=148-49*Math.sqrt(flow)+11*ease(.61,.765,p);
   const x=X+s*(-6*Math.cos(tilt)-dy*Math.sin(tilt));
   const y=Y+s*(-6*Math.sin(tilt)+dy*Math.cos(tilt));
   return {tip,tilt,X,Y,flow,out,settle,s,x,y};
@@ -219,17 +221,21 @@ function snowClumps(){
   }
   return atlas;
 }
-function ski(p,still){
+function ski(p,still,entry=1){
   const {tip,tilt,X,Y,flow,out,settle,s}=pouring(p);
   const run=ease(.294,.895,p),fall=ease(.56,.738,p);
-  stage('slope',still?.32:.584-.45*run,still?1:1+.059*run);
+  stage('slope',still?.32:.59-.456*run,still?1:1+.059*run);
   ctx.scale(2,2);
   ctx.save();ctx.beginPath();ctx.rect(0,0,836,470.5);ctx.clip();
-  shade(721,372,354,48,-.11,.57-.36*tip);
+  ctx.save();
+  const approach=1-entry;
+  ctx.translate(454*approach,-96*approach);
+  shade(735,370,300,52,-.11,entry*(.36-.24*tip));
   ctx.save();ctx.translate(X,Y);ctx.rotate(tilt);ctx.scale(s,s);ctx.translate(-420,-222);
   ctx.clip(new Path2D('M320 213 C320 135 354 89 394 75 L426 58 Q450 46 482 56 Q500 25 549 16 L665 -2 L836 -2 L836 305 L610 368 Q568 379 545 370 C523 380 501 383 491 383 Q466 399 413 384 C366 365 322 289 322 213Z'));
   ctx.drawImage(art.empty,0,0,836,470.5);
   drawPowder(p,tilt,out,flow);
+  ctx.restore();
   ctx.restore();
   if(settle>0){
     ctx.save();
@@ -280,7 +286,8 @@ function ski(p,still){
   }
   ctx.restore();
   const rx=358-218*run,ry=367+49*run-11*Math.sin(Math.PI*run);
-  const size=51+32*run;
+  const edge=still?0:Math.sin(TAU*run)*Math.sin(Math.PI*run);
+  const size=51+32*run+3*edge;
   const cut=still?0:ease(.317,.478,p)*(1-ease(.566,.67,p));
   if(cut>0){
     ctx.save();
@@ -292,12 +299,12 @@ function ski(p,still){
     }
     ctx.restore();
   }
-  ground(rx,ry,size*(.56+.13*fall),-.18);
+  ground(rx,ry,size*(.56+.13*fall),-.18+.13*edge);
   ctx.save();
   const pitch=ease(.633,.686,p);
   if(pitch<1){
     ctx.globalAlpha=1-pitch;
-    prop('rider',rx,ry+4*fall,size,-.19+1.37*fall+.086*cut*Math.sin(24*p),.55,.93);
+    prop('rider',rx,ry+4*fall,size,-.19+1.37*fall+.15*edge,.55,.93,1-.092*cut-.13*fall);
   }
   if(pitch>0){
     ctx.globalAlpha=pitch;
