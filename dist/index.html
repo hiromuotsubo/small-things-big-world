@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Small Things, Big World.</title>
+<meta name="description" content="Scroll through a miniature world made of powdered sugar, a zipper and a cup of coffee.">
+<link rel="preload" href="art/ridge.webp" as="image">
+<link rel="stylesheet" href="screen.css">
+<script defer src="timeline.js"></script>
+<script defer src="scenes.js"></script>
+<script defer src="main.js"></script>
+</head>
+<body>
+<main>
+<canvas aria-hidden="true"></canvas>
+<div class="shade"></div>
+<header>
+<button id="home" aria-label="Return to the start">
+<svg viewBox="0 0 60 46" width="57" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+<ellipse cx="30" cy="23" rx="28" ry="20"/><path d="M3 28 18 13 29 26 38 17 57 29M6 33Q20 27 33 32T54 33M13 39Q23 33 34 37T46 39"/><circle cx="30" cy="13" r="4.2" fill="#e8542e" stroke="none"/></svg>
+</button>
+<button id="sound" aria-pressed="false" aria-label="Ambient sound"><span class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="audioText">Sound off</span></button>
+<button id="index" aria-haspopup="dialog"><span class="grid" aria-hidden="true"></span>Index</button>
+</header>
+<h1>Small Things,<br><em>Big World<span>.</span></em></h1>
+<footer>
+<div class="current" aria-live="polite" aria-atomic="true"><div class="count"><span id="num">01</span><span class="line"><i></i></span>03</div><h2>Sugar Peaks</h2></div>
+<button id="scroll"><span class="down">↓</span><span id="hint">Scroll to explore</span></button>
+<nav aria-label="Change scene"><button id="prev" aria-label="Previous scene">←</button><button id="next" aria-label="Next scene">→</button></nav>
+</footer>
+<div id="status" role="status"></div>
+<p class="sr">Use the arrow keys or scroll to cover a mountain in sugar, unzip a canal and swirl coffee into a galaxy. Home and End move to the first and last frames.</p>
+</main>
+<dialog aria-labelledby="heading">
+<div class="top"><h2 id="heading">Scene index</h2><button id="close" aria-label="Close index">×</button></div>
+<div class="choices">
+<button data-scene="0"><img src="art/winter.webp" alt="" loading="lazy"><span>01</span> Sugar Peaks</button>
+<button data-scene="1"><img data-src="art/canal.webp" alt=""><span>02</span> Unzip the Canal</button>
+<button data-scene="2"><img data-src="art/coffee.webp" alt=""><span>03</span> Cosmic Coffee</button>
+</div>
+</dialog>
+</body></html>
