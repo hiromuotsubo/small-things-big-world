@@ -7,20 +7,13 @@ main{overflow:hidden;isolation:isolate}
 canvas{z-index:-3}
 .shade{z-index:-2;background:linear-gradient(transparent 73%,rgba(7,15,17,.06) 77%,rgba(7,15,17,.7))}
 .dark header{color:white;background:linear-gradient(#081218aa,transparent);padding-bottom:7vh}
-header,footer,.top,nav,button,.waves{display:flex;align-items:center}
+header,footer,.top,nav,button{display:flex;align-items:center}
 header,footer{position:absolute;left:0;right:0;padding:0 var(--pad)}
 header{top:0;padding-top:calc(env(safe-area-inset-top) + 3.8vh);gap:2.6vw}
 button{background:none;border:0;justify-content:center;color:inherit;font:inherit;font-weight:600;cursor:pointer;min-width:44px;min-height:44px;gap:10px;padding:0;transition:opacity .2s,background-color .2s}
 button:focus-visible{outline:3px solid var(--red);outline-offset:5px}
 button:hover{opacity:.74}
 #home{margin-right:auto}
-.waves{gap:2px;height:20px}
-.waves i{height:5px;width:2px;background:currentColor;border-radius:3px}
-.waves i:nth-child(2){height:12px;animation-delay:-.6s}
-.waves i:nth-child(3){height:18px;animation-delay:-.9s}
-.waves i:nth-child(4){height:10px;animation-delay:-.3s}
-[aria-pressed=true] i{animation:pulse .7s infinite alternate}
-@keyframes pulse{to{transform:scaleY(.25)}}
 .grid{display:block;background:currentColor;width:6px;height:6px;box-shadow:8px 0,0 8px,8px 8px;margin:-8px 9px 0 0}
 h1{position:absolute;top:45%;left:6%;transform:translateY(-50%);width:min(49vw,95vh);margin:0;pointer-events:none}
 .emblem{width:67px;display:block}
@@ -58,7 +51,6 @@ dialog::backdrop{background:#081724a8;backdrop-filter:blur(9px)}
 @media(max-height:480px){header{padding-top:6px}footer{bottom:12px}h2{font-size:20px}#home svg{width:40px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (min-aspect-ratio:4/5) and (max-width:1050px){
- #sound{font-size:0;gap:0}
  header{gap:1vw}
 }
 @media(max-width:570px) and (min-aspect-ratio:4/5){

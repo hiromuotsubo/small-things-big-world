@@ -1,16 +1,16 @@
 const chapters=['The Mountains','On the Road','Wild Waters','Into the Sky'];
 const collection=[
-  ['Sugar Peaks',mountain,['ridge','winter','spoon'],550],
-  ['A Grain of Snow',ski,['drift','empty','slope','bank','rider','tumble'],730],
-  ['Pasta Patrol',rescue,['noodle','climber','hiker','ledge'],420],
-  ['Paper Steps',stairs,['carton','plain','hiker'],370],
-  ['Roll Out the Road',road,['ribbon','bare','van','headon'],650],
-  ['A Twist of Autumn',autumn,['brass','leaf','carpet'],810],
-  ['Taking Flight',flight,['port','grater','chocolate'],1320],
-  ['Unzip the Canal',canal,['canal','slider'],1150],
-  ['Mint Break',surf,['paste','flat','tube','surfer'],920],
-  ['Citrus Dusk',sunset,['blue','dusk','mandarin','juice'],540],
-  ['Paper Orion',stars,['night','punch'],310],
+  ['Sugar Peaks',mountain,['ridge','winter','spoon']],
+  ['A Grain of Snow',ski,['drift','empty','slope','bank','rider','tumble']],
+  ['Pasta Patrol',rescue,['noodle','climber','hiker','ledge']],
+  ['Paper Steps',stairs,['carton','plain','hiker']],
+  ['Roll Out the Road',road,['ribbon','bare','van','headon']],
+  ['A Twist of Autumn',autumn,['brass','leaf','carpet']],
+  ['Taking Flight',flight,['port','grater','chocolate']],
+  ['Unzip the Canal',canal,['canal','slider']],
+  ['Mint Break',surf,['paste','flat','tube','surfer']],
+  ['Citrus Dusk',sunset,['blue','dusk','mandarin','juice']],
+  ['Paper Orion',stars,['night','punch']],
 ];
 const label=n=>String(n).padStart(2,'0');
 function assetUrl(name){return window.embeddedArt?.[name]??('art/'+name+'.webp')}

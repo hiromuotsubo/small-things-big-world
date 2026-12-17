@@ -123,7 +123,6 @@ function render(){
     ctx.drawImage(dissolve,0,0,w,h);ctx.restore();
   }
   finishIntro();
-  setMix(id);
 }
 function queue(){if(!queued){queued=true;requestAnimationFrame(render)}}
 // Three identical scroll spans. Relocate by whole cycles only, outside the visible seam.
@@ -173,29 +172,5 @@ addEventListener('keydown',e=>{
 addEventListener('scroll',queue,{passive:true});
 addEventListener('resize',()=>{size();queue()});
 reduced.addEventListener('change',queue);
-// Locally synthesised filtered ambience, off until the sound control is pressed.
-let audio,filter,lastMix=-1;
-function setMix(id){
-  if(!audio||id===lastMix)return;
-  lastMix=id;
-  filter.frequency.setTargetAtTime(collection[id][3],audio.currentTime,.35);
-}
-$('#sound').onclick=async()=>{
-  if(!audio){
-    audio=new AudioContext();
-    const buffer=audio.createBuffer(1,audio.sampleRate*5,audio.sampleRate);
-    const samples=buffer.getChannelData(0);
-    for(let i=0;i<samples.length;i++)samples[i]=(Math.random()-.5)*.18;
-    const wind=audio.createBufferSource();
-    wind.buffer=buffer;wind.loop=true;
-    filter=audio.createBiquadFilter();filter.type='lowpass';
-    wind.connect(filter).connect(audio.destination);wind.start();
-    setMix(Math.max(0,current));
-  }
-  const on=$('#sound').getAttribute('aria-pressed')==='false';
-  if(on)await audio.resume();else await audio.suspend();
-  $('#sound').setAttribute('aria-pressed',String(on));
-  $('#audioText').textContent=on?'Sound on':'Sound off';
-};
 history.scrollRestoration='manual';
 size();jump(0);queue();
