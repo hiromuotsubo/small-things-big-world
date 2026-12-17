@@ -1,43 +1,109 @@
-function brass(width){
-  const grad=ctx.createLinearGradient(-width,0,width,0);
-  ['#453324','#bd813b','#fff5be','#b57631','#ffdf90','#674021'].forEach((c,i)=>grad.addColorStop(i/5,c));
-  return grad;
+// A single cast tooth, viewed from above. The neck nests between opposite heads.
+function zipperTooth(){
+  const tile=document.createElement('canvas');
+  tile.width=112;tile.height=62;
+  const g=tile.getContext('2d');
+  const metal=g.createLinearGradient(0,6,2,55);
+  ['#fff0b8','#e1ac50','#aa6d2b','#784415','#432918'].forEach((c,i)=>metal.addColorStop(i/4,c));
+  g.beginPath();g.moveTo(87,8);g.lineTo(49,8);g.lineTo(38,17);g.lineTo(30,17);
+  g.arc(20,27,14,-.78, .78,true);g.lineTo(38,37);g.lineTo(49,46);g.lineTo(87,46);
+  g.quadraticCurveTo(98,26,87,8);g.closePath();
+  g.shadowColor='#100c08';g.shadowOffsetY=6;g.shadowBlur=5;
+  g.fillStyle=metal;g.fill();g.shadowColor='transparent';
+  g.lineWidth=2;g.strokeStyle='#583817';g.stroke();
+  const gleam=g.createLinearGradient(10,0,86,0);
+  ['#fdcf76','#704315','#f6bf64','#714827','#efc275'].forEach((c,i)=>gleam.addColorStop(i/4,c));
+  g.strokeStyle=gleam;g.lineWidth=5;
+  g.beginPath();g.moveTo(15,19);g.lineTo(39,21);g.lineTo(51,13);g.lineTo(85,13);g.stroke();
+  g.fillStyle='#4a251479';g.fillRect(76,14,4,28);
+  return tile;
 }
-function canal(p,still){
-  const photo=art.canal;
-  const W=Math.max(w,h*1.777),H=W*941/1672, Y=(h-H)/2;
-  const gap=Math.min(W*.113,w*.233), middle=w/2;
-  const end=h*(-.08+1.44*ease(-.13,.9,p));
-  const r=Math.min(w,h)*.032;
-  const span=y=>gap*ease(0,1,(end-y)/(gap*1.68));
-  ctx.save();ctx.translate(middle,0);
-  ctx.drawImage(photo,-W/2,Y,W,H);
-  // Offset each bank toward the seam until the slider reaches it.
-  for(const sign of [-1,1]){
-    ctx.save();ctx.scale(sign,1);
-    for(let y=0;y<h;y+=2){
-      const half=span(y), width=w/2-half;
-      if(width<=0)continue;
-      const sw=Math.min(.387,width/Math.min(W,w*1.79))*1672;
-      const source=sign===1?.613*1672:.387*1672-sw;
-      ctx.save();
-      if(sign<0){ctx.translate(w/2,0);ctx.scale(-1,1)}
-      ctx.drawImage(photo,source,(y-Y)*941/H,sw,2.6*941/H,sign>0?half:0,y,width,2.6);
-      ctx.restore();
-    }
-    ctx.lineWidth=r*.76;ctx.strokeStyle='#443327';ctx.beginPath();
-    for(let y=-5;y<h+6;y+=3)ctx.lineTo(span(y)+r*.34,y);
-    ctx.stroke();
-    for(let y=-r+sign*r*.12;y<h+r;y+=r*.49){
-      ctx.save();ctx.translate(span(y)+r*.32,y);ctx.rotate(Math.atan((span(y-1)-span(y+1))*.5));
-      ctx.fillStyle=brass(r*.5);ctx.beginPath();ctx.roundRect(-r*.44,-r*.18,r*.92,r*.36,r*.09);ctx.fill();ctx.restore();
-    }
+let tooth;
+function zipperHalf(span,r,sign){
+  tooth??=zipperTooth();
+  ctx.save();ctx.scale(sign,1);
+  const seam=new Path2D();
+  for(let y=-r*2;y<h+r*2;y+=2)seam.lineTo(span(y)+r*.92,y);
+  function line(width,color){
+    ctx.lineWidth=r*width;ctx.strokeStyle=color;ctx.stroke(seam);
+  }
+  ctx.shadowColor='#1c110dd9';ctx.shadowBlur=r*.46*dpr;ctx.shadowOffsetY=r*.18*dpr;
+  line(1.68,'#291c14');ctx.shadowColor='transparent';
+  line(1.53,'#826948');line(1.43,'#513c2c');
+  ctx.setLineDash([.045*r,.092*r]);line(1.39,'#b79a7255');
+  ctx.setLineDash([.19*r,.13*r]);line(.051,'#f5dba9');
+  ctx.setLineDash([]);
+  // Use arc length for tooth spacing so the chain stays dense around the bend.
+  const pitch=r*.57;
+  let distance=sign>0?pitch/2:0;
+  for(let y=h+2*r;y>-r*2;y--){
+    const slope=(span(y-1)-span(y+1))*.5;
+    distance+=Math.hypot(1,slope);
+    if(distance<pitch)continue;
+    distance-=pitch;
+    const v=y+distance/Math.hypot(1,slope);
+    ctx.save();ctx.translate(span(v),v);ctx.rotate(Math.atan(slope));
+    ctx.drawImage(tooth,-.153*r,-.26*r,1.08*r,.598*r);
     ctx.restore();
   }
+  ctx.restore();
+}
+let fabric;
+function wovenTape(){
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=96;
+  const g=tile.getContext('2d');
+  g.fillStyle='#153436';g.fillRect(0,0,96,96);
+  for(let x=0;x<96;x+=3){
+    for(let y=0;y<96;y+=3){
+      const light=((x+y)%12)<6;
+      g.fillStyle=light?'#8da99b':'#52665b';
+      g.globalAlpha=.19+.3*rand(x*96+y);
+      g.fillRect(x,y,light?2:3,light?3:2);
+    }
+  }
+  const pattern=ctx.createPattern(tile,'repeat');
+  pattern.setTransform(new DOMMatrix().scale(.62));
+  return pattern;
+}
+
+function canal(p,still){
+  const photo=art.canal;
+  // Keep houses at the same scale throughout. Extra bleed lets each bank slide.
+  const W=Math.max(w/.77,h*1672/941),H=W*941/1672,Y=(h-H)/2;
+  const gap=Math.min(W*.113,w*.233),middle=w/2;
+  const r=Math.min(w,h)*.032;
+  const end=-r*2+(h+gap*2.35+r*4)*ease(-.12,.98,p);
+  const bank=gap*(.22+.78*ease(.01,.72,p));
+  const span=y=>bank*ease(-r*1.1,bank*2.35,end-y);
+  fabric??=wovenTape();
+  ctx.save();ctx.translate(middle,0);
+  ctx.drawImage(photo,-W/2,Y,W,H);
+  // Slide the buildings as rigid blocks. Only the woven material flexes.
+  for(const sign of [-1,1]){
+    const width=w/2-bank,sw=width/W*photo.width;
+    const source=sign===1?.613*photo.width:.387*photo.width-sw;
+    ctx.drawImage(photo,source,0,sw,photo.height,sign===1?bank:-w/2,Y,width,H);
+    ctx.save();ctx.scale(sign,1);
+    ctx.beginPath();ctx.moveTo(bank+r,-1);
+    for(let y=-2;y<h+4;y+=2)ctx.lineTo(span(y),y);
+    ctx.lineTo(bank+r,h+2);ctx.closePath();ctx.clip();
+    ctx.translate(bank,0);
+    ctx.fillStyle=fabric;ctx.fillRect(-bank,0,bank+r,h);
+    const shade=ctx.createLinearGradient(-bank,0,r,0);
+    shade.addColorStop(0,'#0d1f21ad');shade.addColorStop(.55,'#ffeda610');
+    shade.addColorStop(.94,'#031d21a0');shade.addColorStop(1,'#170e07');
+    ctx.fillStyle=shade;ctx.fillRect(-bank,0,bank+r,h);
+    ctx.strokeStyle='#e9c692b0';ctx.lineWidth=r*.051;ctx.setLineDash([.19*r,.13*r]);
+    ctx.beginPath();ctx.moveTo(.48*r,0);ctx.lineTo(.48*r,h);ctx.stroke();
+    ctx.restore();
+    zipperHalf(span,r,sign);
+  }
   ctx.save();ctx.translate(0,end);
-  ctx.shadowColor='#211409aa';ctx.shadowBlur=r*.42;ctx.shadowOffsetY=r*.32;
-  ctx.fillStyle=brass(r*1.35);ctx.beginPath();ctx.roundRect(-r*1.27,-r*1.38,r*2.54,r*2.6,r*.6);ctx.fill();
-  ctx.rotate(-.13);ctx.lineWidth=r*.42;ctx.strokeStyle=brass(r*.73);ctx.beginPath();ctx.roundRect(-r*.64,-r*.32,r*1.28,3.1*r,r*.47);ctx.stroke();
+  ctx.shadowColor='#231007bf';ctx.shadowBlur=r*.38*dpr;
+  ctx.shadowOffsetX=r*.19*dpr;ctx.shadowOffsetY=r*.29*dpr;
+  const width=5.48*r;
+  ctx.drawImage(art.slider,-width/2,-1.44*r,width,width*art.slider.height/art.slider.width);
   ctx.restore();
   const y=h*(-.16+ease(.19,1,p)*.96);
   const dx=still?0:Math.sin(p*11)*gap*.18;
