@@ -19,7 +19,7 @@ dist/art 内の38点のうち37点は本件用に画像生成ツールで新規�
 |van.webp、headon.webp|赤いバンの横と前|
 |brass.webp、leaf.webp、carpet.webp|鉛筆削りと木立、落ち葉、赤い絨毯|
 |port.webp、grater.webp、chocolate.webp|港、おろし器、チョコレート|
-|flat.webp、paste.webp、tube.webp、surfer.webp|平らなペースト、巻き波、水面、チューブ、サーファー|
+|flat.webp、paste.webp、tube.webp、surfer.webp|波先まで続く平らなペーストの断面、波の内側の水面、チューブ、サーファー|
 |blue.webp、dusk.webp、mandarin.webp、juice.webp|昼と夕暮れの海、みかん、果汁と滴の透過素材|
 |night.webp、punch.webp|灯台のある海と穴あけ器|
 |previews.webp|本作のCanvas描画から作った目次用の11コマ|

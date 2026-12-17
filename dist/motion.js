@@ -53,13 +53,13 @@ function stage(name,focus=.5,zoom=1){
   const photo=art[name];
   ctx.save();
   if(y>0){
-    const paper={empty:'#c3e1ee',carton:'#a9d7d7',bare:'#ffda85',brass:'#b4b980',paste:'#b7d6ec'};
+    const paper={empty:'#c3e1ee',carton:'#a9d7d7',bare:'#ffda85',brass:'#b4b980',flat:'#b7d6ec'};
     ctx.fillStyle=paper[name]||'#c9dccf';
     ctx.fillRect(0,0,w,h);
-    if(name==='paste'||name==='brass'){
+    if(name==='flat'||name==='brass'){
       // Extend the uncluttered upper band to the edge of a portrait viewport.
       ctx.drawImage(photo,0,0,1672,56,x,0,W,y+1);
-      if(name==='paste'){
+      if(name==='flat'){
         ctx.drawImage(photo,0,880,1672,61,x,y+H-1,W,y+2);
         ctx.fillStyle=gradient(0,y+H,0,h,'#2f9c9d00','#23868d');
         ctx.fillRect(0,y+H,w,h-y-H);

@@ -52,7 +52,7 @@ function breaker(p){
   return {
     lay:ease(.019,.324,p),release:ease(.306,.459,p),
     swell:ease(.311,.611,p),curl:ease(.473,.681,p),
-    breakFoam:ease(.585,.677,p),ride:ease(.669,.996,p)
+    ride:ease(.681,.996,p)
   };
 }
 // Project overlapping, softly edged cross-sections along the spine of
@@ -139,51 +139,46 @@ function mintRidge(swell,curl){
   }
 }
 function surf(p,still){
-  const {lay,release,swell,curl,breakFoam,ride}=breaker(p);
+  const {lay,release,swell,curl,ride}=breaker(p);
   const focus=still?.53:.045+.82*lay-.52*swell+.505*ride;
-  stage('paste',focus,still?1:1+.045*ride);
-  if(breakFoam<1){
-    // Reserve the final photograph for the actual break, at native scale.
-    ctx.drawImage(art.flat,1341,0,331,941,0,0,1672,941);
-    ctx.save();ctx.globalAlpha=ease(0,.316,p);
-    ctx.drawImage(art.flat,0,719,1672,222,0,719,1672,222);ctx.restore();
-    const x=88+1131*lay;
-    const y=646-8*Math.sin(3*Math.PI*lay)-103*release;
-    const angle=-.267+.103*lay-.29*release;
-    const contact=ease(.004,.067,p);
-    if(contact>0){
+  stage('flat',focus,still?1:1+.045*ride);
+  // Keep the deposited gel on the crest throughout the ride. Only the
+  // water inside the ridge uses the original sea texture.
+  ctx.drawImage(art.flat,1341,0,331,941,0,0,1672,941);
+  ctx.save();ctx.globalAlpha=ease(0,.316,p);
+  ctx.drawImage(art.flat,0,719,1672,222,0,719,1672,222);ctx.restore();
+  const x=88+1131*lay;
+  const y=646-8*Math.sin(3*Math.PI*lay)-103*release;
+  const angle=-.267+.103*lay-.29*release;
+  const contact=ease(.004,.067,p);
+  if(contact>0){
+    ctx.save();
+    const end=x+14+115*release;
+    const front=new Path2D();
+    front.moveTo(-1,0);front.lineTo(end-103,0);
+    front.lineTo(end-103,588);front.bezierCurveTo(end-25,588,end,618,end,657);
+    front.quadraticCurveTo(end,696,end-51,717);front.lineTo(end-51,719);
+    front.lineTo(-1,719);front.closePath();ctx.clip(front);
+    ctx.globalAlpha=contact*(1-ease(0,.14,swell));
+    ctx.drawImage(art.flat,0,0,1672,941);ctx.restore();
+  }
+  if(swell>0){
+    ctx.save();ctx.globalAlpha=ease(0,.155,swell);
+    mintRidge(swell,curl);
+    ctx.restore();
+  }
+  if(release<1){
+    const px=x+681*release,py=y-414*release;
+    prop('tube',px,py,995,angle,.036,.53,1-.144*lay);
+    // Neck of paste sits inside the oval lip. Close the bead before lifting.
+    if(contact>0&&release<.113){
       ctx.save();
-      const end=x+14+115*release;
-      const front=new Path2D();
-      front.moveTo(-1,0);front.lineTo(end-103,0);
-      front.lineTo(end-103,588);front.bezierCurveTo(end-25,588,end,618,end,657);
-      front.quadraticCurveTo(end,696,end-51,717);front.lineTo(end-51,719);
-      front.lineTo(-1,719);front.closePath();ctx.clip(front);
-      ctx.globalAlpha=contact*(1-ease(0,.14,swell));
-      ctx.drawImage(art.flat,0,0,1672,941);ctx.restore();
-    }
-    if(swell>0){
-      ctx.save();ctx.globalAlpha=ease(0,.155,swell);
-      mintRidge(swell,curl);
+      ctx.globalAlpha=contact*(1-ease(0,.082,release));
+      ctx.beginPath();ctx.moveTo(px-11,py-42);
+      ctx.bezierCurveTo(px+12,py-42,px+24,py+37,px+6,py+42);
+      ctx.lineTo(px-82,py+54);ctx.lineTo(px-82,py-39);ctx.closePath();
+      ctx.clip();ctx.drawImage(art.flat,0,0,1672,941);
       ctx.restore();
-    }
-    if(release<1){
-      const px=x+681*release,py=y-414*release;
-      prop('tube',px,py,995,angle,.036,.53,1-.144*lay);
-      // Neck of paste sits inside the oval lip. Close the bead before lifting.
-      if(contact>0&&release<.113){
-        ctx.save();
-        ctx.globalAlpha=contact*(1-ease(0,.082,release));
-        ctx.beginPath();ctx.moveTo(px-11,py-42);
-        ctx.bezierCurveTo(px+12,py-42,px+24,py+37,px+6,py+42);
-        ctx.lineTo(px-82,py+54);ctx.lineTo(px-82,py-39);ctx.closePath();
-        ctx.clip();ctx.drawImage(art.flat,0,0,1672,941);
-        ctx.restore();
-      }
-    }
-    if(breakFoam>0){
-      ctx.save();ctx.globalAlpha=breakFoam;
-      ctx.drawImage(art.paste,0,0,1672,941);ctx.restore();
     }
   }
   if(ride>0){
