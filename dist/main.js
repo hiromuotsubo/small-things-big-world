@@ -1,6 +1,20 @@
 const $=s=>document.querySelector(s);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const pending=new Set();
+let destination=-1,retained=new Set();
+function keepNearby(id){
+  if(destination===id)return;
+  destination=id;
+  retained=new Set([-1,0,1].flatMap(step=>collection[wrap(id+step,count)][2]));
+  for(const name of Object.keys(art)){
+    if(!retained.has(name))delete art[name];
+  }
+  // Release full-size masks when their art is no longer nearby.
+  if(!retained.has('winter'))snowLayer=null;
+  if(!retained.has('bank'))bankLayer=flecks=null;
+  if(!retained.has('carpet'))carpet=null;
+  if(!retained.has('dusk'))twilight=null;
+}
 let current=-1,queued=false;
 const intro=$('#intro'),startTime=performance.now();
 const title=$('#coverTitle'),mark=$('#intro .emblem'),meter=$('.meter');
@@ -49,7 +63,7 @@ function finishIntro(){
   meter.setAttribute('aria-valuenow','100');
   intro.style.setProperty('--loaded',1);
   if(skip)return completeEntry();
-  setTimeout(reveal,Math.max(0,3800-(performance.now()-startTime)));
+  setTimeout(reveal,Math.max(0,2950-(performance.now()-startTime)));
 }
 function skipEntry(event){
   if(event.type==='keydown'&&!['Tab','Enter',' ','Escape','Home','End','PageDown','PageUp','ArrowDown','ArrowUp','ArrowRight','ArrowLeft'].includes(event.key))return;
@@ -67,6 +81,8 @@ function loadScene(id){
     const image=new Image();
     image.onload=async()=>{
       try{await image.decode()}catch{/* Some browsers already decoded the image. */}
+      pending.delete(name);
+      if(!retained.has(name))return;
       art[name]=image;
       if(!revealed&&id===0){
         const keys=collection[0][2];
@@ -74,54 +90,75 @@ function loadScene(id){
         intro.style.setProperty('--loaded',progress);
         meter.setAttribute('aria-valuenow',Math.round(100*progress));
       }
-      queue();
+      const {neighbor}=locate(scrollY/range());
+      if(!revealed||collection[destination][2].includes(name)||collection[neighbor][2].includes(name))queue();
     };
     image.onerror=()=>{
+      selecting=null;
       pending.delete(name);
-      if(collection[frame(scrollY/range()).id][2].includes(name)){
+      if(collection[locate(scrollY/range()).id][2].includes(name)){
         completeEntry();
         $('#status').textContent='Image unavailable — reload to retry.';
       }
     };
+    image.fetchPriority=id===locate(scrollY/range()).id?'high':'low';
     image.src=assetUrl(name);
   }
 }
 const ready=id=>collection[id][2].every(name=>art[name]);
-const dissolve=document.createElement('canvas');
+let lastPosition,selecting,previousRange;
+const sceneTitle=$('.current h2'),hint=$('#scroll');
+function expandSelection(){
+  if(!selecting||selecting.id!==current)return;
+  const {box}=selecting;
+  selecting=null;
+  if(!box)return;
+  // Open the live scene itself. A second, landscape-only photograph would
+  // leave a duplicate of the climber in portrait during the hand-off.
+  const scale=Math.max(box.width/innerWidth,box.height/innerHeight);
+  const x=box.left+box.width/2-innerWidth/2,y=box.top+box.height/2-innerHeight/2;
+  const insetX=Math.max(0,(innerWidth-box.width/scale)/2);
+  const insetY=Math.max(0,(innerHeight-box.height/scale)/2);
+  const opening=$('main').animate([
+    {transform:'translate('+x+'px,'+y+'px) scale('+scale+')',
+      clipPath:'inset('+insetY+'px '+insetX+'px)'},
+    {transform:'translate(0,0) scale(1)',clipPath:'inset(0px 0px)'}
+  ],{duration:525,easing:'cubic-bezier(.24,.68,.23,1)'});
+  const at=scrollY;
+  const stop=()=>{if(at!==scrollY)opening.cancel()};
+  addEventListener('scroll',stop,{passive:true});
+  opening.onfinish=opening.oncancel=()=>removeEventListener('scroll',stop);
+}
 function render(){
   queued=false;
   const length=range(), position=scrollY/length;
   if(position<.34||position>2.66)window.scrollTo({top:length*(1+wrap(position)),behavior:'instant'});
-  const v=wrap(position);
-  const {id,p,fade,neighbor,neighborPhase,fraction}=frame(v,reduced.matches);
+  lastPosition=wrap(position);previousRange=length;
+  const {id,p,fade,neighbor,fraction}=locate(lastPosition,reduced.matches);
+  keepNearby(id);
   loadScene(id);
-  if(fraction>.12)loadScene(id+1);
-  if(fraction<.4)loadScene(id-1);
   if(!ready(id))return;
+  if(fraction>.08)loadScene(id+1);
+  if(fraction<.4)loadScene(id-1);
+  if(selecting&&id!==selecting.id)selecting=null;
   if($('#status').textContent)$('#status').textContent='';
   if(id!==current){
     current=id;
-    $('main').classList.toggle('light',[3,4,5,6,8].includes(id));
     $('.current h2').innerHTML=caption(collection[id][0]);
-    $('main').classList.toggle('dark',id!==0);
-    $('canvas').setAttribute('aria-label',collection[id][0]);
+    $('canvas').setAttribute('aria-label',collection[id][0]+'. '+descriptions[id]);
   }
-  $('h1').style.opacity=id?0:(1-ease(.025,.29,p))*ease(0,.055,fraction);
-  $('#hint').textContent=id===0&&p<.26?'Scroll to explore':'Keep scrolling';
-  // Hold both endpoints through the overlap. There is no blank frame at rest.
-  const blend=fade>0&&ready(neighbor);
-  if(blend){
-    if(dissolve.width!==canvas.width||dissolve.height!==canvas.height){
-      dissolve.width=canvas.width;dissolve.height=canvas.height;
-    }
-    collection[neighbor][1](neighborPhase,false);
-    dissolve.getContext('2d').drawImage(canvas,0,0);
-  }
-  collection[id][1](p,reduced.matches);
-  if(blend){
-    ctx.save();ctx.globalAlpha=fade;
-    ctx.drawImage(dissolve,0,0,w,h);ctx.restore();
-  }
+  const mix=fade>0&&ready(neighbor);
+  const t=(fraction<.5?seam+fraction:fraction-1+seam)/(2*seam);
+  const fadeText=mix?ease(.05,.42,Math.abs(t-.5)):1;
+  const nightWindow=mix&&id===0&&fraction<seam&&t<.89;
+  $('main').classList.toggle('light',!nightWindow&&[0,3,4,5,6,8].includes(id)&&!(id===4&&p>.713));
+  $('main').classList.toggle('dark',id!==0||nightWindow);
+  sceneTitle.style.opacity=fadeText;
+  $('h1').style.opacity=id?0:(1-ease(.025,.29,p))*(mix&&fraction<seam?ease(.81,1,t):fadeText);
+  hint.hidden=!(id===0&&p<.21&&fadeText>.7&&!nightWindow);
+  if(mix)passage(fraction<.5?neighbor:id,t);
+  else drawScene(id,p,reduced.matches);
+  expandSelection();
   finishIntro();
 }
 function queue(){if(!queued){queued=true;requestAnimationFrame(render)}}
@@ -131,19 +168,25 @@ function move(v,smooth=false){
   const top=range()*v;
   window.scrollTo({top,behavior:smooth&&!reduced.matches?'smooth':'instant'});
 }
-function jump(i){move(1+(i+(i===0?.06:.105))/count)}
+function jump(i,preview=false){move(1+address(i,preview?(seam+(distances[i]-2*seam)*postcards[i])/distances[i]:seam/distances[i]+.002));queue()}
 $('#home').onclick=()=>jump(0);
 $('#prev').onclick=()=>jump((current+count-1)%count);
 $('#next').onclick=()=>jump((current+1)%count);
 $('#scroll').onclick=()=>move(scrollY/range()+.43/count,true);
 const panel=$('dialog');
 const choices=$('.choices');
+
 collection.forEach(([title],i)=>{
   const b=document.createElement('button');
-  b.innerHTML='<i aria-hidden="true"></i><span>'+label(i+1)+'</span>'+title;
+  b.innerHTML='<i aria-hidden="true"></i><div><small>'+label(i+1)+'</small>'+caption(title)+'</div>';
+  b.style.setProperty('--order',i%3);
   b.style.setProperty('--x',(i%3)*50+'%');
   b.style.setProperty('--y',Math.floor(i/3)*100/3+'%');
-  b.onclick=()=>{panel.close();jump(i)};
+  b.onclick=()=>{
+    const photo=b.querySelector('i'),box=photo.getBoundingClientRect();
+    selecting={id:i,box:reduced.matches||!photo.animate?null:box};
+    panel.close();jump(i,true);
+  };
   if(i%3===0){
     const section=document.createElement('section');
     section.innerHTML='<h3>'+label(i/3+1)+' &nbsp; '+chapters[i/3]+'</h3>';
@@ -163,14 +206,18 @@ panel.onclick=e=>{if(e.target===panel)panel.close()};
 addEventListener('keydown',e=>{
   if(panel.open||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==='Home'||e.key==='End'){
-    e.preventDefault();move(e.key==='Home'?1+.06/count:2-.06/count);return;
+    e.preventDefault();move(e.key==='Home'?1+(seam+.002)/total:2-(seam+.002)/total);return;
   }
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
     e.preventDefault();jump((current+(e.key==='ArrowLeft'?count-1:1))%count);
   }
 });
 addEventListener('scroll',queue,{passive:true});
-addEventListener('resize',()=>{size();queue()});
+addEventListener('resize',()=>{
+  size();
+  if(previousRange&&range()!==previousRange)move(1+lastPosition);
+  queue();
+});
 reduced.addEventListener('change',queue);
 history.scrollRestoration='manual';
 size();jump(0);queue();
