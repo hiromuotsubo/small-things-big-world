@@ -135,12 +135,38 @@ test('題字と目次と全景の見出しに欠けた字形がない',()=>{
   }
 });
 
-test('音声操作と音声生成を配信ファイルに含めない',()=>{
+test('操作するまで無音。音源はオフラインで生成でき、全10景の音が揃う',()=>{
   const html=readFileSync('dist/index.html','utf8');
-  const scripts=[...html.matchAll(/defer src="(.+?)"/g)].map(m=>readFileSync('dist/'+m[1],'utf8'));
-  assert.doesNotMatch([html,...scripts].join('\n'),/AudioContext|id="sound"|<audio\b|setMix\(/i);
+  assert.match(html,/id="sound"[^>]*aria-pressed="false"/);
+  const files=['timeline','scenes','journey','peaks','twilight','sound'];
+  const source=files.map(n=>readFileSync('dist/'+n+'.js','utf8')).join('\n');
+  const {bank,score,foleyFrame,installSound}=vm.runInNewContext(source+
+    '\n;({bank:soundStudio(),score:foleyScore(),foleyFrame,installSound})',
+    {document:{querySelector:()=>({getContext:()=>({})}),addEventListener(){}},
+      window:{AudioContext:class{constructor(){throw Error('autoplay')}},addEventListener(){}}});
+  const button={};
+  installSound(button);
+  assert.equal(typeof button.onclick,'function');
+  for(const [key,{samples,rate}] of bank){
+    assert.equal(rate,24000);
+    assert.ok(samples.every(x=>Number.isFinite(x)&&Math.abs(x)<=1),key);
+    assert.ok(samples.some(x=>Math.abs(x)>.8),key);
+    assert.equal(Math.abs(samples[0]),0);
+    assert.equal(Math.abs(samples.at(-1)),0);
+  }
+  assert.equal(score.length,10);
+  for(const [i,events] of score.entries()){
+    assert.ok(events.length>0);
+    for(const e of events)assert.ok(bank.has(e.k)&&e.p>0&&e.p<=1);
+    for(let j=0;j<=100;j++){
+      const {bed,sound}=foleyFrame(i,j/100,.105+.79*j/100);
+      assert.ok(bed.every(v=>v>=0&&v<=1));
+      for(const [name,g,x,r] of sound)assert.ok(bank.get(name).loop&&g>0&&Math.abs(x)<=1&&r>0);
+    }
+    assert.deepEqual(foleyFrame(i,1,1).bed,foleyFrame((i+1)%10,0,0).bed);
+  }
+  assert.equal(score[8].length,3);assert.equal(score[9].length,16);
 });
-
 test('巻き取り中に麺が伸びず、握った位置に端が追従する',()=>{
   const {winch,ease,coilFrames}=vm.runInNewContext(
     readFileSync('dist/timeline.js','utf8')+'\nconst TAU=2*Math.PI;\n'+
@@ -244,4 +270,42 @@ test('瓶内の粉の断面積が流出量に従い、逆送りでも同じ形�
   }
   assert.deepEqual(first,bedAt(.37));
   assert.equal(pouring(.83).flow,0);assert.ok(pouring(.83).settle<1);
+});
+
+test('音響のオン、停止、逆送り、移動、非表示で音量と発音を制御する',async()=>{
+  const events={},timers=new Map(),voices=[];
+  let audio;
+  function param(value=0){return {value,setTargetAtTime(v){assert.ok(Number.isFinite(v));this.value=v}}}
+  function node(){return {connect(next){return next},gain:param(),pan:param(),frequency:param(),threshold:param(),
+    knee:param(),ratio:param(),attack:param(),release:param(),playbackRate:param()}}
+  class Audio {
+    constructor(){audio=this;this.currentTime=0;this.destination=node()}
+    createGain(){return node()}
+    createBiquadFilter(){return node()}
+    createDynamicsCompressor(){return node()}
+    createStereoPanner(){return node()}
+    createBuffer(){return {getChannelData(){return {set(){}}}}}
+    createBufferSource(){return {...node(),start(when){voices.push([when,this.loop])}}}
+    async suspend(){this.state='suspended'}
+    async resume(){this.state='running'}
+  }
+  const document={hidden:false,querySelector:()=>({getContext:()=>({})}),addEventListener:(k,f)=>events[k]=f};
+  const window={AudioContext:Audio,addEventListener:document.addEventListener};
+  const files=['timeline','scenes','journey','peaks','twilight','sound'];
+  const src=files.map(f=>readFileSync('dist/'+f+'.js','utf8')).join('\n');
+  const install=Function('document','window','setTimeout','clearTimeout',src+';return installSound')(
+    document,window,(f,ms)=>{timers.set(ms,f);return ms},ms=>timers.delete(ms));
+  const button={querySelector:()=>({}),setAttribute(k,v){this[k]=v}};
+  const mix=install(button);
+  const go=p=>mix.update(9,p,.105+.79*p,false);
+  go(0);assert.equal(audio,undefined);
+  button.onclick();await Promise.resolve();
+  assert.equal(button['aria-pressed'],'true');assert.equal(audio.state,'running');
+  const n=voices.length;audio.currentTime=.4;go(.034);assert.equal(voices.length,n+2);
+  go(.034);timers.get(92)();assert.equal(voices.length,n+2);
+  audio.currentTime=.71;go(0);assert.equal(voices.length,n+4);
+  mix.seek();go(.8);assert.equal(voices.length,n+4);
+  document.hidden=true;events.visibilitychange();timers.get(120)();assert.equal(audio.state,'suspended');
+  document.hidden=false;events.visibilitychange();await Promise.resolve();assert.equal(audio.state,'running');
+  button.onclick();timers.get(120)();assert.equal(audio.state,'suspended');assert.equal(button['aria-pressed'],'false');
 });
