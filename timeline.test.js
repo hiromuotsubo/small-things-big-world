@@ -131,3 +131,29 @@ test('題字と目次と全景の見出しに欠けた字形がない',()=>{
     assert.ok(caption(text).includes('>'+text+'</span>'));
   }
 });
+
+test('音声操作と音声生成を配信ファイルに含めない',()=>{
+  const html=readFileSync('dist/index.html','utf8');
+  const scripts=[...html.matchAll(/defer src="(.+?)"/g)].map(m=>readFileSync('dist/'+m[1],'utf8'));
+  assert.doesNotMatch([html,...scripts].join('\n'),/AudioContext|id="sound"|<audio\b|setMix\(/i);
+});
+
+test('巻き取り中に麺が伸びず、握った位置に端が追従する',()=>{
+  const {winch,ease,coilFrames}=vm.runInNewContext(
+    readFileSync('dist/timeline.js','utf8')+'\nconst TAU=2*Math.PI;\n'+
+    readFileSync('dist/pasta.js','utf8')+'\n;({winch,ease,coilFrames})');
+  for(const ratio of [1,.42,.32]){
+    let prev=Infinity;
+    for(let i=450;i<=898;i++){
+      const p=i/1000,pull=ease(.45,.83,p),size=.167*ratio;
+      const hand=.803-.288*pull-.063*ratio*Math.sin(Math.PI*ease(.45,.903,p))-size*.94;
+      const {length,offset}=winch(p,1,pull,.803,.515,size,.337,hand);
+      assert.ok(length>0&&length<=prev);
+      assert.ok(Math.abs(.337+offset+length-hand-.15*size)<1e-9);
+      prev=length;
+    }
+  }
+  assert.deepEqual(coilFrames(0),coilFrames(2*Math.PI));
+  const seam=coilFrames(-.00001);
+  assert.equal(seam.first,95);assert.equal(seam.next,0);assert.ok(seam.mix>.99);
+});
