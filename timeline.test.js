@@ -1,28 +1,55 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {frame}=require('./dist/timeline.js');
-test('先頭と末尾を超えても三景の範囲内',()=>{
+const {readFileSync,existsSync}=require('node:fs');
+const vm=require('node:vm');
+const {frame,count}=require('./dist/timeline.js');
+
+test('山から銀河まで十二景を順番に通る',()=>{
+  assert.equal(count,12);
   assert.equal(frame(-.1).p,0);
-  assert.equal(frame(1.2).id,2);
+  assert.equal(frame(1.2).id,11);
   assert.equal(frame(1).p,1);
+  for(let i=0;i<count;i++){
+    assert.equal(frame((i+.105)/count).id,i);
+    assert.ok(Math.abs(frame((i+.5)/count).p-.5)<1e-8);
+  }
 });
-test('停止や逆送りを含め同一位置は同じ状態',()=>{
-  const points=Array.from({length:301},(_,i)=>i/300);
+test('停止と逆送りで同じ位置に同じ進行度を返す',()=>{
+  const points=Array.from({length:1201},(_,i)=>i/1200);
   const forward=points.map(x=>frame(x));
-  const back=points.toReversed().map(x=>frame(x)).reverse();
-  assert.deepEqual(forward,back);
+  assert.deepEqual(forward,points.toReversed().map(x=>frame(x)).reverse());
   for(let i=1;i<forward.length;i++){
     const a=forward[i-1],b=forward[i];
     assert.ok(b.id>a.id || b.p>=a.p);
   }
 });
-test('場面の境界を覆う',()=>{
-  for(const x of [1/3,2/3])assert.equal(frame(x).fade,1);
-});
-test('動きを減らす場合は三段階で表示',()=>{
-  for(let i=0;i<=100;i++){
-    const {fade,p}=frame(i/100,true);
-    assert.equal(fade,0);
-    assert.ok([0,.5,1].includes(p));
+test('全11境界で前景と次景を等しく重ねる',()=>{
+  for(let i=1;i<count;i++){
+    const a=frame(i/count-1e-8),b=frame(i/count);
+    assert.ok(Math.abs(a.fade-.5)<1e-8);
+    assert.equal(b.fade,.5);assert.equal(b.neighbor,a.id);assert.equal(a.neighbor,b.id);
+    assert.equal(a.p,1);assert.equal(b.p,0);
   }
+});
+test('動きを減らす場合は各景を三段階で表示',()=>{
+  for(let i=0;i<count;i++){
+    const steps=[.1,.5,.9].map(t=>frame((i+t)/count,true));
+    assert.deepEqual(steps.map(s=>s.p),[0,.5,1]);
+    assert.ok(steps.every(s=>s.fade===0));
+  }
+});
+test('本番HTMLの順にスクリプトを読み、各描画関数と全素材を照合',()=>{
+  const html=readFileSync('dist/index.html','utf8');
+  const files=[...html.matchAll(/defer src="(.+?)"/g)].map(m=>m[1]);
+  assert.equal(files.pop(),'main.js');
+  const sandbox={document:{querySelector:()=>({getContext:()=>({})})}};
+  const code=files.map(n=>readFileSync('dist/'+n,'utf8')).join('\n');
+  const items=vm.runInNewContext(code+'\ncollection',sandbox);
+  assert.equal(items.length,count);
+  assert.equal(new Set(items.map(x=>x[1])).size,count);
+  for(const [name,draw,art] of items){
+    assert.equal(typeof draw,'function',name);
+    for(const key of art)assert.ok(existsSync('dist/art/'+key+'.webp'),key);
+  }
+  assert.ok(existsSync('dist/art/previews.webp'));
 });
