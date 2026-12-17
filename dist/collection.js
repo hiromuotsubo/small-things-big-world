@@ -8,7 +8,7 @@ const collection=[
   ['A Twist of Autumn',autumn,['brass','leaf','carpet'],810],
   ['Taking Flight',flight,['port','grater','chocolate'],1320],
   ['Unzip the Canal',canal,['canal','slider'],1150],
-  ['Mint Break',surf,['paste','tube','surfer'],920],
+  ['Mint Break',surf,['paste','flat','tube','surfer'],920],
   ['Citrus Dusk',sunset,['blue','dusk','mandarin','juice'],540],
   ['Paper Orion',stars,['night','punch'],310],
 ];
