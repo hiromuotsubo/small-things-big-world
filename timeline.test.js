@@ -4,10 +4,10 @@ const {readFileSync,existsSync}=require('node:fs');
 const vm=require('node:vm');
 const {frame,count}=require('./dist/timeline.js');
 
-test('山から銀河まで十二景を順番に通る',()=>{
-  assert.equal(count,12);
+test('山から星座まで十一景を順番に通る',()=>{
+  assert.equal(count,11);
   assert.deepEqual(frame(0),frame(1));
-  assert.equal(frame(-.001).id,11);
+  assert.equal(frame(-.001).id,10);
   assert.equal(frame(1.001).id,0);
   for(let i=0;i<count;i++){
     assert.equal(frame((i+.105)/count).id,i);
@@ -23,7 +23,7 @@ test('停止と逆送りで同じ位置に同じ進行度を返す',()=>{
     assert.ok(b.id>a.id || b.p>=a.p);
   }
 });
-test('全12境界で前景と次景を等しく重ねる',()=>{
+test('全11境界で前景と次景を等しく重ねる',()=>{
   for(let i=1;i<=count;i++){
     const a=frame(i/count-1e-8),b=frame(i/count);
     assert.ok(Math.abs(a.fade-.5)<1e-8);
@@ -54,7 +54,7 @@ test('本番HTMLの順にスクリプトを読み、各描画関数と全素材�
   assert.ok(existsSync('dist/art/previews.webp'));
 });
 
-test('周回をまたいでも同じ絵を返し、銀河の終端と山の開始を結ぶ',()=>{
+test('周回をまたいでも同じ絵を返し、星座の終端と山の開始を結ぶ',()=>{
   for(let i=-120;i<=120;i++){
     const t=i/137;
     assert.deepEqual(frame(t),frame(t+1));
@@ -62,4 +62,16 @@ test('周回をまたいでも同じ絵を返し、銀河の終端と山の開�
   }
   assert.equal(frame(0).neighborPhase,1);
   assert.equal(frame(.9999).neighborPhase,0);
+});
+
+test('目次と単体版に未使用の素材や廃止した景を残さない',()=>{
+  const {readdirSync}=require('node:fs');
+  const scripts=readFileSync('dist/index.html','utf8');
+  const code=[...scripts.matchAll(/defer src="(.+?)"/g)]
+    .filter(m=>m[1]!=='main.js').map(m=>readFileSync('dist/'+m[1],'utf8')).join('\n');
+  const items=vm.runInNewContext(code+'\ncollection',{document:{querySelector:()=>({getContext:()=>({})})}});
+  const used=new Set(['previews',...items.flatMap(item=>item[2])]);
+  assert.deepEqual(new Set(readdirSync('dist/art').filter(n=>n.endsWith('.webp')).map(n=>n.slice(0,-5))),used);
+  assert.equal(items.at(-1)[0],'Paper Orion');
+  assert.doesNotMatch(scripts+code,/coffee|galaxy/i);
 });
