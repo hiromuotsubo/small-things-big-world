@@ -1,7 +1,7 @@
 const chapters=['The Mountains','On the Road','Wild Waters','Into the Sky'];
 const collection=[
   ['Sugar Peaks',mountain,['ridge','winter','spoon'],550],
-  ['A Grain of Snow',ski,['drift','empty','rider','tumble'],730],
+  ['A Grain of Snow',ski,['drift','empty','slope','bank','rider','tumble'],730],
   ['Pasta Patrol',rescue,['noodle','climber','hiker','ledge'],420],
   ['Paper Steps',stairs,['carton','plain','hiker'],370],
   ['Roll Out the Road',road,['ribbon','bare','van','headon'],650],

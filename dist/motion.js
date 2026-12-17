@@ -46,9 +46,10 @@ function spray(x,y,U,t,sign,amount=1,color='#fffefa'){
 // All scenic layers share the same camera. Portrait crops follow the action,
 // with a solid coloured mount above and below the model.
 function stage(name,focus=.5,zoom=1){
-  const W=Math.max(w,Math.min(h*1.776,w*1.71))*zoom,H=W*941/1672;
+  const widthLimit=name==='slope'?2.2:1.71;
+  const W=Math.max(w,Math.min(h*1.776,w*widthLimit))*zoom,H=W*941/1672;
   const x=(w-W)*focus,headroom=name==='bare'&&h<=H*1.06;
-  const y=headroom?h*.113:(h-H)*.5;
+  const y=headroom?h*.113:name==='slope'?Math.min(0,h-H):(h-H)*.5;
   const photo=art[name];
   ctx.save();
   if(y>0){
@@ -64,7 +65,14 @@ function stage(name,focus=.5,zoom=1){
         ctx.fillRect(0,y+H,w,h-y-H);
       }
     }
-    if(headroom)ctx.drawImage(art.ribbon,0,0,1672,4,x,0,W,y+1);
+    if(headroom)ctx.drawImage(art.bare,0,0,1672,64,x,0,W,y+1);
+  }
+  if(name==='slope'&&H<h){
+    ctx.save();ctx.translate(x,H);ctx.scale(1,-1);
+    ctx.drawImage(photo,392,777,1130,164,0,-.28*H,W,.28*H);
+    ctx.restore();
+    ctx.fillStyle=gradient(0,H,0,H*1.27,'#e3ebff14','#d0dbf7e6','#adcae7');
+    ctx.fillRect(0,H,w,h-H);
   }
   ctx.translate(x,y);ctx.scale(W/1672,H/941);
   ctx.drawImage(photo,0,0,1672,941);
