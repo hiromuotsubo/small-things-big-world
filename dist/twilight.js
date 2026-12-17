@@ -20,6 +20,18 @@ function sunset(p,still){
     ctx.save();ctx.globalAlpha=ease(0,.135,fill);
     ctx.drawImage(twilight(fill),x,y,W,H);ctx.restore();
   }
+  if(!still){
+    ctx.save();ctx.globalCompositeOperation='screen';
+    for(let i=0;i<225;i++){
+      const [a,b,c,d]=dust[i],depth=b*b;
+      const shine=Math.max(0,Math.sin(25*p+23*b+9*d))**5;
+      if(shine<.03)continue;
+      ctx.globalAlpha=.42*shine*(1-.62*depth);
+      ctx.fillStyle=fill>.42?'#ffc480':'#bceafa';
+      ctx.fillRect(w*a+U*.023*Math.sin(11*p+i),horizon+(h-horizon)*depth,U*(.002+.029*c),.55+depth);
+    }
+    ctx.restore();
+  }
   const width=U*(.464-.106*pressure-.048*fill);
   const Y=h*.358+U*.039*pressure-h*.61*exit;
   const angle=-.094+.13*pressure+.038*fill;
@@ -48,6 +60,16 @@ function sunset(p,still){
         ctx.fillRect(U*(b-.56)*.19,U*a*.53,U*(.009+.057*c),U*.009);
       }
       ctx.restore();
+    }
+    if(!still&&t>.12){
+      // Short secondary droplets emerge from the actual landing point.
+      for(let j=0;j<19;j++){
+        const [a,b,c]=dust[j+82],u=(t-.12-a*.038)/.092;
+        if(u<0||u>1)continue;
+        ctx.save();ctx.globalAlpha=(1-u)*.92;
+        dot(cx+(b-.5)*U*.28*u,horizon-U*(.032+.18*c)*u*(1-u),U*(.00087+.002*b),'#ffe89e');
+        ctx.restore();
+      }
     }
     for(let i=0;i<28;i++){
       const [a,b,c,d]=dust[i],age=(t-.021-a*.107)/(.095+.028*c);
@@ -80,7 +102,7 @@ const orion=[[-.182,-.20],[.029,-.286],[.15,-.16],[.06,-.015],
   [.171,.236],[-.141,.286],[-.042,.051],[.01,.018]];
 function stars(p,still){
   const U=unit(),scale=Math.min(.98*h,w*1.38);
-  photo('night',1,.676,.75);
+  const nightFrame=photo('night',1,.676,.75);
   const cycle=Math.min(orion.length,p*9.6),exit=ease(.789,.923,p);
   const position=i=>[w*.484+scale*orion[i][0],h*.419+scale*orion[i][1]];
   const step=Math.min(orion.length-1,Math.floor(cycle)),f=cycle-step;
@@ -90,7 +112,7 @@ function stars(p,still){
   ctx.save();ctx.globalCompositeOperation='screen';
   for(let i=0;i<790;i++){
     const [a,b,c,d]=dust[i];
-    ctx.globalAlpha=(.15+.48*d)*ease(0,.35,p-a*.55);
+    ctx.globalAlpha=(.15+.48*d)*ease(0,.35,p-a*.55)*(still?1:.81+.19*Math.sin(24*p+i));
     dot(w*b,h*.68*c,U*(.0004+.00128*d**2),'#cde4ff');
   }
   ctx.globalAlpha=1;
@@ -111,6 +133,19 @@ function stars(p,still){
     dot(0,0,U*.010,'#dcbc82');dot(0,-1,U*.0092,'#284583');ctx.restore();
   }
   ctx.restore();
+  if(!still){
+    // The harbour lantern spills a slender, broken path across the water.
+    const {x,y,W,H}=nightFrame;
+    ctx.save();ctx.globalCompositeOperation='screen';
+    const lamp=x+.6715*W,beam=(.45+.55*Math.cos(15*p)**8);
+    ctx.globalAlpha=.49*beam;glow(lamp,y+.658*H,.053*U,'#ffce7f');
+    for(let j=0;j<39;j++){
+      const [a,b,c]=dust[j],v=.875+.125*a;
+      ctx.globalAlpha=beam*(1-a)*(.46+.4*Math.sin(j+26*p));
+      ctx.fillStyle='#ffcf8a';ctx.fillRect(lamp+U*(b-.5)*.09*a,y+H*v,U*(.004+.025*c),1.3);
+    }
+    ctx.restore();
+  }
   if(exit<1){
     ctx.save();ctx.translate(x+exit*w,y-exit*h*.32);
     ctx.rotate(.19*Math.sin(1.45*step+1.45*travel)+.39*exit);

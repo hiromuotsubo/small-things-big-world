@@ -44,7 +44,7 @@ function windFork(angle,length,sway,endX){
   ctx.restore();
 }
 function rescue(p,still){
-  const U=unit(),drop=ease(.035,.394,p),pull=ease(.45,.83,p),land=ease(.898,.905,p);
+  const U=unit(),drop=ease(.035,.394,p),pull=ease(.45,.83,p),land=ease(.881,.912,p);
   ctx.fillStyle=gradient(0,0,0,h,'#8fb9bf','#bad0c8','#e4ccaa');
   ctx.fillRect(0,0,w,h);
   const ledge=w*.42,top=h*.515,base=h*.803,travel=ease(.582,.865,p);
@@ -69,9 +69,11 @@ function rescue(p,still){
   const hold=ease(.383,.39,p)*(1-land);
   ctx.save();
   ctx.globalAlpha=(1-ease(.446,.525,p))+ease(.819,.903,p);
-  ground(footX,base-(base-top)*travel,U*.048);
+  // The shadow stays on a ledge, never on empty air between them.
+  if(footX>w*.551||footX<ledge)ground(footX,footX>ledge?base:top,U*.048);
   ctx.globalAlpha=hold;
-  prop('climber',gripX,gripY,size*.615,.083*Math.sin(travel*TAU),.755,.055);
+  const swing=still?0:.13*Math.sin(travel*TAU)-.05*Math.sin(p*28)*Math.sin(Math.PI*pull);
+  prop('climber',gripX,gripY,size*.615,swing,.755,.055);
   ctx.globalAlpha=1-hold;prop('hiker',footX,footY,size*.473,0,.5,.99);ctx.restore();
   ctx.restore();
 }
@@ -279,23 +281,34 @@ function ski(p,still){
   ctx.restore();
   const rx=358-218*run,ry=367+49*run-11*Math.sin(Math.PI*run);
   const size=51+32*run;
-  ground(rx,ry,size*.56,-.18);
+  const cut=still?0:ease(.317,.478,p)*(1-ease(.566,.67,p));
+  if(cut>0){
+    ctx.save();
+    for(let i=0;i<92;i++){
+      const [a,b,c,d]=dust[i],age=wrap(a+p*8);
+      ctx.globalAlpha=cut*(1-age)*.85;
+      dot(rx+size*(.19+age*(.38+c)),ry-size*(.04+age*(1-age)*b*1.17)+5*age,
+        .39+1.35*d,'#f1f8ff');
+    }
+    ctx.restore();
+  }
+  ground(rx,ry,size*(.56+.13*fall),-.18);
   ctx.save();
   const pitch=ease(.633,.686,p);
   if(pitch<1){
     ctx.globalAlpha=1-pitch;
-    prop('rider',rx,ry+4*fall,size,-.19+1.37*fall,.55,.93);
+    prop('rider',rx,ry+4*fall,size,-.19+1.37*fall+.086*cut*Math.sin(24*p),.55,.93);
   }
   if(pitch>0){
     ctx.globalAlpha=pitch;
     prop('tumble',rx,ry+9*fall,size*1.2,.79*(1-fall)-.084,.5,.91);
   }
   ctx.restore();
-  const crash=.84*ease(.553,.652,p)*(1-ease(.709,.954,p));
+  const crash=.84*ease(.602,.667,p)*(1-ease(.709,.905,p));
   for(let i=0;i<970&&crash;i++){
-    const [a,b,c,d]=dust[i],f=(a+p*3.45)%1;
+    const [a,b,c,d]=dust[i],f=clamp((p-.602-a*.084)/(.149+.089*b));if(f<=0||f>=1)continue;
     ctx.globalAlpha=crash*(1-f)*(.34+d*.64);
-    dot(rx+193*(b-.45)*f,ry+f*(f*146-234*c)+6,.44+d*d*3.2,b>.23?'#ffffff':'#e3edff');
+    dot(rx+161*(b-.4)*f,ry-214*c*f*(1-f)+6,.38+d*d*2.37,b>.23?'#ffffff':'#e3edff');
   }
   ctx.restore();
 }

@@ -42,6 +42,12 @@ function paperEdge(next,t,up){
   trace(edge,7,'#f5dfc2');ctx.restore();
   ctx.clip(edge);
   showView(next,1+.21*(1-t),.54,up?.08:.93);
+  // Fibres at the tear have a short shadow inside the newly exposed layer.
+  const alpha=Math.sin(Math.PI*t);
+  if(alpha>0){
+    ctx.globalAlpha=.37*alpha;
+    trace(edge,18,'#613a1680');trace(edge,6,'#fff3d8');
+  }
 }
 function passage(id,t){
   const [from,to]=bookends(id),U=unit(),amount=ease(0,1,t),peak=Math.sin(Math.PI*amount);
@@ -55,8 +61,8 @@ function passage(id,t){
     case 0:{
       // Move in on the sugar dusting the summit.
       showView(from,1+1.5*amount,.71,.362);
-      cross(.33,.68,1+.34*(1-amount),.48,.53);
-      ctx.fillStyle='rgba(239,248,255,'+peak**3*.72+')';ctx.fillRect(0,0,w,h);
+      cross(.385,.618,1+.23*(1-amount),.48,.53);
+      ctx.fillStyle='rgba(239,248,255,'+peak**5*.91+')';ctx.fillRect(0,0,w,h);
       for(let i=0;i<350;i++){
         const [a,b,c,d]=dust[i],depth=wrap(t*.85+d);
         ctx.globalAlpha=peak*(1-depth)*.92;
@@ -68,6 +74,14 @@ function passage(id,t){
     case 1:{
       // Follow the fallen rider downhill over the rounded lip of a drift.
       showView(to,1+.32*(1-amount),.64,.8);
+      // A skirt of loose powder breaks up the edge of the receding bank.
+      for(let i=0;i<145;i++){
+        const [a,b,c,d]=dust[i];
+        ctx.globalAlpha=peak*peak*(.12+.74*d);
+        dot(a*w,h*(1.005+.106*amount*(1+Math.sin(5*a+1))-1.25*amount+.112*b*b*peak),
+          .4+U*.011*c*c,'#f6fbff');
+      }
+      ctx.globalAlpha=1;
       ctx.translate(0,-1.25*h*amount);
       const snow=curve(a=>[w*a,h*(1.005+.106*amount*(1+Math.sin(5*a+1)))]);
       snow.lineTo(w,0);snow.lineTo(0,0);snow.closePath();
@@ -81,17 +95,25 @@ function passage(id,t){
     }
     case 2:case 3:
       showView(from,1+.52*amount,id===2?.337:.515,id===2?.48:.14);
-      paperEdge(to,amount,id===2);
+      ctx.save();paperEdge(to,amount,id===2);ctx.restore();
+      for(let j=0;j<81;j++){
+        const [a,b,c,d]=dust[j],up=id===2;
+        const y=h*(up?1.18-1.41*amount-.146*a:1.43*amount-.18-.174*a);
+        ctx.save();ctx.translate(w*a+U*(b-.5)*.054*peak,y+U*(c-.4)*peak*.195);
+        ctx.rotate(j+amount*9);ctx.globalAlpha=peak*.88;
+        ctx.fillStyle=d>.5?'#e7bd8b':'#ffe9c7';ctx.fillRect(0,0,U*.018*c,U*.005);
+        ctx.restore();
+      }
       break;
     case 4:{
       // A maple leaf drifts across the hill. The edge of the next scene
       // travels with it, without changing the viewing distance.
       showView(from);
       const edge=x=>h*(1.52*amount-.26+.14*Math.sin(4*x+amount*2));
-      const path=curve(x=>[w*x,edge(x)]);
+      const path=curve(x=>[w*x,edge(x)+U*peak*(.019*Math.sin(x*55)+.009*Math.sin(x*122))],0,1,175);
       path.lineTo(w,0);path.lineTo(0,0);path.closePath();
       ctx.save();ctx.clip(path);showView(to);ctx.restore();
-      for(let i=0;i<26;i++){
+      for(let i=0;i<51;i++){
         const [a,b,c,d]=dust[i],x=a+.12*peak*Math.sin(t*4+b*6);
         const width=U*(.035+.115*c)*peak;
         prop('maple',w*x,edge(x)+U*(d-.5)*.31,width,b*6+t*(2+c*4),.5,.5,.68+.3*Math.sin(i+t*6));
@@ -121,7 +143,15 @@ function passage(id,t){
       ctx.save();
       ctx.translate(0,-h*amount);showView(from,1+1.4*amount,.6,.78);
       ctx.restore();
-      ctx.drawImage(to,0,h*(1-amount),w,h);
+      // Follow the flock into the harbour. Feather the two views, without
+      // exposing the old straight horizontal cut between roofs and water.
+      ctx.drawImage(to,0,h*(1-amount)-.085*h*peak,w,h*(1+.085*peak));
+      for(let i=0;i<13&&peak>.001;i++){
+        const a=i/13,y=h*(1-amount-.085*peak+.085*peak*a);
+        ctx.save();ctx.beginPath();ctx.rect(0,y,w,.085*h*peak/13+1);ctx.clip();
+        ctx.globalAlpha=1-ease(0,1,a);ctx.translate(0,-h*amount);
+        showView(from,1+1.4*amount,.6,.78);ctx.restore();
+      }
       ctx.fillStyle=gradient(0,h*(.8-amount),0,h*(1.2-amount),'#ffd9a600','#ffe5b4','#ffd9a600');
       ctx.globalAlpha=peak;ctx.fillRect(0,h*(.8-amount),w,h*.4);ctx.globalAlpha=1;
       for(let i=0;i<4;i++){
@@ -146,7 +176,12 @@ function passage(id,t){
       showView(from,1+.18*amount,.85,.74);
       ctx.fillStyle=gradient(0,0,0,h,'#0b1346','#322668b0','#561042');
       ctx.globalAlpha=.89*peak;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1;
-      cross(.25,.937,1+.13*(1-amount),.66,.76);
+      cross(.26,.89,1+.11*(1-amount),.66,.76);
+      // Keep the horizon legible while its warm reflection cools.
+      const W=Math.max(w,h*1672/941),H=W*941/1672;
+      const y=(h-H)*.75+H*.86;
+      ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=peak**2*.44;
+      ctx.translate(w*.67,y);ctx.scale(1,.055);glow(0,0,w*.79,'#ff9759');ctx.restore();
       break;
     case 9:{
       const L=Math.min(.98*h,w*1.38),x=w*.484+L*.01,y=h*.419+L*.018;

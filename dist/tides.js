@@ -1,6 +1,6 @@
 function swallow(x,y,L,phase,angle,spread){
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(L,L);
-  const flap=Math.sin(phase);
+  const flap=Math.sin(phase+.18*Math.sin(2*phase));
   for(const sign of [-1,1]){
     ctx.save();ctx.scale(spread,sign*spread);
     ctx.fillStyle=sign>0?'#452f25':'#221d20';
@@ -28,7 +28,9 @@ function flight(p,still){
   prop('chocolate',bladeX+stroke,bladeY-.28*stroke,U*(.29-.067*p),.1,.5,.88);
   for(let i=0;i<43;i++){
     const [a,b,c,d]=dust[i];
-    const born=.61*a,age=(p-born)/(.45+d*.31);
+    // A shaving breaks free on a stroke, never on a motionless plate.
+    const strokeIndex=Math.floor(a*5);
+    const born=(strokeIndex*Math.PI+.47+b*2.18)/26,age=(p-born)/(.45+d*.31);
     if(age<0||age>1)continue;
     const spread=ease(.14,.29,age);
     const origin=.102*U*Math.cos(26*born);
@@ -40,7 +42,11 @@ function flight(p,still){
       ctx.save();ctx.translate(x,y);ctx.rotate(8*age+i);
       ctx.fillStyle='#41251b';ctx.fillRect(-size*.44,-size*.24,size*.83,size*.45);ctx.restore();
     }
-    if(spread>0)swallow(x,y,size,age*39+c*13,.81-1.35*ease(.18,.6,age),spread);
+    if(spread>0){
+      const glide=ease(.43,.59,age)*(1-ease(.67,.78,age));
+      const wing=(age-.115*glide)*39+c*13;
+      swallow(x,y+size*.15*Math.sin(wing),size,wing,.81-1.35*ease(.18,.6,age)+.09*Math.sin(13*age+i),spread);
+    }
     ctx.restore();
   }
 }

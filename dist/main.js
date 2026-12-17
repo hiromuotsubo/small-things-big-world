@@ -1,5 +1,6 @@
 const $=s=>document.querySelector(s);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const ambience=installSound($('#sound'));
 const pending=new Set();
 let destination=-1,retained=new Set();
 function keepNearby(id){
@@ -11,7 +12,7 @@ function keepNearby(id){
   }
   // Release full-size masks when their art is no longer nearby.
   if(!retained.has('winter'))snowLayer=null;
-  if(!retained.has('bank'))bankLayer=flecks=null;
+  if(!retained.has('bank'))bankLayer=flecks=powderTile=null;
   if(!retained.has('carpet'))carpet=null;
   if(!retained.has('dusk'))twilight=null;
 }
@@ -156,6 +157,7 @@ function render(){
   hint.hidden=!(id===0&&p<.21&&fadeText>.7&&!nightWindow);
   if(mix)passage(fraction<.5?neighbor:id,t);
   else drawScene(id,p,reduced.matches);
+  ambience.update(id,p,fraction,reduced.matches);
   expandSelection();
   finishIntro();
 }
@@ -166,7 +168,7 @@ function move(v,smooth=false){
   const top=range()*v;
   window.scrollTo({top,behavior:smooth&&!reduced.matches?'smooth':'instant'});
 }
-function jump(i,preview=false){move(1+address(i,preview?(seam+(distances[i]-2*seam)*postcards[i])/distances[i]:seam/distances[i]+.002));queue()}
+function jump(i,preview=false){ambience.seek();move(1+address(i,preview?(seam+(distances[i]-2*seam)*postcards[i])/distances[i]:seam/distances[i]+.002));queue()}
 $('#home').onclick=()=>jump(0);
 $('#prev').onclick=()=>jump((current+count-1)%count);
 $('#next').onclick=()=>jump((current+1)%count);
@@ -200,7 +202,7 @@ panel.onclick=e=>{if(e.target===panel)panel.close()};
 addEventListener('keydown',e=>{
   if(panel.open||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==='Home'||e.key==='End'){
-    e.preventDefault();move(e.key==='Home'?1+(seam+.002)/total:2-(seam+.002)/total);return;
+    e.preventDefault();ambience.seek();move(e.key==='Home'?1+(seam+.002)/total:2-(seam+.002)/total);return;
   }
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
     e.preventDefault();jump((current+(e.key==='ArrowLeft'?count-1:1))%count);
