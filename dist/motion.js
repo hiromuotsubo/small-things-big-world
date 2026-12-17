@@ -43,39 +43,58 @@ function spray(x,y,U,t,sign,amount=1,color='#fffefa'){
   ctx.restore();
 }
 
-// All scenic layers share the same camera. Portrait crops follow the action,
-// with a solid coloured mount above and below the model.
+// For tall frames lift the horizon by using the plain sky from each
+// model. Keep the base of the model on the bottom edge, not a colour band.
 function stage(name,focus=.5,zoom=1){
-  const widthLimit=name==='slope'?2.2:1.71;
-  const W=Math.max(w,Math.min(h*1.776,w*widthLimit))*zoom,H=W*941/1672;
-  const x=(w-W)*focus,headroom=name==='bare'&&h<=H*1.06;
-  const y=headroom?h*.113:name==='slope'?Math.min(0,h-H):(h-H)*.5;
+  const limit={slope:2.73,carton:2.53,brass:2.24,bare:2.16,flat:1.84}[name];
+  const W=Math.max(w,Math.min(h*1.776,w*limit))*zoom,H=W*941/1672;
+  const x=(w-W)*focus;
+  const foreground=(name==='bare'||name==='brass')?Math.min(h*.173,Math.max(0,(h-H)*.51)):0;
+  const y=(name==='slope'?Math.min(0,h-H):name==='flat'?(h-H)*.5:
+    name==='bare'?Math.max(h*.074,h-H):Math.min(h-H,0)*.33+Math.max(0,h-H))-foreground;
   const photo=art[name];
   ctx.save();
   if(y>0){
-    const paper={empty:'#c3e1ee',carton:'#a9d7d7',bare:'#ffda85',brass:'#b4b980',flat:'#b7d6ec'};
-    ctx.fillStyle=paper[name]||'#c9dccf';
-    ctx.fillRect(0,0,w,h);
-    if(name==='flat'||name==='brass'){
-      // Extend the uncluttered upper band to the edge of a portrait viewport.
-      ctx.drawImage(photo,0,0,1672,56,x,0,W,y+1);
-      if(name==='flat'){
-        ctx.drawImage(photo,0,880,1672,61,x,y+H-1,W,y+2);
-        ctx.fillStyle=gradient(0,y+H,0,h,'#2f9c9d00','#23868d');
-        ctx.fillRect(0,y+H,w,h-y-H);
-      }
+    const sky=name==='carton'?95:86;
+    ctx.drawImage(name==='carton'?art.plain:photo,0,0,1672,sky,x,0,W,y+2);
+    if(name==='flat'){
+      ctx.save();ctx.translate(x,y+H-1);ctx.scale(1,-1);
+      ctx.drawImage(photo,0,781,1672,160,0,-y-3,W,y+3);ctx.restore();
+      ctx.fillStyle=gradient(0,y+H,0,h,'#32b9b414','#258f99');
+      ctx.fillRect(0,y+H,w,h-y-H);
     }
-    if(headroom)ctx.drawImage(art.bare,0,0,1672,64,x,0,W,y+1);
   }
   if(name==='slope'&&H<h){
-    ctx.save();ctx.translate(x,H);ctx.scale(1,-1);
-    ctx.drawImage(photo,392,777,1130,164,0,-.28*H,W,.28*H);
-    ctx.restore();
-    ctx.fillStyle=gradient(0,H,0,H*1.27,'#e3ebff14','#d0dbf7e6','#adcae7');
+    ctx.save();ctx.translate(x,H-1);ctx.scale(1,-1);
+    ctx.drawImage(photo,0,818,1672,123,0,H-h-2,W,h-H+2);ctx.restore();
+    ctx.fillStyle=gradient(0,H,0,h,'#e3ebff14','#d0dbf7ba','#adcae7');
     ctx.fillRect(0,H,w,h-H);
   }
   ctx.translate(x,y);ctx.scale(W/1672,H/941);
   ctx.drawImage(photo,0,0,1672,941);
+}
+let footTile;
+function extendGround(paint){
+  // Sample the actual foot of the model after the leaf/carpet pass and
+  // project a defocused foreground toward the camera in a portrait crop.
+  const tr=ctx.getTransform(),floor=(tr.f+941*tr.d)/dpr;
+  if(floor>=h-.2)return;
+  const height=h-floor;
+  footTile??=document.createElement('canvas');
+  const g=footTile.getContext('2d');
+  if(footTile.width!==70||footTile.height!==15){footTile.width=70;footTile.height=15}
+  g.drawImage(canvas,0,(floor-height*.52)*dpr,canvas.width,height*.52*dpr,0,0,70,15);
+  ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.translate(0,floor);
+  // Let focus fall off before the edge, so the join stays invisible.
+  for(let j=0;j<16;j++){
+    ctx.globalAlpha=(j+1)/16;
+    ctx.drawImage(footTile,0,j*15/16,70,1,0,height*.52*(j/16-1),w,height*.52/16+1);
+  }
+  ctx.globalAlpha=1;ctx.scale(1,-1);
+  ctx.drawImage(footTile,0,-height-2,w,height+3);
+  ctx.fillStyle=gradient(0,height*.35,0,-height,paint+'00',paint+'b5',paint);
+  ctx.fillRect(0,-height-1,w,height*1.35+1);ctx.restore();
 }
 function ground(x,y,r,tilt=0){
   shade(x+ r*.27,y,r*1.25,r*.24,tilt,.58);

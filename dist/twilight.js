@@ -20,8 +20,8 @@ function sunset(p,still){
     ctx.save();ctx.globalAlpha=ease(0,.135,fill);
     ctx.drawImage(twilight(fill),x,y,W,H);ctx.restore();
   }
-  const width=U*(.464-.122*pressure-.035*fill);
-  const Y=h*.341+U*.039*pressure-h*.61*exit;
+  const width=U*(.464-.106*pressure-.048*fill);
+  const Y=h*.358+U*.039*pressure-h*.61*exit;
   const angle=-.094+.13*pressure+.038*fill;
   for(const start of squeezes){
     const t=p-start;
@@ -32,6 +32,21 @@ function sunset(p,still){
       const B=U*(.15+.094*pressure)*(1-.46*tail);
       ctx.save();ctx.globalAlpha=.94*ease(0,.031,t-.026)*(1-ease(.172,.222,t));
       ctx.drawImage(art.juice,cx-B/2,outlet+fall*tail,B,fall*(head-tail)*1.015);
+      ctx.restore();
+    }
+    // Light spreading across the horizon starts at the impact point.
+    const hit=ease(.119,.15,t)*(1-ease(.151,.251,t));
+    if(hit>0){
+      ctx.save();ctx.globalCompositeOperation='screen';
+      ctx.translate(cx,horizon);ctx.scale(1,.132);
+      ctx.globalAlpha=.88*hit;
+      glow(0,0,U*(.081+.39*ease(.113,.255,t)),'#ffac3b');
+      for(let j=0;j<11;j++){
+        const [a,b,c]=dust[j];
+        ctx.globalAlpha=hit*(1-a)*.7;
+        ctx.fillStyle='#ffe1ae';
+        ctx.fillRect(U*(b-.56)*.19,U*a*.53,U*(.009+.057*c),U*.009);
+      }
       ctx.restore();
     }
     for(let i=0;i<28;i++){
@@ -93,8 +108,12 @@ function stars(p,still){
     ctx.globalAlpha=1-ease(.7,1,t);
     ctx.translate(X+U*.065*Math.sin(t*7),Y+h*.95*t*t);
     ctx.rotate(t*7);ctx.scale(1,.08+.9*Math.abs(Math.cos(t*16)));
-    dot(0,0,U*.014,'#b7a16b');dot(0,-1,U*.0132,'#19326a');ctx.restore();
+    dot(0,0,U*.010,'#dcbc82');dot(0,-1,U*.0092,'#284583');ctx.restore();
   }
   ctx.restore();
-  if(exit<1)pressPunch(x+exit*w,y-exit*h*.32,U*.48,pressure);
+  if(exit<1){
+    ctx.save();ctx.translate(x+exit*w,y-exit*h*.32);
+    ctx.rotate(.19*Math.sin(1.45*step+1.45*travel)+.39*exit);
+    pressPunch(0,0,U*.48,pressure);ctx.restore();
+  }
 }

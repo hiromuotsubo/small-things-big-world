@@ -1,17 +1,13 @@
 function stairs(p,still){
   const open=ease(0,.76,p);
-  stage('carton',.5,still?1:1+.045*p);
+  stage('carton',still?.5:.307+.223*ease(.19,.97,p),still?1:1+.045*p);
   // A continuous kraft liner recedes up the true corrugated cross-section.
   const y=998-1021*open;
   const edge=Y=>Math.max(332,878-Y*.558);
-  if(y>941)ctx.drawImage(art.plain,0,0,1672,941);
+
   if(open<1){
     ctx.save();
-    // Restrict the before plate to the torn swath, including the lifted top flap.
-    const swath=new Path2D();
-    swath.moveTo(745,-4);swath.lineTo(1230,-4);swath.lineTo(1248,262);
-    swath.lineTo(1085,289);swath.lineTo(1036,946);swath.lineTo(302,946);
-    swath.lineTo(753,155);swath.closePath();ctx.clip(swath);
+    // Cover the full shadow of the flap until the tear reaches it.
     const peel=new Path2D();
     peel.moveTo(-10,-10);peel.lineTo(1680,-10);
     for(let i=165;i>=0;i--){
@@ -124,7 +120,11 @@ function tapeRoll(t){
 }
 function road(p,still){
   const laid=ease(0,.836,p),drive=ease(.173,1,p);
-  stage('bare',still?.58:.985-.855*drive,still?1:1+.021*drive);
+  const [carX]=bend(.044+.956*drive);
+  const follow=clamp((carX/1672-.5)*1.78+.5);
+  const lead=ease(.156,.336,p);
+  stage('bare',still?.71:.99+(clamp(.252+.682*follow)-.99)*lead,still?1:1+.021*drive);
+  extendGround('#756e3c');
   ctx.beginPath();ctx.rect(0,0,1672,941);ctx.clip();
   // Project the cast shadow from the shrinking reel onto the unlit grass.
   const r=payout(laid).radius/215;
@@ -194,15 +194,8 @@ function autumn(p,still){
     ctx.save();ctx.beginPath();ctx.rect(0,531,1672,410);ctx.clip();
     ctx.drawImage(carpet(p),0,0);ctx.restore();
   }
-  if(w/h<1.776){
-    ctx.save();
-    ctx.drawImage(art.brass,0,936,1672,5,0,941,1672,1600);
-    ctx.fillStyle=gradient(0,941,0,1330,'#acb28800','#777857');
-    ctx.fillRect(0,941,1672,1600);
-    ctx.globalAlpha=ease(.26,.89,p);
-    ctx.fillStyle=gradient(0,941,0,1330,'#912719','#4d1c1d');
-    ctx.fillRect(0,941,1672,1600);ctx.restore();
-  }
+  const tint=[148-68*color,146-111*color,82-56*color];
+  extendGround('#'+tint.map(n=>Math.round(n).toString(16).padStart(2,'0')).join(''));
   for(let i=0;i<163;i++){
     const [a,b,c,d]=dust[i],birth=.012+.74*(i/163+.005*a);
     const t=(p-birth)/(.185+.064*c);

@@ -51,6 +51,10 @@ function rescue(p,still){
   const footX=w*(.64-.306*travel),size=U*.167;
   const footY=base-(base-top)*pull-U*.063*Math.sin(Math.PI*ease(.45,.903,p));
   const gripX=footX+size*.17,gripY=footY-size*.94;
+  ctx.save();
+  const track=still?0:ease(.16,.478,p)*(1-ease(.627,.922,p));
+  const focus=footX*.73+w*.135;
+  ctx.translate(focus,h*.177);ctx.scale(1+.154*track,1+.154*track);ctx.translate(-focus,-h*.177);
   const scale=Math.min(U*.815,w*.79)/1254;
   const sway=U*(.044*Math.sin(p*10)*(1-ease(.19,.45,p))-.054*Math.sin(TAU*travel));
   const home=h*.337;
@@ -69,6 +73,7 @@ function rescue(p,still){
   ctx.globalAlpha=hold;
   prop('climber',gripX,gripY,size*.615,.083*Math.sin(travel*TAU),.755,.055);
   ctx.globalAlpha=1-hold;prop('hiker',footX,footY,size*.473,0,.5,.99);ctx.restore();
+  ctx.restore();
 }
 
 // Model space for the jar is 836 by 470.5. The neck, contents and lip
