@@ -63,7 +63,6 @@ function pressPunch(x,y,L,pressure){
 // Walk around Orion, crossing the three belt stars from west to east.
 const orion=[[-.182,-.20],[.029,-.286],[.15,-.16],[.06,-.015],
   [.171,.236],[-.141,.286],[-.042,.051],[.01,.018]];
-const threads=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,0],[6,7],[7,3]];
 function stars(p,still){
   const U=unit(),scale=Math.min(.98*h,w*1.38);
   photo('night',1,.676,.75);
@@ -78,15 +77,6 @@ function stars(p,still){
     const [a,b,c,d]=dust[i];
     ctx.globalAlpha=(.15+.48*d)*ease(0,.35,p-a*.55);
     dot(w*b,h*.68*c,U*(.0004+.00128*d**2),'#cde4ff');
-  }
-  for(const [i,j] of threads){
-    const t=ease(0,.105,p-.035-Math.max(i,j)/9.6);
-    if(t===0)continue;
-    const [a,b]=position(i),[c,d]=position(j);
-    ctx.globalAlpha=.67*t;
-    const path=new Path2D();
-    path.moveTo(a,b);path.lineTo(a+(c-a)*t,b+(d-b)*t);
-    trace(path,Math.max(1,U*.00153),'#c8e7ff');
   }
   ctx.globalAlpha=1;
   for(let i=0;i<orion.length;i++){
