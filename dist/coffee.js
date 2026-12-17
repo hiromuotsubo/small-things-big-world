@@ -1,7 +1,7 @@
 const pourAngle=-.86;
 function stirring(p){
-  const turn=ease(.18,.68,p)*TAU*1.86;
-  const reach=ease(.11,.21,p)*(1-ease(.575,.68,p));
+  const turn=ease(.14,.49,p)*TAU*1.86;
+  const reach=ease(.08,.16,p)*(1-ease(.417,.505,p));
   const angle=pourAngle+turn;
   const radius=.38+.085*Math.sin(turn*1.5);
   return {turn,reach,x:radius*Math.cos(angle),y:radius*Math.sin(angle)};
@@ -43,7 +43,7 @@ function milkField(){
 }
 let milkLayer;
 function pourMilk(p,r){
-  const amount=ease(0,.036,p)*(1-ease(.093,.148,p));
+  const amount=ease(0,.036,p)*(1-ease(.069,.111,p));
   if(!amount)return;
   ctx.save();ctx.translate(r*.38*Math.cos(pourAngle),r*.38*Math.sin(pourAngle));
   const width=r*.044*amount;
@@ -81,36 +81,36 @@ function stirrer({turn,reach,x,y},r){
   ctx.beginPath();ctx.arc(-.014,0,.11,1.7,4);ctx.stroke();
   ctx.restore();
 }
-let portal;
+// Let the stars coalesce inside the drink before the camera crosses the rim.
 function galaxy(p,still,r){
-  const arrival=ease(.57,.96,p);
-  if(!arrival)return;
-  const G=Math.max(w,h*1.78)*(still?1:1.23+.18*arrival);
-  if(!portal)portal=document.createElement('canvas');
-  if(portal.width!==canvas.width||portal.height!==canvas.height){
-    portal.width=canvas.width;portal.height=canvas.height;
+  const reveal=ease(.48,.728,p),enter=ease(.731,1,p);
+  if(reveal<=0)return;
+  ctx.save();
+  const size=r*(2.18+.38*reveal);
+  ctx.beginPath();ctx.arc(0,0,r*.995+(still?enter*Math.hypot(w,h):0),0,TAU);ctx.clip();
+  const veil=ctx.createRadialGradient(0,0,r*.02,0,0,r);
+  veil.addColorStop(0,'#120f26');veil.addColorStop(.87,'#08081a');veil.addColorStop(1,'#2e1511');
+  ctx.globalAlpha=reveal;ctx.fillStyle=veil;ctx.fillRect(-w,-h,w*2,h*2);
+  const G=still?Math.max(size,enter*Math.max(w,h*1.8)):size;
+  ctx.save();
+  ctx.rotate(still?0:-.46*(1-reveal)-.12*(1-enter));
+  ctx.globalCompositeOperation='screen';
+  ctx.globalAlpha=ease(.52,.72,p);
+  ctx.drawImage(art.galaxy,-G*.69,-G*.388,G*1.38,G*.776);
+  ctx.restore();
+  ctx.globalCompositeOperation='screen';
+  for(let i=0;i<1240;i++){
+    const [a,b,c,d]=dust[i];
+    const rad=b*(still?r+enter*Math.hypot(w,h):r*(1+enter*enter*d*2));
+    const angle=(i%2)*Math.PI+9*b+(a-.5)*(.78+2*reveal)+.7*reveal;
+    ctx.globalAlpha=ease(.46+.173*c,.64+.13*c,p)*(.24+.73*d);
+    dot(rad*Math.cos(angle),rad*Math.sin(angle),.34+d**4*(1.1+enter*1.7),'#fff1d6');
   }
-  const g=portal.getContext('2d');
-  g.setTransform(dpr,0,0,dpr,canvas.width/2,canvas.height/2);
-  g.clearRect(-w,-h,2*w,2*h);
-  g.save();if(!still)g.rotate(-.43*(1-arrival));
-  g.drawImage(art.galaxy,-G/2,-G*.2815,G,G*.563);g.restore();
-  const edge=r*.54+arrival**2*Math.hypot(w,h);
-  const vignette=g.createRadialGradient(0,0,edge*.51,0,0,edge+r*.45);
-  vignette.addColorStop(0,'#000');vignette.addColorStop(1,'transparent');
-  g.globalCompositeOperation='destination-in';g.fillStyle=vignette;
-  g.fillRect(-w,-h,2*w,2*h);g.globalCompositeOperation='source-over';
-  ctx.globalAlpha=ease(.57,.78,p);
-  ctx.drawImage(portal,-w/2,-h/2,w,h);
-  ctx.globalAlpha=arrival;
-  for(const [i,j,k] of dust.slice(0,450)){
-    const d=j*(still?1:1+arrival*.45);
-    dot(w*d*Math.cos(i*TAU),h*d*Math.sin(i*TAU),k*k*1.65,'#ffeada');
-  }
+  ctx.restore();
 }
 
 function coffee(p,still){
-  const zoom=still?1:1+ease(.46,.92,p)**3*3.4;
+  const zoom=still?1:1+(Math.max(3.5,Math.hypot(w,h)/Math.min(w*.29,h*.45)*2.32)-1)*ease(.725,1,p)**2;
   const W=Math.max(w,Math.min(h*1.78,w*2.18))*zoom,H=W*941/1672;
   const r=H*.254;
   ctx.save();ctx.translate(w/2,h/2);
@@ -124,10 +124,10 @@ function coffee(p,still){
       ctx.fillStyle=mask;ctx.fillRect(-w/2,y-d*.001*H,w,-d*.181*H);
     }
   }
-  if(p>0&&p<.82){
+  if(p>0&&p<.72){
     const motion=stirring(p);
     milkLayer??=milkField();
-    ctx.globalAlpha=1-ease(.66,.82,p);
+    ctx.globalAlpha=1-ease(.5,.72,p);
     ctx.drawImage(milkLayer(p,motion.turn),-r,-r,2*r,2*r);
     ctx.globalAlpha=1;
     pourMilk(p,r);

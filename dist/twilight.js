@@ -63,18 +63,20 @@ function pressPunch(x,y,L,pressure){
   prop('punch',0,0,1,0,.35,.55);ctx.restore();ctx.restore();
 }
 function stars(p,still){
-  const U=unit(),steps=8,cycle=p*steps,exit=ease(.88,1,p);
-  photo('night',still?1:1+.11*exit,.676,.75);
-  const position=i=>[w*.5+U*.29*Math.cos(Math.PI+TAU*i/steps),
-    h*.425+U*.212*Math.sin(Math.PI+TAU*i/steps)];
-  const step=Math.floor(cycle),f=cycle-step;
-  const [x,y]=position(step+ease(.45,1,f));
+  const sky=[[.15,.39],[.27,.226],[.382,.434],[.283,.603],[.51,.561],
+    [.605,.29],[.48,.155],[.698,.194],[.837,.408],[.719,.542],[.62,.46]];
+  const U=unit(),steps=sky.length,cycle=p*steps,exit=ease(.948,1,p);
+  photo('night',still?1:1+.08*exit,.676,.75);
+  const position=i=>[w*sky[i][0],h*sky[i][1]];
+  const step=Math.min(steps-1,Math.floor(cycle)),f=cycle-step;
+  const [A,B]=position(step),[C,D]=position(Math.min(step+1,steps-1));
+  const travel=ease(.45,1,f),x=A+(C-A)*travel,y=B+(D-B)*travel;
   const pressure=ease(0,.26,f)*(1-ease(.29,.47,f));
   ctx.save();ctx.globalCompositeOperation='screen';
   for(let i=0;i<steps;i++){
     const [X,Y]=position(i),time=cycle-i-.22;
     if(time<=0)continue;
-    const burst=ease(0,.18,time),size=U*(.012-.007*ease(.26,2,time))*burst;
+    const burst=ease(0,.18,time),size=U*(.009-.006*ease(.26,2,time))*burst*(.61+rand(i+8)*.81);
     const light=ctx.createRadialGradient(X,Y,0,X,Y,size*5);
     light.addColorStop(0,'#fff9ce');light.addColorStop(.16,'#ffd672aa');light.addColorStop(1,'#f19d3000');
     dot(X,Y,size*5,light);dot(X,Y,size,'#fffdea');
