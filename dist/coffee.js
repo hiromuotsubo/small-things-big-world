@@ -1,7 +1,118 @@
+const pourAngle=-.86;
+function stirring(p){
+  const turn=ease(.18,.68,p)*TAU*1.86;
+  const reach=ease(.11,.21,p)*(1-ease(.575,.68,p));
+  const angle=pourAngle+turn;
+  const radius=.38+.085*Math.sin(turn*1.5);
+  return {turn,reach,x:radius*Math.cos(angle),y:radius*Math.sin(angle)};
+}
+
+// Precompute polar coordinates and small eddies once. Advect the poured pool
+// with differential rotation instead of rotating a drawing of a finished spiral.
+function milkField(){
+  const side=380;
+  const surface=document.createElement('canvas');
+  surface.width=surface.height=side;
+  const g=surface.getContext('2d'),image=g.createImageData(side,side);
+  const radius=new Float32Array(side*side),angle=new Float32Array(side*side);
+  for(let i=0;i<radius.length;i++){
+    const x=(i%side)*2/side-1,y=Math.floor(i/side)*2/side-1;
+    const d=Math.hypot(x,y);
+    radius[i]=d+.009*Math.sin(x*21+y*9)*Math.cos(y*29-x*4)+.003*Math.sin(y*81+x*58);
+    angle[i]=Math.atan2(y,x)-pourAngle;
+    image.data.set([255,223,173,0],i*4);
+  }
+  return (p,turn)=>{
+    const amount=ease(0,.16,p),mix=ease(0,8,turn);
+    const spread=.068*amount+.021*mix;
+    for(let i=0;i<radius.length;i++){
+      const d=radius[i];
+      if(d>.988)continue;
+      const a=angle[i]-turn*(1.616-d*1.62);
+      const u=d*Math.cos(a)-.38, v=d*Math.sin(a);
+      const swirl=Math.sin(39*u+4*Math.sin(13*v)+turn*.45);
+      const pool=(u*u+v*v)/spread+.17*swirl+.077*Math.sin(v*67+u*52);
+      const eddies=.5+.5*Math.sin(2*a+swirl*.25+turn*.24+4*d);
+      const density=.66*(1-ease(.12,1.64,pool))+.19*(1-ease(0,.28,Math.abs(pool-.87)))
+        +mix*(.12+.32*eddies**3)*(1-ease(.56,.98,d));
+      image.data[4*i+3]=255*amount*density*(1-ease(.86,.985,d));
+    }
+    g.putImageData(image,0,0);
+    return surface;
+  };
+}
+let milkLayer;
+function pourMilk(p,r){
+  const amount=ease(0,.036,p)*(1-ease(.093,.148,p));
+  if(!amount)return;
+  ctx.save();ctx.translate(r*.38*Math.cos(pourAngle),r*.38*Math.sin(pourAngle));
+  const width=r*.044*amount;
+  const cream=ctx.createLinearGradient(-width,0,width,0);
+  cream.addColorStop(0,'#cb9c68');cream.addColorStop(.65,'#fffbed');cream.addColorStop(1,'#eed1a2');
+  ctx.transform(1,0,-.37,1,0,0);
+  ctx.beginPath();ctx.moveTo(-width*1.6,-h);ctx.quadraticCurveTo(-width*.68,-r*.32,-width,0);
+  ctx.lineTo(width,0);ctx.lineTo(width*1.6,-h);ctx.fillStyle=cream;ctx.fill();
+  dot(0,0,width*1.7,'#fff4d9');ctx.restore();
+}
+function stirrer({turn,reach,x,y},r){
+  if(!reach)return;
+  ctx.save();ctx.scale(r,r);ctx.translate(x,y);
+  ctx.rotate(-.83+.14*Math.sin(turn)-.07*Math.cos(turn));
+  const lift=(1-reach)*(1.2+Math.hypot(w,h)/r);
+  ctx.translate(lift,0);
+  const L=2+Math.hypot(w,h)/r;
+  // The surface opens around the submerged tip. Its short shadow moves with it.
+  ctx.save();ctx.globalAlpha=ease(.76,1,reach);
+  for(let i=1;i<=3;i++){
+    ctx.beginPath();ctx.ellipse(-.03,0,.115+i*.032,.074+i*.028,0,.46,5.9);
+    ctx.lineWidth=.012/i;ctx.strokeStyle=i===1?'#3a180dba':'#ffe2ad99';ctx.stroke();
+  }
+  ctx.restore();
+  ctx.shadowColor='#170905bc';ctx.shadowBlur=r*dpr*.06;ctx.shadowOffsetY=r*dpr*.058;
+  const metal=ctx.createLinearGradient(0,-.045,0,.045);
+  ['#3b2a21','#bd9261','#fff4cf','#f7ecda','#94877c','#493c33','#211d18','#b89060']
+    .forEach((c,i)=>metal.addColorStop(i/7,c));
+  ctx.beginPath();ctx.roundRect(0,-.045,L,.09,.045);ctx.fillStyle=metal;ctx.fill();
+  ctx.shadowColor='transparent';
+  const tip=ctx.createRadialGradient(-.041,-.045,.004,-.014,0,.115);
+  ['#fff9e5','#d5b586','#785130','#221108','#d8ad72'].forEach((c,i)=>tip.addColorStop(i/4,c));
+  dot(-.014,0,.102,tip);
+  ctx.strokeStyle='#ffedd5ad';ctx.lineWidth=.008;
+  ctx.beginPath();ctx.arc(-.014,0,.11,1.7,4);ctx.stroke();
+  ctx.restore();
+}
+let portal;
+function galaxy(p,still,r){
+  const arrival=ease(.57,.96,p);
+  if(!arrival)return;
+  const G=Math.max(w,h*1.78)*(still?1:1.23+.18*arrival);
+  if(!portal)portal=document.createElement('canvas');
+  if(portal.width!==canvas.width||portal.height!==canvas.height){
+    portal.width=canvas.width;portal.height=canvas.height;
+  }
+  const g=portal.getContext('2d');
+  g.setTransform(dpr,0,0,dpr,canvas.width/2,canvas.height/2);
+  g.clearRect(-w,-h,2*w,2*h);
+  g.save();if(!still)g.rotate(-.43*(1-arrival));
+  g.drawImage(art.galaxy,-G/2,-G*.2815,G,G*.563);g.restore();
+  const edge=r*.54+arrival**2*Math.hypot(w,h);
+  const vignette=g.createRadialGradient(0,0,edge*.51,0,0,edge+r*.45);
+  vignette.addColorStop(0,'#000');vignette.addColorStop(1,'transparent');
+  g.globalCompositeOperation='destination-in';g.fillStyle=vignette;
+  g.fillRect(-w,-h,2*w,2*h);g.globalCompositeOperation='source-over';
+  ctx.globalAlpha=ease(.57,.78,p);
+  ctx.drawImage(portal,-w/2,-h/2,w,h);
+  ctx.globalAlpha=arrival;
+  for(const [i,j,k] of dust.slice(0,450)){
+    const d=j*(still?1:1+arrival*.45);
+    dot(w*d*Math.cos(i*TAU),h*d*Math.sin(i*TAU),k*k*1.65,'#ffeada');
+  }
+}
+
 function coffee(p,still){
-  const zoom=still?1:1+ease(.25,.88,p)**3*3.4;
+  const zoom=still?1:1+ease(.46,.92,p)**3*3.4;
   const W=Math.max(w,Math.min(h*1.78,w*2.18))*zoom,H=W*941/1672;
-  const r=H*.254, a=ease(.08,.6,p);
+  const r=H*.254;
   ctx.save();ctx.translate(w/2,h/2);
   ctx.fillStyle='#080a0e';ctx.fillRect(-w/2,-h/2,w,h);
   ctx.drawImage(art.coffee,-W*.485,-H*.46,W,H);
@@ -13,44 +124,15 @@ function coffee(p,still){
       ctx.fillStyle=mask;ctx.fillRect(-w/2,y-d*.001*H,w,-d*.181*H);
     }
   }
-  // Spiral with several strands at different radii, carried into the galaxy.
-  ctx.save();
-  ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.clip();
-  const flow=still?1:a;
-  ctx.rotate(flow*5);
-  ctx.globalAlpha=(1-ease(.36,.6,p))*a;
-  for(let k=0;k<45;k++){
-    ctx.beginPath();ctx.strokeStyle='rgba(255,233,196,.21)';
-    ctx.lineWidth=r*(.01+rand(k)*.039);ctx.lineCap='round';
-    for(let i=0;i<=104;i++){
-      const u=(i+.2)/104,theta=flow*(u*10+.9*rand(k))+Math.sin(u*11+k)*.07;
-      const d=r*u*(.68+rand(k+73)*.48);
-      ctx.lineTo(d*Math.cos(theta),d*Math.sin(theta));
-    }
-    ctx.stroke();
+  if(p>0&&p<.82){
+    const motion=stirring(p);
+    milkLayer??=milkField();
+    ctx.globalAlpha=1-ease(.66,.82,p);
+    ctx.drawImage(milkLayer(p,motion.turn),-r,-r,2*r,2*r);
+    ctx.globalAlpha=1;
+    pourMilk(p,r);
+    stirrer(motion,r);
   }
-  ctx.restore();
-  const milk=ease(0,.09,p)*(1-ease(.23,.36,p));
-  if(milk>0){
-    ctx.save();ctx.rotate(.45);
-    ctx.beginPath();ctx.moveTo(0,-h);ctx.lineTo(0,0);
-    ctx.strokeStyle='#fff3d9';ctx.lineWidth=milk*r*.072;ctx.stroke();
-    dot(0,0,r*milk*.083,'#fff3d9');ctx.restore();
-  }
-  const arrive=ease(.39,.88,p);
-  const G=Math.max(w,h*1.78)*(still?1:1.25+.18*ease(.7,1,p));
-  ctx.save();
-  if(p<.86){
-    ctx.beginPath();ctx.arc(0,0,r*(1+ease(.55,.86,p)*Math.max(1,Math.hypot(w,h)/r)),0,TAU);ctx.clip();
-  }
-  ctx.globalAlpha=ease(.26,.56,p);
-  if(!still)ctx.rotate(-.5*(1-arrive));
-  ctx.drawImage(art.galaxy,-G/2,-G*.2815,G,G*.563);
-  ctx.restore();
-  ctx.globalAlpha=arrive;
-  for(const [i,j,k] of dust.slice(0,450)){
-    const d=j*(still?1:1+arrive*.45);
-    dot(w*d*Math.cos(i*TAU),h*d*Math.sin(i*TAU),k*k*1.65,'#ffeada');
-  }
+  galaxy(p,still,r);
   ctx.restore();
 }
