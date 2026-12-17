@@ -30,3 +30,6 @@ dist/art 内の36点のうち34点は本件用に画像生成ツールで新規�
 ## サイトアイコンと共有画像
 - favicon.svg はスプーンと雪山のロゴを小さな表示向けに描き直した自作のパス。scripts/identity.cjs から favicon.ico（16、32、48px）、icon-32.png、apple-touch-icon.png（180px）、icon-192.png、icon-512.png を書き出す。
 - share.jpg は scripts/previews.cjs が本編の雪山と自作の題字から描画した共有用画像（1200×630px）。目次と同様に外部の素材は使用していない。
+
+## 端末内で合成する音
+dist/sound.js で全波形を新規作成。24 kHz のフィルターノイズ、減衰する正弦波、短い衝撃の組み合わせから風、潮、細かな粒、布や金属の摩擦、鳥、虫、星の余韻を生成し、Web Audio で定位と強さを調整する。外部録音・楽曲の使用なし。

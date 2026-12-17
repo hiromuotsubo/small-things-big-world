@@ -61,12 +61,25 @@ function mountain(p,still){
     snowLayer??=makeSnow();
     ctx.drawImage(snowLayer(p),X,Y,W,H);
   }
+  if(!still&&p>.16){
+    ctx.save();
+    for(let i=0;i<112;i++){
+      const [a,b,c,d]=dust[i];
+      const u=.45+.55*a,x=X+u*W;
+      const z=ridgeY(u)+.024+.31*b;
+      const spark=Math.max(0,Math.sin(47*p+i))**13*ease(.17,.98,p);
+      if(spark<.02)continue;
+      ctx.globalAlpha=spark*.91;
+      dot(x,Y+z*H,Math.max(.56,W*.0013*c),'#fffef1');
+    }
+    ctx.restore();
+  }
   if(p>=.98)return;
   const width=tall?Math.min(w*.96,h*.53):Math.min(h*.78,w*.65);
   function pose(t){
     const swing=still?0:Math.sin(t*38),lift=still?0:ease(.72,.95,t);
     const sweep=still?0:ease(.04,.63,t);
-    const x=peakX+width*(swing*.044-.17*sweep)+(w-peakX+width*.46)*lift;
+    const x=peakX+width*(swing*.044-.17*sweep)-Math.max(0,peakX+.168*width-w)*(1-lift)+(w-peakX+width*.46)*lift;
     const y=peakY-h*(tall?.118:.088)+width*(.018*Math.cos(76*t)+.08*sweep-.17*lift);
     return [x,y,-.035+.02*swing];
   }

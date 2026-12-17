@@ -1,3 +1,8 @@
+// The first tread is underneath the curl until p=.155. Do not start a
+// step until the paper can support it. The sound score uses this same gait.
+function stairPosition(p,delay){
+  return ease(.156+delay,.946+delay*.35,p)*(15-delay*14);
+}
 function stairs(p,still){
   const open=ease(0,.76,p);
   stage('carton',still?.5:.307+.223*ease(.19,.97,p),still?1:1+.045*p);
@@ -29,16 +34,27 @@ function stairs(p,still){
   }
   const steps=[916,849,781,716,654,597,541,491,443,399,356,316,279,242,210,183];
   for(const [delay,side,scale] of [[0,.36,1],[.16,.69,.84],[.33,.44,.94]]){
-    if(p<delay+.083)continue;
-    const u=ease(delay+.083,1+delay*.31,p)*(15-delay*14),i=Math.min(14,Math.floor(u));
+    if(p<delay+.156)continue;
+    const u=stairPosition(p,delay),i=Math.min(14,Math.floor(u));
     const f=u-i,lift=Math.sin(Math.PI*f);
     const Y=steps[i]+(steps[i+1]-steps[i])*ease(.05,.95,f);
-    const x=edge(Y)+(1000-edge(Y))*side+lift*3;
+    const x=edge(Y)+(1000-edge(Y))*side+lift*(i%2?3:-3);
     const B=(74-.039*(920-Y))*scale;
-    ctx.save();ctx.globalAlpha=ease(delay+.083,delay+.15,p);
-    ground(x,Y,B*.66,-.17);
+    ctx.save();ctx.globalAlpha=ease(delay+.156,delay+.204,p);
+    ground(x,Y,B*(.58+.13*lift),-.17);
     if(side>.5)ctx.filter='hue-rotate(172deg) saturate(.65)';
-    prop('hiker',x,Y-lift*7,B,.043*Math.sin(u*Math.PI),.5,.96);ctx.restore();
+    const stride=still?0:lift*(i%2?1:-1);
+    // Rise over the lip, lean toward the supporting boot, settle on contact.
+    prop('hiker',x,Y-lift*B*.117,B,stride*.056,.5,.958);
+    ctx.restore();
+    if(!still&&i>0&&f<.48){
+      ctx.save();ctx.globalAlpha=.46*(1-f/.48);
+      for(let j=0;j<6;j++){
+        const [a,b,c]=dust[i*7+j];
+        dot(x+B*((a-.5)*(.41+f)),steps[i]-B*c*f*(.52-f),.8+1.4*b,'#ffe1a1');
+      }
+      ctx.restore();
+    }
   }
   ctx.restore();
 }
@@ -160,12 +176,22 @@ function road(p,still){
     ctx.save();ctx.globalAlpha=ease(.173,.254,p);
     const [X,Y]=bend(u+.005),a=Math.atan2(Y-y,X-x);
     ground(x,y,B*.55);
-    ctx.translate(x,y);ctx.scale(Math.cos(a)<0?-1:1,1);
+    const sign=Math.cos(a)<0?-1:1;
+    ctx.translate(x,y);ctx.scale(sign,1);
     const facing=ease(.41,.92,Math.abs(Math.sin(a)));
-    ctx.globalAlpha*=1-ease(.49,.53,facing);
-    prop('van',0,0,B*(1-.39*ease(.03,.54,facing)),-.055,.5,.96);
-    ctx.globalAlpha=ease(.173,.254,p)*ease(.47,.51,facing);
-    prop('headon',0,0,B*.58,0,.5,.98);
+    const front=ease(.16,.96,facing);
+    const wide=B*(1-.42*front),alpha=ctx.globalAlpha;
+    const roll=still?0:.016*Math.sin(49*u)+.007*Math.sin(116*u);
+    ctx.rotate(roll-.055*(1-front));
+    ctx.globalAlpha=alpha*(1-ease(.33,.84,facing));
+    prop('van',0,0,wide,0,.5,.96,B/wide);
+    if(!still)for(const side of [-1,1]){
+      const x=wide*(side*.259-.02),y=-.084*B;
+      const angle=115*u+side;
+      dot(x+wide*.035*Math.cos(angle),y+B*.035*Math.sin(angle),B*.012,'#ffeed0');
+    }
+    ctx.globalAlpha=alpha*ease(.2,.77,facing);
+    prop('headon',0,0,B*.55,0,.5,.98,.946);
     ctx.restore();
   }
   ctx.restore();
@@ -210,9 +236,9 @@ function autumn(p,still){
     const y=Y+(729+208*d-Y)*(.26*t+.74*t*t)-(142+182*a)*air;
     const size=(31+51*d)*open;
     ctx.save();
-    ctx.globalAlpha=1-ease(.931,1,t);
+    ctx.globalAlpha=1-ease(.945,1,t);
     if(t<.13)shade(x+12,y+18,size*.73,size*.38,-.2,.46*(1-t/.13));
-    if(t>.78)shade(x,729+208*d,size*.6,size*.1,0,.52*ease(.8,1,t));
+    if(t>.68)shade(x+(1-t)*size,729+208*d,size*(.82-.32*t),size*.128,0,.54*ease(.68,.98,t));
     prop('leaf',x,y,size,-.26+(b-.5)*7*t+.93*Math.sin(t*10+i)*air,.52,.52,
       (.41+.59*Math.abs(Math.cos(8*t+b)))*(1-.71*ease(.821,1,t)));
     ctx.restore();

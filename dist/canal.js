@@ -79,6 +79,18 @@ function canal(p,still){
   fabric??=wovenTape();
   ctx.save();ctx.translate(middle,0);
   ctx.drawImage(photo,-W/2,Y,W,H);
+  if(!still){
+    ctx.save();ctx.globalCompositeOperation='screen';
+    for(let i=0;i<205;i++){
+      const [a,b,c,d]=dust[i],yy=b*h;
+      const intensity=Math.max(0,Math.sin(6.28*d+p*(14+17*c)))**4;
+      const xx=(a-.5)*gap*1.9+Math.sin(23*p+b*18)*r*.27;
+      if(!intensity||Math.abs(xx)+r*.52>span(yy))continue;
+      ctx.globalAlpha=.65*intensity;
+      ctx.fillStyle='#adfff1';ctx.fillRect(xx,yy+p*r*.64,r*(.04+.43*c),.55+.85*c);
+    }
+    ctx.restore();
+  }
   // Slide the buildings as rigid blocks. Only the woven material flexes.
   for(const sign of [-1,1]){
     const width=w/2-bank,sw=width/W*photo.width;
@@ -106,11 +118,16 @@ function canal(p,still){
   ctx.drawImage(art.slider,-width/2,-1.44*r,width,width*art.slider.height/art.slider.width);
   ctx.restore();
   const y=h*(-.16+ease(.19,1,p)*.96);
-  const dx=still?0:Math.sin(p*11)*gap*.18;
-  ctx.translate(dx,y);ctx.rotate(Math.cos(p*11)*-.1);
-  for(let i=0;i<5;i++){
-    ctx.strokeStyle='rgba(234,255,248,'+(.65-i*.12)+')';ctx.lineWidth=1.6;
-    ctx.beginPath();ctx.moveTo(-r*(1.4+i*.26),-r*(3+i*.36));ctx.quadraticCurveTo(0,r*2,r*(1.4+i*.26),-r*(3+i*.36));ctx.stroke();
+  const sail=ease(.26,.53,p)*(1-ease(.804,1,p));
+  const dx=still?0:Math.sin(p*11)*gap*.18*sail;
+  ctx.translate(dx,y);ctx.rotate(still?0:Math.cos(p*11)*-.115*sail);
+  // Propagating bow waves travel aft and dissipate when the boat slows.
+  for(let i=0;i<8;i++){
+    const age=wrap(i/8+(still?0:p*3.4)),spread=r*(1.12+1.75*age);
+    ctx.strokeStyle='rgba(234,255,248,'+(.61*sail*(1-age)*ease(0,.12,age))+')';
+    ctx.lineWidth=.65+r*.037;
+    ctx.beginPath();ctx.moveTo(-spread,-r*(1.86+age*4));
+    ctx.quadraticCurveTo(0,r*(3.4-2.1*age),spread,-r*(1.86+age*4));ctx.stroke();
   }
   ctx.shadowColor='#003643bb';ctx.shadowOffsetX=r*.2;ctx.shadowOffsetY=r*.2;ctx.shadowBlur=r*.28;
   ctx.fillStyle='#faf2d9';ctx.strokeStyle='#a0592f';ctx.lineWidth=r*.12;
