@@ -173,13 +173,16 @@ test('長さの異なる各景で作品の中央、境界、逆送りが一致�
     }
   }
 });
-test('三つの乗車視点と引き上げの構図を区別し、転倒前に外へ戻す',()=>{
-  const {lens,rides}=vm.runInNewContext(['timeline','voyage'].map(n=>readFileSync('dist/'+n+'.js','utf8')).join('\n')+
-    '\n;({lens,rides})');
-  assert.deepEqual(Object.keys(rides),['1','4','8']);
-  assert.equal(lens(1,.53).amount,1);
-  assert.equal(lens(1,.675).amount,0);
-  assert.equal(lens(4,.6).amount,0);
-  assert.equal(lens(8,.75).amount,0);
-  for(const id of [4,8])assert.equal(lens(id,1).amount,1);
+test('滑走・走行の途中と両端でも箱庭の描画を一度だけ呼ぶ',()=>{
+  const calls=[];
+  const collection=Array.from({length:count},(_,i)=>[null,(p,still)=>calls.push([i,p,still])]);
+  const draw=vm.runInNewContext(readFileSync('dist/voyage.js','utf8')+'\n;drawScene',{collection});
+  for(const id of [1,4,8]){
+    for(const still of [false,true]){
+      for(const p of [0,.41,.53,.66,.75,.88,.95,1,.75,.53,0]){
+        draw(id,p,still);
+        assert.deepEqual(calls.splice(0),[[id,p,still]]);
+      }
+    }
+  }
 });
