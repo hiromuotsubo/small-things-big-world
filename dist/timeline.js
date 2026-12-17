@@ -5,8 +5,8 @@ function ease(a,b,v){
 }
 const count=11;
 const wrap=(n,m=1)=>((n%m)+m)%m;
-// Longer distances for actions with a second camera or several distinct beats.
-const distances=[1,1.38,1.19,.79,1.32,.91,.82,.88,1.46,1.09,1.21];
+// Allow more scroll distance for actions with several distinct beats.
+const distances=[1,1.18,1.19,.79,1.09,.91,.82,.88,1.24,1.09,1.21];
 const stops=[0];
 for(const distance of distances)stops.push(stops.at(-1)+distance);
 const total=stops.at(-1);

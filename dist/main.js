@@ -151,7 +151,7 @@ function render(){
   const t=(fraction<.5?seam+fraction:fraction-1+seam)/(2*seam);
   const fadeText=mix?ease(.05,.42,Math.abs(t-.5)):1;
   const nightWindow=mix&&id===0&&fraction<seam&&t<.89;
-  $('main').classList.toggle('light',!nightWindow&&[0,3,4,5,6,8].includes(id)&&!(id===4&&p>.713));
+  $('main').classList.toggle('light',!nightWindow&&[0,3,4,5,6,8].includes(id));
   $('main').classList.toggle('dark',id!==0||nightWindow);
   sceneTitle.style.opacity=fadeText;
   $('h1').style.opacity=id?0:(1-ease(.025,.29,p))*(mix&&fraction<seam?ease(.81,1,t):fadeText);

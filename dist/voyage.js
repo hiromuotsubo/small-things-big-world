@@ -1,94 +1,6 @@
-// The view changes only with distance. The near plane can bank independently
-// of the far plane. The returning outside camera follows the same timeline.
-const rides={
-  1:[.405,.486,.58,.656],
-  4:[.688,.793,1,1],
-  8:[.794,.871,1,1]
-};
-function lens(id,p){
-  const [a,b,c,d]=rides[id];
-  return {amount:ease(a,b,p)*(d===c?1:1-ease(c,d,p)),time:clamp((p-a)/(d-a))};
-}
-function nearSpray(t,sign){
-  const u=unit();
-  ctx.save();
-  for(let i=0;i<168;i++){
-    const [a,b,c,d]=dust[i],z=wrap(a+1.64*t);
-    const side=i%2?-1:1;
-    ctx.globalAlpha=(.23+.61*d)*Math.sin(z*Math.PI);
-    const x=w*(.5+side*(.052+.73*z)*b)+sign*.045*u;
-    const y=h*(.68+.34*z)-u*.27*c*z;
-    dot(x,y,u*(.0006+.007*z*z*d),'#fffeef');
-  }
-  ctx.restore();
-}
-function ride(id,t,withLeaf=true){
-  const u=unit(),turn=Math.sin(t*TAU-.4);
-  ctx.save();
-  if(id===1||id===8){
-    const sea=id===8;
-    const bank=sea?.068*turn:-.12*turn+.19*ease(.61,1,t);
-    ctx.translate(w/2,h/2);ctx.rotate(bank);ctx.translate(-w/2,-h/2);
-    photo(sea?'barrel':'downhill',1+Math.abs(Math.sin(bank))*Math.max(w/h,h/w)+
-      .06+(sea?.24:.39)*t,(sea?.423:.52)+.052*turn,sea?.512:.46);
-    ctx.restore();
-    const B=Math.min(.38*w,u*(sea?.36:.334));
-    const y=h+.014*u;
-    const x=w*(.5+(sea?-.069:.072)*turn);
-    shade(x,y,B*1.05,B*.62,bank,.4);
-    prop(sea?'nose':'board',x,y,B,turn*(sea?-.23:.34),.5,.93);
-    nearSpray(t,turn);
-    return;
-  }
-  if(id===4){
-    const dashWidth=Math.max(w*1.06,Math.min(h*1.6,w*2.54));
-    const shift=.061*turn;
-    // Advance along the surface faster than the distant hills. Use the
-    // same projection either side of the horizon so no road seams appear.
-    const W=Math.max(w,h*1.78)*(1.11+.27*t),H=W/1.78;
-    const X=w*.5-W*(.503+t*.035+shift*.24),Y=h*.405-H*.437;
-    ctx.drawImage(art.drive,X,Y,W,H);
-    const horizon=Y+H*.483;
-    for(let j=0;j<36;j++){
-      const d=j/36,z=(j+1)/36,offset=(H*.517);
-      const depth=v=>v/(1+.91*t*v);
-      ctx.drawImage(art.drive,0,467*(.483+.517*depth(d)),832,
-        467*.517*(depth(z)-depth(d))+.54,X,horizon+offset*d,W,offset/36+1);
-    }
-    prop('dash',w*.5+u*shift*.12,h+.094*u+u*.004*Math.sin(14*t),dashWidth,
-      -.009*turn,w<h?.324:.491,1);
-    if(withLeaf&&t>.64){
-      const a=ease(.64,1,t);
-      prop('maple',w*(.25+.41*a),h*(-.2+.49*a),u*(.06+.183*a),t*5.1);
-    }
-  }
-  ctx.restore();
-}
-let viewBuffer;
+// The model stays in view for the entire action, including both endpoints.
 function drawScene(id,p,still){
-  const draw=collection[id][1];
-  if(still||!rides[id])return draw(p,still);
-  const {amount,time}=lens(id,p);
-  if(amount<=0)return draw(p,false);
-  if(amount>=1)return ride(id,time);
-  draw(p,false);
-  viewBuffer??=document.createElement('canvas');
-  capture(viewBuffer);
-  ride(id,time);
-  const [x,y]=id===1?[.36,.76]:id===4?[.51,.73]:[.63,.64];
-  // Look through a circular opening rather than ghosting two riders.
-  // Match the period in the title and the last punched hole.
-  ctx.save();
-  const X=w*(x+(.5-x)*amount),Y=h*(y+(.5-y)*amount);
-  const radius=amount*Math.hypot(w,h)*.59;
-  const windowPath=new Path2D();
-  windowPath.rect(-1,-1,w+2,h+2);
-  windowPath.arc(X,Y,radius,0,TAU);
-  ctx.clip(windowPath,'evenodd');
-  showView(viewBuffer,1+.62*amount,x,y);
-  ctx.strokeStyle='rgba(255,250,231,'+Math.sin(amount*Math.PI)*.95+')';
-  ctx.lineWidth=unit()*.017;ctx.beginPath();ctx.arc(X,Y,radius,0,TAU);ctx.stroke();
-  ctx.restore();
+  collection[id][1](p,still);
 }
 function capture(image){
   if(image.width!==canvas.width||image.height!==canvas.height){
@@ -107,8 +19,7 @@ function bookends(id){
   plates??=[document.createElement('canvas'),document.createElement('canvas')];
   if(plates.id!==id||plates[0].width!==canvas.width||plates[0].height!==canvas.height||
       plates.width!==w||plates.height!==h){
-    if(id===4)ride(4,1,false);
-    else drawScene(id,1,false);
+    drawScene(id,1,false);
     capture(plates[0]);
     drawScene(wrap(id+1,count),0,false);
     capture(plates[1]);
@@ -173,13 +84,18 @@ function passage(id,t){
       paperEdge(to,amount,id===2);
       break;
     case 4:{
-      // Carry the very same leaf from the windscreen onto the sharpener.
+      // A maple leaf drifts across the hill. The edge of the next scene
+      // travels with it, without changing the viewing distance.
       showView(from);
-      cross(.29,.72,1+.34*(1-amount),.55,.52);
-      const x=w*(.66-.21*amount),y=h*(.29+.44*amount);
-      const width=U*(.243-.2*amount)+Math.max(w,h)*1.43*peak**3;
-      ctx.globalAlpha=1-ease(.862,1,t);
-      prop('maple',x,y,width,5.1+amount*2.31);
+      const edge=x=>h*(1.52*amount-.26+.14*Math.sin(4*x+amount*2));
+      const path=curve(x=>[w*x,edge(x)]);
+      path.lineTo(w,0);path.lineTo(0,0);path.closePath();
+      ctx.save();ctx.clip(path);showView(to);ctx.restore();
+      for(let i=0;i<26;i++){
+        const [a,b,c,d]=dust[i],x=a+.12*peak*Math.sin(t*4+b*6);
+        const width=U*(.035+.115*c)*peak;
+        prop('maple',w*x,edge(x)+U*(d-.5)*.31,width,b*6+t*(2+c*4),.5,.5,.68+.3*Math.sin(i+t*6));
+      }
       break;
     }
     case 5:{
@@ -226,11 +142,23 @@ function passage(id,t){
       ctx.clip(ribbon);showView(to,1+.3*(1-amount),.5,.76);
       break;
     }
-    case 8:
-      showView(from,1+amount*2.38,.42,.57);
-      cross(.41,.93,1+.35*(1-amount),.44,.73);
-      glow(w*.448,h*.52,Math.max(w,h)*peak*.83,'rgba(239,251,255,'+peak*.9+')');
+    case 8:{
+      // Follow the foam across the stage until the open sea appears.
+      showView(from);
+      const edge=y=>w*(1.52*amount-.26+.15*Math.sin(5*y-1.8*amount));
+      const surfLine=curve(y=>[edge(y),y*h]);
+      const reveal=new Path2D(surfLine);
+      reveal.lineTo(0,h);reveal.lineTo(0,0);reveal.closePath();
+      ctx.save();ctx.clip(reveal);showView(to);ctx.restore();
+      trace(surfLine,1+U*.026*peak,'#c5fbf0b0');
+      trace(surfLine,1+U*.01*peak,'#fffef5');
+      for(let i=0;i<220;i++){
+        const [a,b,c,d]=dust[i];
+        ctx.globalAlpha=peak*(1-b)*.91;
+        dot(edge(a)+U*.12*b*(c-.36),h*a,U*(.001+.008*d*d),'#ffffff');
+      }
       break;
+    }
     case 9:
       showView(from,1+.18*amount,.85,.74);
       ctx.fillStyle=gradient(0,0,0,h,'#0b1346','#322668b0','#561042');

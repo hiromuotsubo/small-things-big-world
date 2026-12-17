@@ -120,7 +120,10 @@ function tapeRoll(t){
 }
 function road(p,still){
   const laid=ease(0,.836,p),drive=ease(.173,1,p);
-  const [carX]=bend(.044+.956*drive);
+  // Keep the van on the last visible bend as the leaves arrive.
+  const along=.044+.956*drive;
+  const u=along<=.7?along:.7+.13*(1-Math.exp(-((along-.7)/.13)));
+  const [carX,carY]=bend(u);
   const follow=clamp((carX/1672-.5)*1.78+.5);
   const lead=ease(.156,.336,p);
   stage('bare',still?.71:.99+(clamp(.252+.682*follow)-.99)*lead,still?1:1+.021*drive);
@@ -153,15 +156,15 @@ function road(p,still){
     trace(tip,7,'#3b261779');trace(tip,3,'#ffeed5be');ctx.restore();
   }
   if(p>.173){
-    const [x,y]=bend(.044+.956*drive),B=58+112*drive**2;
-    ctx.save();ctx.globalAlpha=ease(.173,.254,p)*(1-ease(.89,1,p));
-    const [X,Y]=bend(.049+.956*drive),a=Math.atan2(Y-y,X-x);
+    const x=carX,y=carY,B=58+112*u**2;
+    ctx.save();ctx.globalAlpha=ease(.173,.254,p);
+    const [X,Y]=bend(u+.005),a=Math.atan2(Y-y,X-x);
     ground(x,y,B*.55);
     ctx.translate(x,y);ctx.scale(Math.cos(a)<0?-1:1,1);
     const facing=ease(.41,.92,Math.abs(Math.sin(a)));
     ctx.globalAlpha*=1-ease(.49,.53,facing);
     prop('van',0,0,B*(1-.39*ease(.03,.54,facing)),-.055,.5,.96);
-    ctx.globalAlpha=ease(.173,.254,p)*ease(.47,.51,facing)*(1-ease(.89,1,p));
+    ctx.globalAlpha=ease(.173,.254,p)*ease(.47,.51,facing);
     prop('headon',0,0,B*.58,0,.5,.98);
     ctx.restore();
   }
