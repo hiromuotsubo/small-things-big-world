@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 :root{--ink:#142633;--red:#e8542e;--pad:4vw}
-body{margin:0;color:var(--ink);background:#bedbf1;font:500 15px Arial,Helvetica,sans-serif;height:9100vh;height:9100svh}
+body{margin:0;color:var(--ink);background:#bedbf1;font:500 15px Arial,Helvetica,sans-serif;height:8350vh;height:8350svh}
 html{scrollbar-width:none}::-webkit-scrollbar{display:none}
 main,canvas,.shade{position:fixed;inset:0;width:100%;height:100%}
 main{overflow:hidden;isolation:isolate}
@@ -80,6 +80,11 @@ html:has(dialog[open]){overflow:hidden}
 @media(max-width:340px){h2{font-size:18px}nav{gap:5px}nav button{width:44px;height:44px}}
 
 #status:not(:empty){position:fixed;inset:0;transform:none;display:grid;place-content:center;text-align:center;font:normal clamp(30px,5vw,76px)/1 Georgia,serif;letter-spacing:-.05em;background:#eeeade;color:var(--ink)}
-#status em{font-weight:400}
+#intro{position:fixed;inset:0;z-index:5;background:#f8f5eb;display:grid;place-content:center;justify-items:center;transition:opacity .43s}
+#intro>div:first-of-type{font:400 clamp(28px,5.25vw,74px)/1 Georgia,serif;letter-spacing:-.055em;margin:26px 0 38px}
+#intro small{font:600 10px Arial;text-transform:uppercase;letter-spacing:.23em;margin-top:13px}
+.meter{height:2px;width:154px;background:#14263320}
+.meter::before{content:"";display:block;height:100%;background:var(--red);transform:scaleX(var(--loaded,0));transform-origin:left;transition:transform 1.1s cubic-bezier(.2,.6,.25,1)}
+#intro.ready{opacity:0;pointer-events:none}
 .current h2{margin:0;text-shadow:0 2px 12px #0006}
 main.light header{color:var(--ink);background:none}

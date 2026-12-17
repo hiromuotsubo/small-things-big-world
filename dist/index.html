@@ -4,14 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Small Things, Big World.</title>
-<meta name="description" content="Scroll through twelve miniature worlds, from a dusting of sugar to a galaxy in a coffee cup.">
+<meta name="description" content="Scroll through eleven miniature worlds, from a dusting of sugar to a paper constellation.">
 <link rel="preload" href="art/ridge.webp" as="image">
 <link rel="stylesheet" href="screen.css">
 <script defer src="timeline.js"></script>
 <script defer src="scenes.js"></script>
 <script defer src="mountain.js"></script>
 <script defer src="canal.js"></script>
-<script defer src="coffee.js"></script>
 <script defer src="motion.js"></script>
 <script defer src="peaks.js"></script>
 <script defer src="journey.js"></script>
@@ -21,7 +20,14 @@
 <script defer src="main.js"></script>
 </head>
 <body>
-<main>
+<div id="intro" role="status">
+  <svg aria-hidden="true" viewBox="0 0 60 46" width="76" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+    <ellipse cx="30" cy="23" rx="28" ry="20"/><path d="M3 28 18 13 29 26 38 17 57 29M6 33Q20 27 33 32T54 33M13 39Q23 33 34 37T46 39"/><circle cx="30" cy="13" r="4.2" fill="#e8542e" stroke="none"/>
+  </svg>
+  <div>Small Things, <em>Big World<span>.</span></em></div>
+  <div class="meter"></div><small>Loading</small>
+</div>
+<main inert>
 <canvas role="img" aria-label="Sugar Peaks"></canvas>
 <div class="shade"></div>
 <header>
@@ -38,8 +44,8 @@
 <button id="scroll"><span class="down">↓</span><span id="hint">Scroll to explore</span></button>
 <nav aria-label="Change scene"><button id="prev" aria-label="Previous scene">←</button><button id="next" aria-label="Next scene">→</button></nav>
 </footer>
-<div id="status" role="status">Small Things, <em>Big World.</em></div>
-<p class="sr">Use the arrow keys or scroll to cover a mountain in sugar, unzip a canal and swirl coffee into a galaxy. Home and End move to the mountain and galaxy. Scroll past either to continue around the loop.</p>
+<div id="status" role="status"></div>
+<p class="sr">Use the arrow keys or scroll to cover a mountain in sugar, unzip a canal and punch Orion into the night sky. Home and End move to the mountain and stars. Scroll past either to continue around the loop.</p>
 </main>
 <dialog aria-labelledby="heading">
 <div class="top"><h2 id="heading">Scene index</h2><button id="close" aria-label="Close index">×</button></div>

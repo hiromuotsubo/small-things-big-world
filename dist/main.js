@@ -2,15 +2,42 @@ const $=s=>document.querySelector(s);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const pending=new Set();
 let current=-1,queued=false;
+const intro=$('#intro'),startTime=performance.now();
+let revealed=false;
+function reveal(){
+  if(revealed)return;
+  revealed=true;
+  $('main').inert=false;
+  intro.classList.add('ready');
+  setTimeout(()=>intro.remove(),reduced.matches?0:460);
+}
+function finishIntro(){
+  if(revealed||intro.dataset.scheduled)return;
+  intro.dataset.scheduled='true';
+  intro.style.setProperty('--loaded',1);
+  setTimeout(reveal,Math.max(0,(reduced.matches?550:1550)-(performance.now()-startTime)));
+}
 function loadScene(id){
   id=wrap(id,count);
   for(const name of collection[id][2]){
     if(art[name]||pending.has(name))continue;
     pending.add(name);
     const image=new Image();
-    image.onload=()=>{art[name]=image;queue()};
+    image.onload=async()=>{
+      try{await image.decode()}catch{/* Some browsers already decoded the image. */}
+      art[name]=image;
+      if(!revealed&&id===0){
+        const keys=collection[0][2];
+        intro.style.setProperty('--loaded',keys.filter(key=>art[key]).length/keys.length);
+      }
+      queue();
+    };
     image.onerror=()=>{
-      if(frame(scrollY/range()).id===id)$('#status').textContent='Image unavailable — reload to retry.';
+      pending.delete(name);
+      if(collection[frame(scrollY/range()).id][2].includes(name)){
+        reveal();
+        $('#status').textContent='Image unavailable — reload to retry.';
+      }
     };
     image.src=assetUrl(name);
   }
@@ -51,6 +78,7 @@ function render(){
     ctx.save();ctx.globalAlpha=fade;
     ctx.drawImage(dissolve,0,0,w,h);ctx.restore();
   }
+  finishIntro();
   setMix(id);
 }
 function queue(){if(!queued){queued=true;requestAnimationFrame(render)}}

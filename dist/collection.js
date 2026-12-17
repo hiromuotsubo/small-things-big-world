@@ -5,13 +5,12 @@ const collection=[
   ['Pasta Patrol',rescue,['noodle','climber','hiker','ledge'],420],
   ['Paper Steps',stairs,['carton','plain','hiker'],370],
   ['Roll Out the Road',road,['ribbon','bare','van','headon'],650],
-  ['A Twist of Autumn',autumn,['grove','brass','leaf'],810],
+  ['A Twist of Autumn',autumn,['grove','brass','leaf','carpet'],810],
   ['Taking Flight',flight,['port','grater','chocolate'],1320],
   ['Unzip the Canal',canal,['canal','slider'],1150],
   ['Mint Break',surf,['paste','tube','surfer'],920],
-  ['Citrus Dusk',sunset,['sea','mandarin'],540],
-  ['Pinholes of Light',stars,['night','punch'],310],
-  ['Cosmic Coffee',coffee,['coffee','galaxy'],245],
+  ['Citrus Dusk',sunset,['blue','dusk','mandarin','juice'],540],
+  ['Paper Orion',stars,['night','punch'],310],
 ];
 const label=n=>String(n).padStart(2,'0');
 function assetUrl(name){return window.embeddedArt?.[name]??('art/'+name+'.webp')}

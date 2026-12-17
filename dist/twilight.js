@@ -1,58 +1,56 @@
+let twilight;
+const squeezes=[.027,.291,.555];
 function sunset(p,still){
-  const U=unit(),dusk=ease(.18,.95,p),press=ease(.06,.57,p),exit=ease(.57,.91,p);
-  const {y,H}=photo('sea',still?1:1+.095*p,.55,.742);
-  const sea=y+.742*H,cx=w*.481;
-  ctx.save();
-  ctx.globalCompositeOperation='multiply';ctx.globalAlpha=dusk;
-  ctx.fillStyle=gradient(0,0,0,h,'#7a538d','#e26141','#ff9935','#ff913b','#7b415c');
-  ctx.fillRect(0,0,w,h);ctx.restore();
-  const sunY=sea+U*(.03-.14*(1-dusk)),R=.091*U*dusk;
-  if(R>0){
-    ctx.save();ctx.globalCompositeOperation='screen';
-    const glow=ctx.createRadialGradient(cx,sunY,0,cx,sunY,U*.68);
-    glow.addColorStop(0,'#ffb526');glow.addColorStop(.32,'#ff660b80');glow.addColorStop(1,'#ff4d0000');
-    ctx.fillStyle=glow;ctx.globalAlpha=dusk;ctx.fillRect(0,0,w,h);
-    ctx.beginPath();ctx.rect(0,0,w,sea);ctx.clip();
-    dot(cx,sunY,R,'#fff6b1');ctx.restore();
+  const U=unit(),exit=ease(.809,.968,p);
+  const {x,y,W,H}=photo('blue',still?1:1+.046*p,.485,.73);
+  const horizon=y+.73*H,cx=w*.482;
+  let pressure=0,fill=0;
+  for(const start of squeezes){
+    const t=p-start;
+    pressure+=ease(0,.095,t)*(1-ease(.117,.218,t));
+    // Each pulse reaches the horizon after the fruit starts to compress.
+    fill+=ease(.093,.32,t)/3;
   }
-  ctx.save();
-  for(let i=0;i<560;i++){
-    const [a,b,c,d]=dust[i];
-    ctx.fillStyle='#ffe59d';ctx.globalAlpha=dusk*(1-a)*.85;
-    ctx.fillRect(cx+(b-.5)*U*(.055+.54*a+.02*Math.sin(p*23+c)),sea+(h-sea)*a*a,U*.052*c,U*.003*d);
+  if(fill>0){
+    twilight??=arrivalPlate(art.dusk,(a,b)=>{
+      const wave=.016*Math.sin(26*a+12*b)+.013*Math.cos(17*b-14*a);
+      const rise=b<.73?(.73-b)*1.08:(b-.73)*1.87;
+      return .081+rise+.29*(a-.482)**2+wave;
+    },.142);
+    ctx.save();ctx.globalAlpha=ease(0,.135,fill);
+    ctx.drawImage(twilight(fill),x,y,W,H);ctx.restore();
   }
-  ctx.restore();
-  const B=U*(.445-.095*press+.016*Math.sin(24*p)),Y=h*.298-h*.62*exit;
-  const length=sea-h*.298;
-  ctx.save();
-  for(let i=0;i<96;i++){
-    const [a,b,c,d]=dust[i],age=(p-.065-a*.462)/(.208+.087*c);
-    if(age<0||age>1.18)continue;
-    const t=Math.min(1,age);
-    const x=cx+U*(b-.5)*(.173+.135*t)+.012*U*Math.sin(a*17);
-    const r=U*(.0016+d**3*.008);
-    if(age<1){
-      const v=h*.298+length*t*t;
-      ctx.fillStyle='#ffa017';ctx.beginPath();ctx.ellipse(x,v,r,r*(1.7+t),0,0,TAU);ctx.fill();
-      dot(x-r*.27,v-r*.5,r*.44,'#fff3ba');
-    }else{
-      ctx.globalAlpha=clamp((1.18-age)/.18);
-      ctx.strokeStyle='#fff5c8';ctx.lineWidth=1;
-      ctx.beginPath();ctx.ellipse(x,sea+U*.016*b,U*(age-1)*.33,U*(age-1)*.048,0,0,TAU);ctx.stroke();
-      ctx.globalAlpha=1;
+  const width=U*(.464-.122*pressure-.035*fill);
+  const Y=h*.341+U*.039*pressure-h*.61*exit;
+  const angle=-.094+.13*pressure+.038*fill;
+  for(const start of squeezes){
+    const t=p-start;
+    if(t<.026||t>.254)continue;
+    const head=clamp((t-.026)/.094)**1.78,tail=clamp((t-.127)/.095)**2;
+    const outlet=Y-.008*U,fall=horizon-outlet;
+    if(head>tail){
+      const B=U*(.15+.094*pressure)*(1-.46*tail);
+      ctx.save();ctx.globalAlpha=.94*ease(0,.031,t-.026)*(1-ease(.172,.222,t));
+      ctx.drawImage(art.juice,cx-B/2,outlet+fall*tail,B,fall*(head-tail)*1.015);
+      ctx.restore();
+    }
+    for(let i=0;i<28;i++){
+      const [a,b,c,d]=dust[i],age=(t-.021-a*.107)/(.095+.028*c);
+      if(age<0||age>=1)continue;
+      const X=cx+U*(b-.5)*(.113+.112*age);
+      const r=U*(.005+.016*d)*ease(0,.08,age);
+      const dropY=outlet+fall*age**1.87;
+      ctx.drawImage(art.juice,276,1998,139,148,X-r/2,dropY,r,r*(1+.71*age));
     }
   }
-  ctx.restore();
-  prop('mandarin',cx,Y,B,-.074+.162*press,.5,.871,1+.089*press);
-  ctx.save();ctx.globalAlpha=.54*ease(.86,1,p);ctx.fillStyle='#211137';ctx.fillRect(0,0,w,h);ctx.restore();
+  prop('mandarin',cx,Y,width,angle,.5,.93,(1+.208*pressure));
 }
-
 // Both handles pivot around the same rivet, closing opposite jaws.
 function pressPunch(x,y,L,pressure){
   ctx.save();ctx.translate(x,y);ctx.scale(L,L);
-  ctx.translate(.266,.022);
+  ctx.translate(.266,.035);
   for(const side of [-1,1]){
-    ctx.save();ctx.rotate(side*.067*pressure);
+    ctx.save();ctx.rotate(side*.141*pressure);
     ctx.beginPath();
     ctx.rect(-.45,0,.45,side*.5);
     ctx.rect(0,0,.7,-side*.5);
@@ -62,39 +60,51 @@ function pressPunch(x,y,L,pressure){
   ctx.save();ctx.beginPath();ctx.arc(0,0,.074,0,TAU);ctx.clip();
   prop('punch',0,0,1,0,.35,.55);ctx.restore();ctx.restore();
 }
+// Walk around Orion, crossing the three belt stars from west to east.
+const orion=[[-.182,-.20],[.029,-.286],[.15,-.16],[.06,-.015],
+  [.171,.236],[-.141,.286],[-.042,.051],[.01,.018]];
+const threads=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,0],[6,7],[7,3]];
 function stars(p,still){
-  const sky=[[.15,.39],[.27,.226],[.382,.434],[.283,.603],[.51,.561],
-    [.605,.29],[.48,.155],[.698,.194],[.837,.408],[.719,.542],[.62,.46]];
-  const U=unit(),steps=sky.length,cycle=p*steps,exit=ease(.948,1,p);
-  photo('night',still?1:1+.08*exit,.676,.75);
-  const position=i=>[w*sky[i][0],h*sky[i][1]];
-  const step=Math.min(steps-1,Math.floor(cycle)),f=cycle-step;
-  const [A,B]=position(step),[C,D]=position(Math.min(step+1,steps-1));
+  const U=unit(),scale=Math.min(.98*h,w*1.38);
+  photo('night',1,.676,.75);
+  const cycle=Math.min(orion.length,p*9.6),exit=ease(.789,.923,p);
+  const position=i=>[w*.484+scale*orion[i][0],h*.419+scale*orion[i][1]];
+  const step=Math.min(orion.length-1,Math.floor(cycle)),f=cycle-step;
+  const [A,B]=position(step),[C,D]=position(Math.min(step+1,orion.length-1));
   const travel=ease(.45,1,f),x=A+(C-A)*travel,y=B+(D-B)*travel;
   const pressure=ease(0,.26,f)*(1-ease(.29,.47,f));
   ctx.save();ctx.globalCompositeOperation='screen';
-  for(let i=0;i<steps;i++){
-    const [X,Y]=position(i),time=cycle-i-.22;
-    if(time<=0)continue;
-    const burst=ease(0,.18,time),size=U*(.009-.006*ease(.26,2,time))*burst*(.61+rand(i+8)*.81);
-    const light=ctx.createRadialGradient(X,Y,0,X,Y,size*5);
-    light.addColorStop(0,'#fff9ce');light.addColorStop(.16,'#ffd672aa');light.addColorStop(1,'#f19d3000');
-    dot(X,Y,size*5,light);dot(X,Y,size,'#fffdea');
-    for(let j=0;j<135;j++){
-      const [a,b,c,d]=dust[i*142+j],t=ease(0,1.6,time-b*.34);
-      const tx=X+(w*a-X)*t,ty=Y+(h*.79*b-Y)*t;
-      ctx.globalAlpha=t*(.37+.61*c);
-      dot(tx,ty,U*(.00058+.00216*d*d),'#ffeacc');
-    }
-    ctx.globalAlpha=1;
+  for(let i=0;i<790;i++){
+    const [a,b,c,d]=dust[i];
+    ctx.globalAlpha=(.15+.48*d)*ease(0,.35,p-a*.55);
+    dot(w*b,h*.68*c,U*(.0004+.00128*d**2),'#cde4ff');
   }
-  ctx.restore();
-  for(let i=0;i<steps;i++){
-    const [X,Y]=position(i),t=(cycle-i-.23)/1.78;
-    if(t<0||t>1)continue;
-    ctx.save();ctx.translate(X+U*.08*Math.sin(t*9),Y+h*.93*t*t);
+  for(const [i,j] of threads){
+    const t=ease(0,.105,p-.035-Math.max(i,j)/9.6);
+    if(t===0)continue;
+    const [a,b]=position(i),[c,d]=position(j);
+    ctx.globalAlpha=.67*t;
+    const path=new Path2D();
+    path.moveTo(a,b);path.lineTo(a+(c-a)*t,b+(d-b)*t);
+    trace(path,Math.max(1,U*.00153),'#c8e7ff');
+  }
+  ctx.globalAlpha=1;
+  for(let i=0;i<orion.length;i++){
+    const [X,Y]=position(i),time=p*9.6-i-.22;
+    if(time<=0)continue;
+    const size=U*(.012-.007*ease(.21,1.22,time))*ease(0,.17,time)*[1.32,.76,.98,.89,1.42,1,.94,.88][i];
+    const light=ctx.createRadialGradient(X,Y,0,X,Y,size*6);
+    light.addColorStop(0,'#fff9ce');light.addColorStop(.16,i===0?'#ff9864cc':'#addbffbf');
+    light.addColorStop(1,i===0?'#ff782200':'#508bff00');
+    dot(X,Y,size*6,light);dot(X,Y,size,'#fffdea');
+    const t=time/1.4;
+    if(t>1)continue;
+    ctx.save();ctx.globalCompositeOperation='source-over';
+    ctx.globalAlpha=1-ease(.7,1,t);
+    ctx.translate(X+U*.065*Math.sin(t*7),Y+h*.95*t*t);
     ctx.rotate(t*7);ctx.scale(1,.08+.9*Math.abs(Math.cos(t*16)));
     dot(0,0,U*.014,'#b7a16b');dot(0,-1,U*.0132,'#19326a');ctx.restore();
   }
-  pressPunch(x+exit*w,y-exit*h*.32,U*.48,pressure);
+  ctx.restore();
+  if(exit<1)pressPunch(x+exit*w,y-exit*h*.32,U*.48,pressure);
 }

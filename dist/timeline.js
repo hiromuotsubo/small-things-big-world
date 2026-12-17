@@ -3,7 +3,7 @@ function ease(a,b,v){
   const t=clamp((v-a)/(b-a));
   return t*t*(3-2*t);
 }
-const count=12;
+const count=11;
 const wrap=(n,m=1)=>((n%m)+m)%m;
 function frame(v,reduced=false){
   const time=wrap(Math.round(v*count*1e9),count*1e9)/1e9;

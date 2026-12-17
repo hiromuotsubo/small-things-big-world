@@ -52,9 +52,18 @@ function stage(name,focus=.5,zoom=1){
   const photo=art[name];
   ctx.save();
   if(y>0){
-    const paper={empty:'#c3e1ee',carton:'#a9d7d7',bare:'#ffda85',grove:'#c7cea1',paste:'#b7d6ec'};
+    const paper={empty:'#c3e1ee',carton:'#a9d7d7',bare:'#ffda85',brass:'#b4b980',paste:'#b7d6ec'};
     ctx.fillStyle=paper[name]||'#c9dccf';
     ctx.fillRect(0,0,w,h);
+    if(name==='paste'||name==='brass'){
+      // Extend the uncluttered upper band to the edge of a portrait viewport.
+      ctx.drawImage(photo,0,0,1672,56,x,0,W,y+1);
+      if(name==='paste'){
+        ctx.drawImage(photo,0,880,1672,61,x,y+H-1,W,y+2);
+        ctx.fillStyle=gradient(0,y+H,0,h,'#2f9c9d00','#23868d');
+        ctx.fillRect(0,y+H,w,h-y-H);
+      }
+    }
     if(headroom)ctx.drawImage(art.ribbon,0,0,1672,4,x,0,W,y+1);
   }
   ctx.translate(x,y);ctx.scale(W/1672,H/941);
@@ -63,4 +72,23 @@ function stage(name,focus=.5,zoom=1){
 function ground(x,y,r,tilt=0){
   shade(x+ r*.27,y,r*1.25,r*.24,tilt,.58);
   shade(x,y,r*.76,r*.105,tilt,.84);
+}
+
+// A static arrival field preserves small contours and remains reversible.
+function arrivalPlate(image,arrival,softness){
+  const plate=document.createElement('canvas'),mask=document.createElement('canvas');
+  plate.width=1672;plate.height=941;
+  const W=mask.width=640,H=mask.height=360;
+  const g=plate.getContext('2d'),m=mask.getContext('2d');
+  const alpha=m.createImageData(W,H),times=new Float32Array(W*H);
+  for(let i=0;i<times.length;i++)times[i]=arrival((i%W)/W,Math.floor(i/W)/H,i);
+  return progress=>{
+    for(let i=0;i<times.length;i++){
+      alpha.data[4*i+3]=255*ease(-softness,softness,progress-times[i]);
+    }
+    m.putImageData(alpha,0,0);
+    g.globalCompositeOperation='copy';g.drawImage(image,0,0,1672,941);
+    g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0,1672,941);
+    return plate;
+  };
 }
