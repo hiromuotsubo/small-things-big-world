@@ -3,13 +3,15 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const pending=new Set();
 let current=-1,queued=false;
 function loadScene(id){
-  if(!collection[id])return;
+  id=wrap(id,count);
   for(const name of collection[id][2]){
     if(art[name]||pending.has(name))continue;
     pending.add(name);
     const image=new Image();
     image.onload=()=>{art[name]=image;queue()};
-    image.onerror=()=>{$('#status').textContent='Image unavailable — reload to retry.'};
+    image.onerror=()=>{
+      if(frame(scrollY/range()).id===id)$('#status').textContent='Image unavailable — reload to retry.';
+    };
     image.src=assetUrl(name);
   }
 }
@@ -17,31 +19,31 @@ const ready=id=>collection[id][2].every(name=>art[name]);
 const dissolve=document.createElement('canvas');
 function render(){
   queued=false;
-  const v=clamp(scrollY/range());
-  const {id,p,fade,neighbor,fraction}=frame(v,reduced.matches);
+  const length=range(), position=scrollY/length;
+  if(position<.34||position>2.66)window.scrollTo({top:length*(1+wrap(position)),behavior:'instant'});
+  const v=wrap(position);
+  const {id,p,fade,neighbor,neighborPhase,fraction}=frame(v,reduced.matches);
   loadScene(id);
   if(fraction>.12)loadScene(id+1);
   if(fraction<.4)loadScene(id-1);
   if(!ready(id))return;
+  if($('#status').textContent)$('#status').textContent='';
   if(id!==current){
     current=id;
-    $('#num').textContent=label(id+1);
+    $('main').classList.toggle('light',[3,4,5,6,8].includes(id));
     $('.current h2').textContent=collection[id][0];
     $('main').classList.toggle('dark',id!==0);
     $('canvas').setAttribute('aria-label',collection[id][0]);
   }
-  $('h1').style.opacity=id?0:1-ease(.025,.29,p);
-  $('.line i').style.width=(v*100)+'%';
-  const done=v>.994;
-  $('#hint').textContent=done?'Back to start':v<.025?'Scroll to explore':'Keep scrolling';
-  $('.down').textContent=done?'↑':'↓';
+  $('h1').style.opacity=id?0:(1-ease(.025,.29,p))*ease(0,.055,fraction);
+  $('#hint').textContent=id===0&&p<.26?'Scroll to explore':'Keep scrolling';
   // Hold both endpoints through the overlap. There is no blank frame at rest.
   const blend=fade>0&&ready(neighbor);
   if(blend){
     if(dissolve.width!==canvas.width||dissolve.height!==canvas.height){
       dissolve.width=canvas.width;dissolve.height=canvas.height;
     }
-    collection[neighbor][1](neighbor<id?1:0,false);
+    collection[neighbor][1](neighborPhase,false);
     dissolve.getContext('2d').drawImage(canvas,0,0);
   }
   collection[id][1](p,reduced.matches);
@@ -52,17 +54,17 @@ function render(){
   setMix(id);
 }
 function queue(){if(!queued){queued=true;requestAnimationFrame(render)}}
-function range(){return Math.max(1,document.documentElement.scrollHeight-innerHeight)}
-function move(v){
-  const top=range()*clamp(v);
-  const instant=reduced.matches||Math.abs(top-scrollY)>innerHeight*3;
-  window.scrollTo({top,behavior:instant?'instant':'smooth'});
+// Three identical scroll spans. Relocate by whole cycles only, outside the visible seam.
+function range(){return Math.max(1,Math.floor((document.documentElement.scrollHeight-innerHeight)/3))}
+function move(v,smooth=false){
+  const top=range()*v;
+  window.scrollTo({top,behavior:smooth&&!reduced.matches?'smooth':'instant'});
 }
-function jump(i){move(i===0?0:(i+.105)/count)}
+function jump(i){move(1+(i+(i===0?.06:.105))/count)}
 $('#home').onclick=()=>jump(0);
 $('#prev').onclick=()=>jump((current+count-1)%count);
 $('#next').onclick=()=>jump((current+1)%count);
-$('#scroll').onclick=()=>{const v=scrollY/range();move(v>.994?0:v+.43/count)};
+$('#scroll').onclick=()=>move(scrollY/range()+.43/count,true);
 const panel=$('dialog');
 const choices=$('.choices');
 collection.forEach(([title],i)=>{
@@ -89,6 +91,9 @@ $('#close').onclick=()=>panel.close();
 panel.onclick=e=>{if(e.target===panel)panel.close()};
 addEventListener('keydown',e=>{
   if(panel.open||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==='Home'||e.key==='End'){
+    e.preventDefault();move(e.key==='Home'?1+.06/count:2-.06/count);return;
+  }
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
     e.preventDefault();jump((current+(e.key==='ArrowLeft'?count-1:1))%count);
   }
@@ -120,4 +125,5 @@ $('#sound').onclick=async()=>{
   $('#sound').setAttribute('aria-pressed',String(on));
   $('#audioText').textContent=on?'Sound on':'Sound off';
 };
-size();queue();
+history.scrollRestoration='manual';
+size();jump(0);queue();
