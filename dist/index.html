@@ -17,28 +17,34 @@
 <script defer src="tides.js"></script>
 <script defer src="twilight.js"></script>
 <script defer src="collection.js"></script>
+<script defer src="lettering.js"></script>
 <script defer src="main.js"></script>
 </head>
-<body>
-<div id="intro" role="status">
-  <svg aria-hidden="true" viewBox="0 0 60 46" width="76" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
-    <ellipse cx="30" cy="23" rx="28" ry="20"/><path d="M3 28 18 13 29 26 38 17 57 29M6 33Q20 27 33 32T54 33M13 39Q23 33 34 37T46 39"/><circle cx="30" cy="13" r="4.2" fill="#e8542e" stroke="none"/>
-  </svg>
-  <div>Small Things, <em>Big World<span>.</span></em></div>
-  <div class="meter"></div><small>Loading</small>
+<body class="opening">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="spoonful" viewBox="0 0 110 70" fill="currentColor">
+    <path d="M2 47Q2 45 5 45H55C70 45 85 28 99 23C109 19 114 32 103 35L65 48Q59 50 56 55C43 74 8 70 2 47Z"/>
+    <path fill-rule="evenodd" d="M5 41 18 25Q20 23 22 25L25 28 35 13Q37 10 39 13L59 41H5ZM27 32 34 28 38 32 41 28 48 33 37 18Z"/>
+    <path fill="#f45124" d="M35 14V1L54 5 39 10V14Z"/>
+  </symbol>
+</svg>
+<div id="intro">
+  <svg class="emblem" viewBox="0 0 110 70" aria-hidden="true"><use href="#spoonful"/></svg>
+  <div class="wordmark" id="coverTitle"></div>
+  <p lang="ja">粉砂糖が雪に、テープが道に。<br>スクロールで、身近なものから世界をつくろう。</p>
+  <div class="meter" role="progressbar" aria-label="Loading" aria-valuenow="0"></div>
 </div>
 <main inert>
 <canvas role="img" aria-label="Sugar Peaks"></canvas>
 <div class="shade"></div>
 <header>
 <button id="home" aria-label="Return to the start">
-<svg viewBox="0 0 60 46" width="57" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
-<ellipse cx="30" cy="23" rx="28" ry="20"/><path d="M3 28 18 13 29 26 38 17 57 29M6 33Q20 27 33 32T54 33M13 39Q23 33 34 37T46 39"/><circle cx="30" cy="13" r="4.2" fill="#e8542e" stroke="none"/></svg>
+<svg class="emblem" viewBox="0 0 110 70" aria-hidden="true"><use href="#spoonful"/></svg>
 </button>
 <button id="sound" aria-pressed="false" aria-label="Ambient sound"><span class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="audioText">Sound off</span></button>
 <button id="index" aria-haspopup="dialog"><span class="grid" aria-hidden="true"></span>Index</button>
 </header>
-<h1>Small Things,<br><em>Big World<span>.</span></em></h1>
+<h1 class="wordmark">Small Things, Big World.</h1>
 <footer>
 <div class="current" aria-live="polite" aria-atomic="true"><h2>Sugar Peaks</h2></div>
 <button id="scroll"><span class="down">↓</span><span id="hint">Scroll to explore</span></button>

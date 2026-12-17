@@ -3,19 +3,61 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const pending=new Set();
 let current=-1,queued=false;
 const intro=$('#intro'),startTime=performance.now();
-let revealed=false;
-function reveal(){
+const title=$('#coverTitle'),mark=$('#intro .emblem'),meter=$('.meter');
+title.innerHTML=$('h1').innerHTML=wordmark();
+$('#heading').innerHTML=caption('Scene Index');
+title.querySelectorAll('path').forEach((path,i)=>path.style.setProperty('--delay',i*24+'ms'));
+
+let revealed=false,painted=false,skip=false;
+const entryEvents=new AbortController();
+function completeEntry(){
   if(revealed)return;
   revealed=true;
+  entryEvents.abort();
+  document.body.classList.remove('opening');
   $('main').inert=false;
-  intro.classList.add('ready');
-  setTimeout(()=>intro.remove(),reduced.matches?0:460);
+  intro.remove();
+}
+function reveal(){
+  if(revealed)return;
+  if(skip||reduced.matches||!intro.animate||current!==0)return completeEntry();
+  const timing={duration:1070,easing:'cubic-bezier(.68,0,.25,1)',fill:'forwards'};
+  // The period is a small window. Its centre stays fixed while the type
+  // and the spoon travel to the positions they occupy in the first scene.
+  const dot=title.querySelector('.seed').getBoundingClientRect();
+  const x=dot.left+dot.width/2,y=dot.top+dot.height/2;
+  const r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+  const circle=size=>'circle('+size+'px at '+x+'px '+y+'px)';
+  const windowIn=$('main').animate([{clipPath:circle(0)},{clipPath:circle(r+1)}],timing);
+  for(const [source,destination] of [[title,$('h1')],[mark,$('#home .emblem')]]){
+    const a=source.getBoundingClientRect(),b=destination.getBoundingClientRect();
+    source.style.transformOrigin='0 0';
+    const offset='translate('+(b.left-a.left)+'px,'+(b.top-a.top)+'px)';
+    source.animate([{transform:'none'},{transform:offset+' scale('+b.width/a.width+')'}],
+      {...timing,easing:'cubic-bezier(.34,.03,.1,1)'});
+  }
+  for(const el of [meter,$('#intro p')]){
+    el.animate([{opacity:1},{opacity:0,transform:'translateY(6px)'}],{duration:255,fill:'forwards'});
+  }
+  entryEvents.signal.addEventListener('abort',()=>windowIn.cancel(),{once:true});
+  windowIn.onfinish=completeEntry;
+  addEventListener('resize',completeEntry,{once:true,signal:entryEvents.signal});
 }
 function finishIntro(){
-  if(revealed||intro.dataset.scheduled)return;
-  intro.dataset.scheduled='true';
+  if(painted||revealed)return;
+  painted=true;
+  meter.setAttribute('aria-valuenow','100');
   intro.style.setProperty('--loaded',1);
-  setTimeout(reveal,Math.max(0,(reduced.matches?550:1550)-(performance.now()-startTime)));
+  if(skip)return completeEntry();
+  setTimeout(reveal,Math.max(0,3800-(performance.now()-startTime)));
+}
+function skipEntry(event){
+  if(event.type==='keydown'&&!['Tab','Enter',' ','Escape','Home','End','PageDown','PageUp','ArrowDown','ArrowUp','ArrowRight','ArrowLeft'].includes(event.key))return;
+  skip=true;
+  if(painted)completeEntry();
+}
+for(const event of ['wheel','pointerdown','touchstart','keydown']){
+  addEventListener(event,skipEntry,{passive:true,signal:entryEvents.signal});
 }
 function loadScene(id){
   id=wrap(id,count);
@@ -28,14 +70,16 @@ function loadScene(id){
       art[name]=image;
       if(!revealed&&id===0){
         const keys=collection[0][2];
-        intro.style.setProperty('--loaded',keys.filter(key=>art[key]).length/keys.length);
+        const progress=keys.filter(key=>art[key]).length/keys.length;
+        intro.style.setProperty('--loaded',progress);
+        meter.setAttribute('aria-valuenow',Math.round(100*progress));
       }
       queue();
     };
     image.onerror=()=>{
       pending.delete(name);
       if(collection[frame(scrollY/range()).id][2].includes(name)){
-        reveal();
+        completeEntry();
         $('#status').textContent='Image unavailable — reload to retry.';
       }
     };
@@ -58,7 +102,7 @@ function render(){
   if(id!==current){
     current=id;
     $('main').classList.toggle('light',[3,4,5,6,8].includes(id));
-    $('.current h2').textContent=collection[id][0];
+    $('.current h2').innerHTML=caption(collection[id][0]);
     $('main').classList.toggle('dark',id!==0);
     $('canvas').setAttribute('aria-label',collection[id][0]);
   }

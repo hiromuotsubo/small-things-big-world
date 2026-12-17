@@ -22,9 +22,14 @@ button:hover{opacity:.74}
 [aria-pressed=true] i{animation:pulse .7s infinite alternate}
 @keyframes pulse{to{transform:scaleY(.25)}}
 .grid{display:block;background:currentColor;width:6px;height:6px;box-shadow:8px 0,0 8px,8px 8px;margin:-8px 9px 0 0}
-h1{position:absolute;top:46%;left:6.2%;transform:translateY(-50%);font:normal min(8.75vw,16.4vh)/.89 'Times New Roman',serif;letter-spacing:-.059em;margin:0;pointer-events:none}
-em{letter-spacing:-.066em}
-em span{color:var(--red)}
+h1{position:absolute;top:45%;left:6%;transform:translateY(-50%);width:min(49vw,95vh);margin:0;pointer-events:none}
+.emblem{width:67px;display:block}
+.wordmark svg,.current svg,#heading svg{display:block;fill:currentColor;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;overflow:visible}
+.wordmark svg{width:100%}
+.wordmark svg+svg{margin-top:1%}
+.seed{color:var(--red)}
+.current svg{height:clamp(17px,1.55vw,29px);max-width:33vw;filter:drop-shadow(0 2px 5px #0002)}
+#heading svg{height:clamp(20px,3vw,34px);max-width:60vw}
 footer{bottom:calc(env(safe-area-inset-bottom) + 4.7vh);color:#fff;justify-content:space-between}
 h2{font:400 27px/1 Georgia,serif;letter-spacing:-.045em;margin:9px 0 0}
 #scroll{font-size:11px;letter-spacing:.13em;font-weight:bold;text-transform:uppercase}
@@ -40,10 +45,11 @@ dialog::backdrop{background:#081724a8;backdrop-filter:blur(9px)}
 #status{position:absolute;top:14%;left:50%;transform:translateX(-50%);color:white;background:#142633;padding:8px}#status:empty{display:none}
 .sr{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
 @media(max-aspect-ratio: 4/5){
- h1{left:6vw;top:23%;font-size:min(15.9vw,9vh);line-height:.92}
+ h1{left:7%;top:24%;width:86%}
+ .current svg{height:18px;max-width:56vw}
  header{gap:6vw;font-size:13px;padding-top:calc(env(safe-area-inset-top) + 2vh)}
  :root{--pad:5vw}
- #home svg{width:46px}
+ #home svg{width:56px}
  #scroll{bottom:68px;letter-spacing:.1em;font-size:10px}
  footer{bottom:calc(env(safe-area-inset-bottom) + 3vh)}
  h2{font-size:22px}.shade{background:linear-gradient(transparent 65%,#08141ca8 90%,#08141cca)}
@@ -80,11 +86,23 @@ html:has(dialog[open]){overflow:hidden}
 @media(max-width:340px){h2{font-size:18px}nav{gap:5px}nav button{width:44px;height:44px}}
 
 #status:not(:empty){position:fixed;inset:0;transform:none;display:grid;place-content:center;text-align:center;font:normal clamp(30px,5vw,76px)/1 Georgia,serif;letter-spacing:-.05em;background:#eeeade;color:var(--ink)}
-#intro{position:fixed;inset:0;z-index:5;background:#f8f5eb;display:grid;place-content:center;justify-items:center;transition:opacity .43s}
-#intro>div:first-of-type{font:400 clamp(28px,5.25vw,74px)/1 Georgia,serif;letter-spacing:-.055em;margin:26px 0 38px}
-#intro small{font:600 10px Arial;text-transform:uppercase;letter-spacing:.23em;margin-top:13px}
-.meter{height:2px;width:154px;background:#14263320}
-.meter::before{content:"";display:block;height:100%;background:var(--red);transform:scaleX(var(--loaded,0));transform-origin:left;transition:transform 1.1s cubic-bezier(.2,.6,.25,1)}
-#intro.ready{opacity:0;pointer-events:none}
+/* The opening paper lies underneath the expanding window into the sky. */
+body.opening{background:#faf5e8}
+.opening main{clip-path:circle(0 at 50% 50%)}
+.opening h1,.opening #home .emblem{visibility:hidden}
+#intro{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#intro .emblem{width:min(26vw,15svh,122px);margin:0 0 min(3.6svh,36px) min(4vw,4svh,32px)}
+#coverTitle{width:min(84vw,76svh,760px)}
+#coverTitle path{animation:stamp .56s cubic-bezier(.16,.88,.3,1.2) backwards;transform-box:fill-box;transform-origin:center;animation-delay:var(--delay)}
+#intro .emblem use{transform-origin:60% 65%;animation:tip .95s cubic-bezier(.28,.55,.26,1.35) both}
+#intro p{font:600 clamp(14px,1.18vw,19px)/1.95 system-ui,sans-serif;letter-spacing:.055em;text-align:center;margin:min(4.5svh,44px) 0 min(4svh,38px);text-wrap:balance}
+.meter{width:clamp(110px,13vw,192px);background:#14263326;height:2px;position:relative}
+.meter::before,.meter::after{content:"";position:absolute;left:0;top:0;transition:transform .7s cubic-bezier(.17,.65,.26,1)}
+.meter::before{height:100%;width:100%;background:var(--red);transform:scaleX(var(--loaded,0));transform-origin:left}
+.meter::after{height:8px;width:8px;border-radius:50%;background:var(--red);margin:-3px 0 0 -4px;left:calc(var(--loaded,0)*100%);transition-property:left}
+@keyframes stamp{from{opacity:0;translate:0 -28%;scale:.8}to{opacity:1;translate:0 0;scale:1}}
+@keyframes tip{from{opacity:0;transform:rotate(-24deg) translateY(-8px)}to{opacity:1;transform:rotate(0)}}
+@media(max-height:480px){#intro p{margin:3svh 0;line-height:1.65}.current svg{height:15px}}
+@media(max-width:380px){#intro p{font-size:3.6vw;letter-spacing:.03em}}
 .current h2{margin:0;text-shadow:0 2px 12px #0006}
 main.light header{color:var(--ink);background:none}
