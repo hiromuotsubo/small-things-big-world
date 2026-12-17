@@ -12,6 +12,6 @@ const html=read('index.html')
   .replace(/<script defer src="([^"]+)"><\/script>/g,(_,file)=>{scripts.push(read(file));return ''});
 const code='window.embeddedArt='+JSON.stringify(data)+';\n'+scripts.join('\n');
 new Script(code);
-const dest=process.argv[2]||'Small-Things-Big-World-Constellations.html';
+const dest=process.argv[2]||'Small-Things-Big-World-Motion.html';
 writeFileSync(dest,html.replace('</body>',()=>'<script>'+code+'</script></body>'),{flag:'wx'});
 console.log(dest,Object.keys(data).length,'embedded images');
