@@ -23,6 +23,8 @@ dist/collection.js が順序と読み込む素材、timeline.js が周回と進�
 通常は同梱の coils.webp をそのまま使う。形状や照明を変える場合のみ、Node から @napi-rs/canvas 0.1.100 を参照できる環境で node scripts/coils.cjs を実行する。出力は既存の dist/art/coils.webp を更新する。コマ数や寸法を変えたら dist/pasta.js の切り出しも合わせる。
 
 ### URL と共有用画像
-本人用の確認先は https://small-things-big-world.hiromu-otsub-1846.chatgpt.site/ 。非公開のため、外部サービスのリンクプレビューにはログイン画面などが表示されることがある。URLを変更する際は dist/index.html の canonical、og:url、og:image、twitter:image を同時に更新する。
+[作品を開く](https://small-things-big-world.vercel.app/) · [共有画像](https://small-things-big-world.vercel.app/share.jpg)
+
+GitHub リポジトリは Private。Vercel の GitHub 連携で main の更新を自動デプロイする。配信対象は dist のみ。scripts/vercel-build.mjs がビルド時に VERCEL_PROJECT_PRODUCTION_URL を使って canonical と共有カードの URL を設定する。ドメインを変更する場合は単体版用に dist/index.html の URL とこの案内も更新する。
 
 アイコンを変更する場合は dist/favicon.svg を編集し、目次と同じ環境で node scripts/identity.cjs を実行する。node scripts/previews.cjs は共有用の share.jpg も更新する。最後に単体版を書き出す。
