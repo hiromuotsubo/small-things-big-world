@@ -5,7 +5,7 @@ const collection=[
   ['Pasta Patrol',rescue,['noodle','climber','hiker','ledge'],420],
   ['Paper Steps',stairs,['carton','plain','hiker'],370],
   ['Roll Out the Road',road,['ribbon','bare','van','headon'],650],
-  ['A Twist of Autumn',autumn,['grove','brass','leaf','carpet'],810],
+  ['A Twist of Autumn',autumn,['brass','leaf','carpet'],810],
   ['Taking Flight',flight,['port','grater','chocolate'],1320],
   ['Unzip the Canal',canal,['canal','slider'],1150],
   ['Mint Break',surf,['paste','tube','surfer'],920],
