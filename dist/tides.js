@@ -17,9 +17,11 @@ function swallow(x,y,L,phase,angle,spread){
 }
 function flight(p,still){
   const U=unit(),away=ease(.64,.93,p);
-  photo('port',still?1:1+.15*p,.38+.35*p,.62);
-  const bladeX=w*.407-U*.9*away,bladeY=h*.293-U*.51*away;
-  const width=U*.68;
+  photo('port',still?1:1+.07*p,.38+.35*p,.42);
+  ctx.fillStyle=gradient(0,0,0,h*.74,'#abcddd','#bdd7e5','#d8e3dca8','#eedac400');
+  ctx.fillRect(0,0,w,h*.74);
+  const bladeX=w*.51-U*.9*away,bladeY=h*.293-U*.51*away;
+  const width=U*.846;
   prop('grater',bladeX,bladeY,width,0,.326,.56);
   const stroke=.102*U*Math.cos(26*p);
   shade(bladeX+stroke,bladeY-.28*stroke,U*.153,U*.04,-.29,.85);
@@ -30,7 +32,7 @@ function flight(p,still){
     if(age<0||age>1)continue;
     const spread=ease(.14,.29,age);
     const origin=.102*U*Math.cos(26*born);
-    const x=w*.407+origin+U*(b-.5)*.08+w*(.37+.61*c)*age**1.55;
+    const x=w*.51+origin+U*(b-.5)*.08+w*(.37+.61*c)*age**1.55;
     const y=h*.293-.28*origin+U*.081+h*(.323*ease(0,.43,age)-(.27+.51*d)*ease(.32,1,age)+(b-.5)*.27*age);
     const size=U*(.016+.072*b*spread)*(1-.74*age);
     ctx.save();ctx.globalAlpha=ease(0,.06,age)*(1-ease(.88,1,age));
@@ -43,45 +45,56 @@ function flight(p,still){
   }
 }
 
+
 function surf(p,still){
-  const U=unit(),squeeze=ease(.035,.68,p),ride=ease(.22,1,p);
-  const follow=ease(.59,.89,p);
-  const focus=(.22+.719*squeeze)*(1-follow)+(.26+.55*ride)*follow;
-  const {x,y,W,H}=photo('swell',still?1:1+.19*ride,focus,.46);
-  const crest=t=>[x+W*(.142+.685*t),y+H*(.464-.134*Math.sin(Math.PI*t)+.015*Math.sin(t*12)+.028*t**5)];
-  const front=.044+.949*squeeze;
-  const [X,Y]=crest(front),lift=ease(.64,.87,p);
-  const tubeWidth=U*.54;
-  const nozzleX=X+.027*U+lift*w*.65,nozzleY=Y-.047*U-lift*h*.45;
-  ctx.save();
-  const ridge=curve(crest,Math.max(0,front-.27),front);
-  const crumble=ease(.57,.82,p);
-  ctx.globalAlpha=1-crumble;
-  trace(ridge,U*.046,'#2c999993');trace(ridge,U*.039,'#f2fff9');
-  trace(ridge,U*.014,'#9cddd5');
-  ctx.translate(0,-.008*U);trace(ridge,U*.008,'#ffffffcc');ctx.restore();
-  if(lift<.28){
-    const tail=new Path2D();tail.moveTo(X,Y);
-    tail.quadraticCurveTo(X+.026*U,Y,nozzleX,nozzleY);
-    ctx.save();trace(tail,.041*U*(1-lift/.28),'#dcfffa');
-    trace(tail,.012*U*(1-lift/.28),'#85dacf');ctx.restore();
-    prop('tube',nozzleX,nozzleY,tubeWidth,-.4,.039,.527,1-.29*squeeze);
+  const extrude=ease(.018,.493,p),ride=ease(.55,.992,p),lift=ease(.475,.645,p);
+  const focus=still?.61:.18+.68*extrude-.29*ease(.47,.6,p)+.36*ride;
+  stage('paste',focus,still?1:1+.084*ride);
+  // Follow the centre of the raised mint stripe, starting at the flat surface.
+  const crest=t=>{
+    const a=Math.min(1,t/.677),b=clamp((t-.677)/.323);
+    return [884*a+363*Math.sin(1.74*b),645-422*ease(.04,.972,a)+287*(1-Math.cos(b*1.57))];
+  };
+  const [X,Y]=crest(extrude);
+  if(extrude<1){
+    ctx.save();
+    ctx.drawImage(art.paste,1361,0,306,743,0,0,1672,743);
+    if(extrude>0){
+      const cut=new Path2D();
+      // Taper towards the foot of the breaking wave, ending under the nozzle.
+      const curl=ease(.54,.84,extrude);
+      const wall=Math.min(940,X+22);
+      cut.moveTo(-5,-10);cut.lineTo(wall,-10);cut.lineTo(wall,Y-49);
+      cut.bezierCurveTo(wall+96,Y+55,wall-96,551,wall+324*curl,756);
+      cut.lineTo(-5,756);cut.closePath();
+      if(extrude>.59){
+        for(let i=83;i<=140*extrude;i++){
+          const t=i/140,[x,y]=crest(t);
+          const r=116-35*ease(.8,1,t);
+          cut.moveTo(x+r,y);cut.arc(x,y,r,0,0+TAU);
+        }
+      }
+      ctx.clip(cut);ctx.drawImage(art.paste,0,0,1672,941);
+    }
+    ctx.restore();
   }
-  ctx.save();
-  for(let i=0;i<950;i++){
-    const [a,b,c,d]=dust[i],lag=front-a;
-    if(lag<0)continue;
-    const age=ease(0,.15,lag+lift*.7);
-    const [px,py]=crest(a);
-    ctx.globalAlpha=(.55+.44*b)*age;
-    dot(px+U*.04*(c-.5),py+U*age*((d-.5)*.08+.06*Math.sin(a*41+p*10)*b),
-      U*(.0012+.007*c*c),'#f4ffff');
+  if(lift<1){
+    const x=X+39+lift*900,y=Y-37-lift*596;
+    const neck=new Path2D();neck.moveTo(X,Y);neck.quadraticCurveTo(X+48,Y,x,y);
+    if(lift<.093&&p>.01){
+      const k=(1-lift/.093)*ease(.01,.091,p);
+      trace(neck,91*k,'#def4e9');trace(neck,35*k,'#50cdbf');
+    }
+    prop('tube',x,y,904,-.46+.26*extrude,.035,.51,1-.18*extrude);
+  }
+  if(ride>0){
+    const x=577+860*ride,y=436+290*ease(0,.74,ride)+11*Math.sin(ride*10);
+    const tilt=.43-.54*ease(.23,.8,ride);
+    ctx.save();ctx.globalAlpha=ease(0,.089,ride);
+    ground(x,y,74,tilt);
+    prop('surfer',x,y,138+29*ride,tilt,.54,.94);
+    spray(x-56,y-52*tilt,836,p,1,ease(0,.2,ride));
+    ctx.restore();
   }
   ctx.restore();
-  const sx=Math.max(w*.18,Math.min(w*.81,x+W*(.249+ride*.555))),sy=y+H*(.562-.082*Math.sin(ride*TAU)+.135*ride);
-  const B=U*(.097+.102*ride);
-  const tilt=.20-.29*Math.cos(ride*TAU);
-  shade(sx,sy+U*.005,B*.6,B*.068,tilt,.58);
-  spray(sx-.4*B,sy-.29*B*tilt,U,p,1,ease(.01,.18,ride));
-  prop('surfer',sx,sy,B,tilt,.5,.94);
 }
