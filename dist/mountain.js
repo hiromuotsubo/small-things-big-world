@@ -1,41 +1,95 @@
-function mountain(p,still){
-  const {ridge,winter,sifter}=art;
-  const tall=w/h<.8;
-  const zoom=still?1:1+.22*ease(.15,1,p);
-  const H=Math.max(w*941/1672,h*(tall?.66:1))*zoom, W=H*1672/941;
-  const X=Math.max(w-W,Math.min(0,w*(tall?.68:.744)-W*.778));
-  const Y=h-H+(H-Math.max(w*941/1672,h*(tall?.66:1)))*.53+Math.max(0,w*.5628-h)*.62;
-  const peakX=X+.778*W,peakY=Y+H*.34;
-  if(Y>0)ctx.drawImage(ridge,0,0,1672,4,X,0,W,Y+1);
-  ctx.drawImage(ridge,X,Y,W,H);
-  // Reveal the winter exposure along an irregular snow line, from summit down.
-  if(p>0){
-    const edge=Y+(.28+p*.82)*H;
-    ctx.save();ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(w,0);
-    for(let x=w+3;x>=-3;x-=3){
-      ctx.lineTo(x,edge+H*.016*(Math.sin(x*.07)+Math.sin(x*.24)+rand(x))-.22*Math.abs(x-peakX)*(1-p));
+// Ridge traced in artwork coordinates. The sky always comes from the summer plate.
+const skyline = [[0,222],[115,240],[155,253],[190,218],[213,213],[228,196],
+  [244,190],[254,180],[269,177],[285,159],[300,156],[310,145],[322,155],
+  [333,137],[340,130],[349,130],[362,103],[373,91],[383,99],[393,104],
+  [403,117],[417,120],[432,136],[450,144],[480,162]];
+function ridgeY(x){
+  const u=clamp(x)*480;
+  let i=1;
+  while(skyline[i][0]<u)i++;
+  const [a,b]=skyline[i-1], [c,d]=skyline[i];
+  return (b+(d-b)*(u-a)/(c-a))/270;
+}
+
+function makeSnow(){
+  const layer=document.createElement('canvas'), mask=document.createElement('canvas');
+  layer.width=art.winter.width;layer.height=art.winter.height;
+  const width=mask.width=640,height=mask.height=360;
+  const image=layer.getContext('2d'),alpha=mask.getContext('2d');
+  const pixels=alpha.createImageData(width,height);
+  const onset=new Float32Array(width*height);
+  const weight=new Float32Array(width*height);
+  for(let x=0;x<width;x++){
+    const u=x/width,top=ridgeY(u);
+    for(let y=0;y<height;y++){
+      const i=x+y*width,v=y/height;
+      weight[i]=ease(top-.044,top+.018,v);
+      // Multiple spatial scales break up the thaw line and feather the valleys.
+      const drift=.047*Math.sin(x*.074+Math.sin(y*.09)*2)*Math.cos(y*.138)
+        +.028*Math.sin((x+y)*.28)*Math.sin(y*.37)+.035*(rand(i)-.5);
+      onset[i]=.022+Math.min(.70,Math.hypot((u-.778)*.93,(v-.335)*.95)+drift);
     }
-    ctx.closePath();ctx.clip();
-    ctx.globalAlpha=ease(0,.12,p);ctx.drawImage(winter,X,Y,W,H);ctx.restore();
   }
-  const t=still?.15:p;
-  const scale=Math.min(w/1200,h/720);
-  const canH=tall?w*.41:Math.min(h*.35,w*.241);
-  const cx=peakX-(tall?.05:.044)*w+Math.sin(t*27)*canH*.055-t*canH*.26;
-  const cy=peakY-(tall?.055:.131)*h+Math.cos(t*28)*canH*.027-ease(.69,.97,t)*h*.59;
-  const angle=(tall?-.45:.33)+.12*Math.sin(t*30);
-  // Ballistic scatter. Every particle has a fixed seed and local flight time.
+  return p=>{
+    for(let i=0;i<weight.length;i++){
+      if(weight[i])pixels.data[4*i+3]=255*weight[i]*ease(0,.265,p-onset[i]);
+    }
+    alpha.putImageData(pixels,0,0);
+    image.globalCompositeOperation='copy';
+    image.drawImage(art.winter,0,0);
+    image.globalCompositeOperation='destination-in';
+    image.drawImage(mask,0,0,layer.width,layer.height);
+    return layer;
+  };
+}
+
+let snowLayer;
+function mountain(p,still){
+  const {ridge,spoon}=art;
+  const tall=w/h<.8;
+  const base=Math.max(w*941/1672,h*(tall?.66:1));
+  const H=base*(still?1:1+.22*ease(.15,1,p)), W=H*1672/941;
+  const X=Math.max(w-W,Math.min(0,w*(tall?.68:.744)-W*.778));
+  const Y=h-H+(H-base)*.53+Math.max(0,base-h)*.68;
+  const peakX=X+.778*W,peakY=Y+H*.34;
+  if(Y>0){
+    ctx.save();ctx.translate(X,Y+1);ctx.scale(1,-1);
+    ctx.drawImage(ridge,0,0,ridge.width,ridge.height*.25,0,0,W,Y+2);ctx.restore();
+  }
+  ctx.drawImage(ridge,X,Y,W,H);
+  if(p>0){
+    snowLayer??=makeSnow();
+    ctx.drawImage(snowLayer(p),X,Y,W,H);
+  }
+  if(p>=.98)return;
+  const width=tall?Math.min(w*.96,h*.53):Math.min(h*.78,w*.65);
+  function pose(t){
+    const swing=still?0:Math.sin(t*38),lift=still?0:ease(.72,.95,t);
+    const sweep=still?0:ease(.04,.63,t);
+    const x=peakX+width*(swing*.044-.17*sweep)+(w-peakX+width*.46)*lift;
+    const y=peakY-h*(tall?.118:.088)+width*(.018*Math.cos(76*t)+.08*sweep-.17*lift);
+    return [x,y,-.035+.02*swing];
+  }
+  const t=still?.23:p;
+  const grain=Math.max(.52,width/590);
   ctx.save();
+  // Each grain keeps its own release point even after the spoon moves away.
   for(const [a,b,c,d] of dust){
-    const f=(a+t*3.7)%1;
-    const start=(b-.5)*.33*canH;
-    const x=cx+start+f*(canH*((c-.5)*.58+.23))+Math.sin(30*t-f*5)*canH*.028;
-    const y=cy+start*Math.sin(angle)+f*f*h*(.25+.24*d)-canH*.035;
-    ctx.globalAlpha=.88*(1-f*f)*(1-ease(.62,.87,t));
-    dot(x,y,(.35+1.65*d*d)*Math.max(.6,scale),'white');
+    const age=(a+t*5)%1, born=t-age*.2;
+    if(born>.78)continue;
+    const [cx,cy,angle]=pose(born);
+    const offset=(b-.5)*.202*width;
+    const x=cx+offset+age*width*((c-.5)*.23-.038+Math.cos(born*38)*.045);
+    const y=cy+offset*angle-width*(b-.5)**2*.11+(.19*age+.81*age*age)*h*(.26+d*.28);
+    const ground=Y+H*ridgeY((x-X)/W);
+    const opacity=(1-ease(ground,ground+H*(.05+.22*c),y))*(1-ease(.62,.78,born));
+    if(opacity<=0)continue;
+    ctx.globalAlpha=opacity*(.38+.55*c)*(1-age**3);
+    dot(x,y,grain*(.36+1.42*d*d),'#fffdf5');
   }
   ctx.restore();
-  ctx.save();ctx.translate(cx,cy);ctx.rotate(angle);if(!tall)ctx.scale(-1,1);
-  ctx.drawImage(sifter,-.38*canH,-.918*canH,.855*canH,canH);
+  const [x,y,angle]=pose(t);
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+  ctx.drawImage(spoon,-.198*width,-.296*width,width,width*spoon.height/spoon.width);
   ctx.restore();
 }

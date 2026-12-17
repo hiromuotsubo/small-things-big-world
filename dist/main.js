@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const scenes=[mountain,canal,coffee];
 const titles=['Sugar Peaks','Unzip the Canal','Cosmic Coffee'];
-const files=[['ridge','winter','sifter'],['canal'],['coffee','galaxy']];
+const files=[['ridge','winter','spoon'],['canal'],['coffee','galaxy']];
 const pending=new Set();
 let current=-1,queued=false;
 function loadScene(id){
