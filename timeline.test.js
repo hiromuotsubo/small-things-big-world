@@ -170,7 +170,11 @@ test('操作するまで無音。音源はオフラインで生成でき、全10
   assert.ok(score[1][0].p>.131&&score[1][0].p<.3);
   assert.deepEqual(Array.from(score[2],e=>e.k),['strand','grip','strand','step']);
   assert.ok(score[2][0].p>.1&&score[2][0].p<.383);
-  assert.equal(score[8].length,3);assert.equal(score[9].length,16);
+  assert.equal(score[8].length,3);assert.equal(score[9].length,17);
+  assert.equal(score[9].filter(e=>e.k==='snap').length,8);
+  assert.equal(score[9].filter(e=>e.k==='star').length,8);
+  assert.equal(score[9].at(-1).k,'resolve');
+  assert.ok(score[9].at(-1).p>score[9].at(-2).p);
 });
 test('巻き取り中に麺が伸びず、握った位置に端が追従する',()=>{
   const {winch,ease,coilFrames}=vm.runInNewContext(
@@ -325,6 +329,10 @@ test('音響のオン、停止、逆送り、移動、非表示で音量と発�
   mix.seek();mix.update(8,.1,.184,true);mix.update(8,.16,.2314,true);
   mix.update(8,.16,.235,true);assert.equal(voices.length,n+5);
   assert.ok(voices.every(v=>!v.loop));
+  mix.seek();audio.currentTime=0;go(.81);go(.88);go(.88);
+  assert.equal(voices.length,n+6,'有効化直後でも結びの和音が鳴る');
+  go(.84);go(.9);assert.equal(voices.length,n+6,'往復で和音を重ねない');
+  audio.currentTime=2;go(.84);assert.equal(voices.length,n+6,'逆方向では和音を鳴らさない');
   for(const id of [4,7]){
     mix.seek();
     const move=(p,still=false)=>{audio.currentTime+=.02;mix.update(id,p,.105+.79*p,still)};

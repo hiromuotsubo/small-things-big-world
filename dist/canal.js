@@ -121,7 +121,8 @@ function canal(p,still){
   const base=-1.44*r,len=width*1.5,pin=base+.348*len;
   ctx.drawImage(art.slider,0,0,420,247,-width/2,base,width,len*247/630);
   ctx.translate(0,pin);
-  ctx.rotate(.38*Math.sin(pulse*16)*Math.exp(-4*pulse)*(1-pulse));
+  const sway=still?0:.049*Math.sin(17*p)*Math.sin(Math.PI*p);
+  ctx.rotate(sway+.38*Math.sin(pulse*16)*Math.exp(-4*pulse)*(1-pulse));
   ctx.drawImage(art.slider,0,220,420,410,-width/2,0,width,len*410/630);
   ctx.restore();
   if(pulse<1){
@@ -136,10 +137,20 @@ function canal(p,still){
     }
     ctx.restore();
   }
-  const y=h*(-.16+ease(.19,1,p)*.96);
-  const sail=ease(.26,.53,p)*(1-ease(.804,1,p));
-  const dx=still?0:Math.sin(p*11)*gap*.18*sail;
-  ctx.translate(dx,y);ctx.rotate(still?0:Math.cos(p*11)*-.115*sail);
+  const path=t=>boatPose(t,gap,h,still);
+  const {x:dx,y,sail}=path(p),before=path(p-.003),after=path(p+.003);
+  const heading=-Math.atan2(after.x-before.x,after.y-before.y);
+  // Leave the wake on the water at the stern's earlier positions.
+  if(!still&&sail>0){
+    ctx.save();
+    for(let j=0;j<64;j++){
+      const [a,b,c]=dust[j],t=wrap(a+5*p),old=path(p-.137*t);
+      ctx.globalAlpha=.71*sail*(1-t)**2;
+      dot(old.x+(b-.5)*(1.3+2*t)*r,old.y-r*(1.36+.35*c),r*(.02+.065*c),'#e0fffc');
+    }
+    ctx.restore();
+  }
+  ctx.translate(dx,y);ctx.rotate(heading);
   // Propagating bow waves travel aft and dissipate when the boat slows.
   for(let i=0;i<8;i++){
     const age=wrap(i/8+(still?0:p*3.4)),spread=r*(1.12+1.75*age);
@@ -149,9 +160,23 @@ function canal(p,still){
     ctx.quadraticCurveTo(0,r*(3.4-2.1*age),spread,-r*(1.86+age*4));ctx.stroke();
   }
   ctx.shadowColor='#003643bb';ctx.shadowOffsetX=r*.2;ctx.shadowOffsetY=r*.2;ctx.shadowBlur=r*.28;
-  ctx.fillStyle='#faf2d9';ctx.strokeStyle='#a0592f';ctx.lineWidth=r*.12;
+  ctx.fillStyle=gradient(-r,0,r,0,'#773a16','#fff5cc','#fffae2','#cba16e','#713e21');
+  ctx.strokeStyle='#89421f';ctx.lineWidth=r*.092;
   ctx.beginPath();ctx.moveTo(0,1.85*r);ctx.bezierCurveTo(-r,r,-r,-r,-r*.6,-r*1.5);ctx.lineTo(r*.6,-r*1.5);ctx.bezierCurveTo(r,-r,r,r,0,r*1.85);ctx.fill();ctx.stroke();
-  ctx.shadowColor='transparent';ctx.fillStyle='#22454c';ctx.fillRect(-r*.52,-r*.9,r*1.04,r*1.3);
-  ctx.fillStyle='#d33719';ctx.fillRect(-r*.57,-r*.83,r*1.14,r*.88);
-  dot(0,r*.8,.15*r,'#e54c23');ctx.restore();
+  ctx.shadowColor='transparent';
+  ctx.scale(r,r);
+  ctx.fillStyle='#855b3d';ctx.fillRect(-.49,-1.33,.98,.29);
+  ctx.fillStyle=gradient(-.52,0,.52,0,'#876040','#f6e0ad','#9c663b');ctx.fillRect(-.57,-.9,1.14,1.37);
+  ctx.fillStyle='#163842';ctx.fillRect(-.51,-.1,1.02,.48);
+  ctx.fillStyle='#fff9dc';ctx.fillRect(-.04,-.1,.08,.49);
+  ctx.fillStyle='#552718';ctx.fillRect(-.61,-.86,1.22,1.04);
+  ctx.fillStyle=gradient(-.58,0,.58,0,'#a11d13','#ff5830','#c32a11','#892605');
+  ctx.fillRect(-.61,-.98,1.22,1);
+  ctx.fillStyle='#ffe7ac';ctx.fillRect(-.37,-.87,.74,.062);
+  dot(0,.86,.204,'#ac4422');dot(0,.86,.132,'#fff5d9');dot(0,.86,.082,'#754020');
+  ctx.restore();
+}
+function boatPose(t,gap,height,still){
+  const sail=ease(.26,.53,t)*(1-ease(.804,1,t));
+  return {x:still?0:Math.sin(t*11)*gap*.18*sail,y:height*(-.16+ease(.19,1,t)*.96),sail};
 }

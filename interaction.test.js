@@ -104,3 +104,30 @@ test('縦長と横長の画面でスクロール中にも案内が表示領域�
     assert.equal(a.hooks.winscroll,undefined);
   }
 });
+test('車は両側面から正面を通る81枚の範囲内で補間する',()=>{
+  const tile=vm.runInNewContext(src+'\n;turnFrame');
+  for(let j=0;j<=800;j++){
+    const theta=Math.PI*j/800;
+    const {i,mix}=tile(Math.cos(theta),Math.sin(theta));
+    assert.ok(i>=0&&i+1<=80&&mix>=0&&mix<=1);
+    assert.ok(Math.abs(i+mix-j/10)<1e-9);
+  }
+});
+test('果汁の落ちる位置を縦画面でも旗が遮らない',()=>{
+  const pos=vm.runInNewContext(src+'\n;cuePosition');
+  for(const w of [320,360,375,390,430,540]){
+    const x=w*.482,[dx]=pos({id:8,x,y:310,width:144,height:112},w,812);
+    assert.ok(dx-52>w*.064&&x+dx+52<w);
+  }
+});
+test('船が止まると航跡が収まり、戻した位置の船首が一致する',()=>{
+  const pose=vm.runInNewContext(src+'\n'+read('canal')+'\n;boatPose');
+  let y=-Infinity;
+  for(let j=0;j<=200;j++){
+    const p=j/200,k=pose(p,170,844,false);
+    assert.ok(k.y>=y&&Math.abs(k.x)<=31);y=k.y;
+    assert.deepEqual(k,pose(p,170,844,false));
+    assert.equal(pose(p,170,844,true).x,0);
+  }
+  assert.equal(pose(1,170,844,false).sail,0);
+});

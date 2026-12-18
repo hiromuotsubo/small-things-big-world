@@ -222,7 +222,10 @@ function travel(dir){
     const a=dir>0?Math.max(start,points[i]):Math.min(start,points[i]);
     const b=dir>0?Math.min(end,points[i+1]):Math.max(end,points[i+1]);
     if((b-a)*dir<=0)continue;
-    const ms=i===1?((dir>0?id:target)===0?1060:740)*Math.sqrt(Math.abs(b-a)/(2*half)):870*Math.sqrt(Math.abs(b-a)*total);
+    const join=dir>0?id:target;
+    const span=join===0?1060:join===9?1240:740;
+    const ms=i===1?span*Math.sqrt(Math.abs(b-a)/(2*half)):
+      (join===9?1570:870)*Math.sqrt(Math.abs(b-a)*total);
     steps.push({a,b,ms});
   }
   if(!steps.length)return jump(target);

@@ -43,15 +43,20 @@ function makeSnow(){
   };
 }
 
-let snowLayer;
-function mountain(p,still){
-  const {ridge,spoon}=art;
+function mountainFrame(p,still){
   const tall=w/h<.8;
   const base=Math.max(w*941/1672,h*(tall?.66:1));
   const H=base*(still?1:1+.22*ease(.15,1,p)), W=H*1672/941;
   const X=Math.max(w-W,Math.min(0,w*(tall?.68:.744)-W*.778));
   const Y=h-H+(H-base)*.53+Math.max(0,base-h)*.68;
   const peakX=X+.778*W,peakY=Y+H*.34;
+  const width=tall?Math.min(w*.96,h*.53):Math.min(h*.78,w*.65);
+  return {tall,base,X,Y,W,H,peakX,peakY,width};
+}
+let snowLayer;
+function mountain(p,still){
+  const {ridge,spoon}=art;
+  const {tall,X,Y,W,H,peakX,peakY,width}=mountainFrame(p,still);
   if(Y>0){
     ctx.save();ctx.translate(X,Y+1);ctx.scale(1,-1);
     ctx.drawImage(ridge,0,0,ridge.width,ridge.height*.25,0,0,W,Y+2);ctx.restore();
@@ -75,7 +80,6 @@ function mountain(p,still){
     ctx.restore();
   }
   if(p>=.98)return;
-  const width=tall?Math.min(w*.96,h*.53):Math.min(h*.78,w*.65);
   function pose(t){
     const swing=still?0:Math.sin(t*38),lift=still?0:ease(.72,.95,t);
     const sweep=still?0:ease(.04,.63,t);
@@ -95,7 +99,7 @@ function mountain(p,still){
     const x=cx+offset+age*width*((c-.5)*.23-.038+Math.cos(born*38)*.045);
     const y=cy+offset*angle-width*(b-.5)**2*.11+(.19*age+.81*age*age)*h*(.26+d*.28);
     const ground=Y+H*ridgeY((x-X)/W);
-    const opacity=(1-ease(ground,ground+H*(.05+.22*c),y))*(1-ease(.62,.78,born));
+    const opacity=(1-ease(ground,ground+H*(.009+.037*c),y))*(1-ease(.62,.78,born));
     if(opacity<=0)continue;
     ctx.globalAlpha=opacity*(.38+.55*c)*(1-age**3);
     dot(x,y,grain*(.36+1.42*d*d),'#fffdf5');
@@ -111,11 +115,15 @@ function mountain(p,still){
     for(let j=0;j<460;j++){
       const [a,b,c,d]=dust[j],age=(tap-.22*a)/(.51+.22*b);
       if(age<0||age>1)continue;
-      const sx=x+width*((b-.5)*(.21+.24*age)+.023*Math.sin(8*a));
+      const impact=.68+.14*c,land=clamp((age-impact)/(1-impact));
+      const offset=(b-.5)*(.21+.24*Math.min(impact,age))+.023*Math.sin(8*a);
+      const x0=x+width*offset;
+      const slope=ridgeY((x0-X)/W+.012)-ridgeY((x0-X)/W-.012);
+      const sx=x0+width*(slope*.61+.033*(b-.5))*(2-land)*land;
       const floor=Y+H*ridgeY((sx-X)/W);
-      const sy=y+Math.max(0,floor-y)*Math.min(1,1.5*age*age);
-      ctx.globalAlpha=.88*(1-ease(.7,1,age));
-      dot(sx,sy-12*c*Math.sin(Math.PI*ease(.82,1,age)),grain*(.65+2*d*d),'#fff');
+      const sy=y+Math.max(0,floor-y)*Math.min(1,(age/impact)**2);
+      ctx.globalAlpha=.88*(1-ease(.48,1,land));
+      dot(sx,sy-width*.027*d*4*land*(1-land),grain*(.65+2*d*d),'#fff');
     }
     ctx.restore();
   }

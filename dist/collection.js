@@ -3,7 +3,7 @@ const collection=[
   ['A Grain of Snow',ski,['drift','empty','slope','bank','rider','tumble']],
   ['Pasta Patrol',rescue,['noodle','coils','climber','ledge']],
   ['Paper Steps',stairs,['carton','plain','hiker']],
-  ['Roll Out the Road',road,['ribbon','bare','van','headon','maple']],
+  ['Roll Out the Road',road,['ribbon','bare','turn','maple']],
   ['A Twist of Autumn',autumn,['brass','leaf','carpet']],
   ['Taking Flight',flight,['port','grater','chocolate']],
   ['Unzip the Canal',canal,['canal','slider']],
@@ -12,7 +12,7 @@ const collection=[
 ];
 const label=n=>String(n).padStart(2,'0');
 function assetUrl(name){return window.embeddedArt?.[name]??('art/'+name+'.webp')}
-const postcards=[.42,.362,.596,.398,.638,.51,.49,.265,.355,.94];
+const postcards=[.42,.362,.596,.398,.638,.51,.49,.265,.355,.974];
 const descriptions=[
   'A silver sieve dusts the mountain and a tiny red cabin with sugar.',
   'A glass jar tips. A tiny snowboarder tumbles in the falling powder.',
@@ -23,5 +23,5 @@ const descriptions=[
   'Chocolate shavings spread their wings and fly out over the harbour.',
   'A brass zipper parts the town. A tiny boat sails down the canal.',
   'Three squeezes of an orange stain the sea and sky at dusk.',
-  'A hole punch lights Orion above the lighthouse. One star opens onto the mountain.'
+  'A hole punch lights Orion above the lighthouse. The belt lights up and a star dissolves into sugar over the mountain.'
 ];

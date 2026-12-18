@@ -1,6 +1,6 @@
 // A single shaft runs along X. All transverse offsets are projected from
 // the same rotating section. The four tines go behind the coils edge-on.
-function windFork(angle,length,sway,endX){
+function windFork(angle,length,sway,endX,tension){
   const c=Math.cos(angle),s=Math.sin(angle),r=Math.hypot(101*c,14*s);
   const steel=(y,t)=>gradient(0,y-t,0,y+t,
     '#433e3c','#f6f2e8','#938d87','#4c4544','#272425','#6b6462','#e7ded9','#302b29');
@@ -40,7 +40,7 @@ function windFork(angle,length,sway,endX){
     // Use the same section-normal for the reflected strip and the steel edge.
     ctx.fillStyle=steel(y,t);ctx.fill(tine);trace(tine,1.7,'#322b27');ctx.restore();
   }
-  woundPasta(angle,length,sway);
+  woundPasta(angle,length,sway,tension);
   ctx.restore();
 }
 function rescue(p,still){
@@ -60,10 +60,13 @@ function rescue(p,still){
   const home=h*.337;
   const {length,offset}=winch(p,drop,pull,base,top,size,home,gripY);
   const wind=still?1:beat(2),tug=Math.sin(15*wind)*Math.exp(-4*wind)*(1-wind);
-  const ax=gripX+sway+U*.045*tug,ay=home+offset;
+  const tension=ease(.37,.468,p)*(1-ease(.871,.943,p));
+  // A short recoil takes up slack, with the grip remaining at the strand tip.
+  const recoil=still?0:Math.sin(55*(p-.39))*Math.exp(-17*Math.max(0,p-.39))*tension;
+  const ax=gripX+sway+U*(.045*tug+.018*recoil),ay=home+offset;
   if(p<.897)spot(2,ax,ay-167*scale,525*scale,342*scale);
   ctx.save();ctx.translate(ax,ay);ctx.scale(scale,scale);
-  windFork(length/(154*scale),length/scale,(gripX-ax)/scale,(w-ax)/scale+570);
+  windFork(length/(154*scale),length/scale,(gripX-ax)/scale,(w-ax)/scale+570,tension);
   ctx.restore();
   const rockW=Math.max(w*.47,h*.71);
   prop('ledge',ledge,top,rockW,0,.978,.087);
@@ -72,12 +75,25 @@ function rescue(p,still){
   // boots trail behind, then put the weight back on the rear boot.
   const hang=ease(.45,.54,p)*(1-ease(.817,.9,p));
   const grip=ease(.222,.382,p)*(1-ease(.893,.982,p));
-  const swing=still?0:hang*(.225*Math.sin(travel*TAU)-.07*Math.sin(p*28)-.09*tug);
+  // The load trails the fork during acceleration and swings past it on braking.
+  const lag=travel-ease(.63,.913,p);
+  const swing=still?0:hang*(.185*Math.sin(travel*TAU)-.56*lag-.09*tug+.1*recoil);
   const landing=still?0:ease(.856,.903,p)*(1-ease(.903,.98,p));
   const k=size/604;
   if(footX>w*.551||footX<ledge){
     ctx.save();ctx.globalAlpha=1-hang;
     ground(gripX-164*k,footX>ledge?base:top,U*.042);ctx.restore();
+  }
+  if(!still&&p>.899){
+    ctx.save();
+    for(let j=0;j<24;j++){
+      const [a,b,c,d]=dust[320+j],f=(p-.899-.016*a)/(.045+.038*d);
+      if(f<=0||f>=1)continue;
+      ctx.globalAlpha=.73*(1-f);
+      dot(gripX-164*k+(b-.5)*size*.7*f,top-size*.35*c*f*(1-f),
+        size*(.004+.009*d),j%3?'#d5aa71':'#ffde94');
+    }
+    ctx.restore();
   }
   ctx.save();ctx.translate(gripX,gripY);ctx.rotate(swing);
   // The sole at y=630 is stationary while the knees absorb the landing.
@@ -309,6 +325,19 @@ function ski(p,still,entry=1){
     }
     ctx.globalAlpha=1;
   }
+  if(!still&&p>.131+flightTime&&p<.994){
+    // Trace each rebound back to its own discharge time and pile height.
+    for(let i=0;i<175;i++){
+      const [a,b,c,d]=dust[i+870],life=.031+.04*d,age=wrap(a+p/life);
+      const born=p-flightTime-life*age,j=pouring(born);
+      if(j.flow<.015)continue;
+      const drift=(b-.58)*(48+74*age)*Math.sqrt(j.flow);
+      const y=399-41*discharge.total(born)+.0028*drift*drift-86*c*age*(1-age);
+      ctx.globalAlpha=j.flow*(1-age)*.83;
+      dot(375+36*j.tip+drift,y,.38+1.44*d*d,'#f8fdff');
+    }
+    ctx.globalAlpha=1;
+  }
   ctx.restore();
   const rx=358-218*run,ry=367+49*run-11*Math.sin(Math.PI*run);
   const edge=still?0:Math.sin(TAU*run)*Math.sin(Math.PI*run);
@@ -324,9 +353,10 @@ function ski(p,still,entry=1){
     }
     ctx.restore();
   }
-  ground(rx,ry,size*(.56+.13*fall),-.18+.13*edge);
+  const hop=still?0:Math.sin(Math.PI*ease(.665,.756,p))*size*.056;
+  ground(rx,ry,size*(.56+.13*fall)-hop,-.18+.13*edge);
   ctx.save();
-  const pitch=ease(.633,.686,p);
+  const pitch=ease(.644,.676,p);
   if(pitch<1){
     ctx.globalAlpha=1-pitch;
     ctx.save();ctx.translate(rx,ry+4*fall);ctx.rotate(-.19+1.37*fall+.15*edge);
@@ -349,9 +379,19 @@ function ski(p,still,entry=1){
   }
   if(pitch>0){
     ctx.globalAlpha=pitch;
-    prop('tumble',rx,ry+9*fall,size*1.2,.79*(1-fall)-.084,.5,.91);
+    prop('tumble',rx,ry+9*fall-hop,size*1.2,.79*(1-fall)-.084-hop*.012,.5,.91);
   }
   ctx.restore();
+  if(!still&&pitch>0&&pitch<1){
+    const veil=4*pitch*(1-pitch);
+    for(let i=0;i<23;i++){
+      const [a,b,c]=dust[i];
+      ctx.globalAlpha=.63*veil;
+      glow(rx+(a-.42)*size*.92,ry-(b*.37+.26*pitch)*size,
+        size*(.13+.22*c),'#f2f9ff');
+    }
+    ctx.globalAlpha=1;
+  }
   const crash=.84*ease(.602,.667,p)*(1-ease(.709,.905,p));
   for(let i=0;i<970&&crash;i++){
     const [a,b,c,d]=dust[i],f=clamp((p-.602-a*.084)/(.149+.089*b));if(f<=0||f>=1)continue;

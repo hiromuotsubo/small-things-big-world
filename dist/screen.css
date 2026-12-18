@@ -144,35 +144,47 @@ header button,footer button{pointer-events:auto}
 }
 #handle:is([data-action="3"],[data-action="7"]){cursor:grab}
 #handle:active{cursor:grabbing}
+#handle:hover{opacity:1}
+#handle .cue i::after{content:"";position:absolute;inset:3px 5px 3px 16%;border-block:1px dashed #ffdaaa42}
 #handle:focus-visible{outline:none}
+/* The summit pennant is also the tactile marker in the dioramas. */
 .cue{
+  --edge:100%;--dir:1;
   position:absolute;left:calc(50% + var(--cx));top:calc(50% + var(--cy));
-  transform:translate(-50%,-50%);display:flex;align-items:center;gap:7px;
-  white-space:nowrap;padding:5px 14px 5px 6px;border-radius:40px;
-  color:#142633;background:#fffdf7;box-shadow:0 2px 9px #11263836,0 1px 2px #1928371c;
+  transform:translate(-50%,-50%);display:flex;align-items:center;gap:5px;
+  white-space:nowrap;padding:9px 12px 8px 18px;color:#fffdf4;
   font:700 clamp(12px,1vw,15px)/1.1 Arial,sans-serif;
-  transition:background .18s,color .18s,opacity .12s;
+  filter:drop-shadow(1px 2px 2px #1c100c50);transition:opacity .14s;
 }
-.cue::before{content:"";position:absolute;inset:-7px}
-.cue::after{content:attr(data-verb)}
-.cue svg,.choices .mini-hand{
-  width:26px;height:26px;background:#e84c23;color:#fff;
-  padding:4px;border-radius:50%;pointer-events:none;
+#handle:is([data-action="7"],[data-action="8"]) .cue{
+  --edge:0%;--dir:-1;padding-inline:10px 19px
 }
-.cue svg{animation:invite 1.9s ease-out 2}
-@keyframes invite{
-  0%,65%,100%{box-shadow:0 0 0 0 #ec552c00}
-  15%{box-shadow:0 0 0 1px #ec552cbb}
-  60%{box-shadow:0 0 0 10px #ec552c00}
+.cue i{
+  position:absolute;inset:0;z-index:-1;transform:scaleX(var(--dir));pointer-events:none;
+  background:linear-gradient(177deg,#ff93652b,transparent 45%,#50000030),
+    linear-gradient(90deg,#b42416,#d63820 35%,#b62313 76%,#cf3420 94%,#921e0b);
+  clip-path:polygon(0 4%,36% 0,74% 4%,100% 1%,100% 99%,70% 98%,39% 100%,0 96%,8% 51%);
 }
-@media(hover:hover){#handle:hover .cue{background:#142633;color:#fff}}
-#handle:focus-visible .cue{outline:3px solid var(--red);outline-offset:3px}
+.cue::before{
+  content:"";position:absolute;left:var(--edge);top:-4px;bottom:-9px;width:3px;
+  transform:translateX(-50%);border-radius:2px;background:linear-gradient(90deg,#926135,#fff1bf,#8e4f22);
+}
+.cue::after{content:attr(data-verb);padding-block:16px;margin-block:-16px;text-shadow:0 1px 1px #60150566}
+.cue svg,.choices .mini-hand{width:19px;height:19px;color:#fff;pointer-events:none}
+.cue svg{animation:invite 1.65s ease-in-out 2}
+@keyframes invite{0%,50%,100%{transform:none}23%{transform:translateY(-2px) rotate(-12deg)}}
+@media(hover:hover){#handle:hover .cue i{filter:brightness(1.18)}}
+#handle:focus-visible .cue{outline:3px solid white;outline-offset:5px;box-shadow:0 0 0 6px #572416}
 #handle.busy .cue{opacity:0;pointer-events:none}
-#handle:is(.gripped,.still.busy) .cue{opacity:1;color:white;background:var(--ink)}
+#handle:is(.gripped,.still.busy) .cue{opacity:1}
+#handle.gripped .cue i{filter:brightness(.78)}
 .choices i{position:relative}
-.choices .mini-hand{position:absolute;right:8px;bottom:8px;outline:2px solid white;box-shadow:0 1px 6px #0005}
+.choices .mini-hand{
+  position:absolute;right:7px;bottom:7px;width:32px;height:26px;padding:4px 4px 4px 9px;
+  background:#c93019;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,14% 50%);
+}
 @media(max-width:570px),(max-height:480px){
-  .cue{font-size:12px;padding:4px 11px 4px 5px;gap:5px}
-  .cue svg,.choices .mini-hand{width:23px;height:23px}
-  .choices .mini-hand{bottom:6px;right:6px;width:19px;height:19px;padding:2px}
+  .cue{font-size:12px;padding-block:8px;gap:3px}
+  .cue svg{width:17px;height:17px}
+  .choices .mini-hand{bottom:5px;right:5px;width:26px;height:22px;padding:3px 3px 3px 7px}
 }

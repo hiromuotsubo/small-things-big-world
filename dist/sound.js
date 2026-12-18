@@ -180,6 +180,13 @@ function soundStudio(){
     for(const [f,v,d] of [[523.25,.49,2.4],[524.3,.21,2],[1046.5,.09,1.4],[1568,.07,.83],[2785,.046,.32]])
       tone(0,d,f,v,5.8,0,.012);
   });
+  clip('resolve',2.16,({tone})=>{
+    // Let the last high C resolve over a soft, low open chord.
+    for(const [start,hz,level] of [[0,261.63,.46],[.068,392,.29],[.14,659.25,.17],[.24,1046.5,.072]]){
+      tone(start,2.15-start,hz,level,5,0,.078);
+      tone(start,1.52,hz*2.002,level*.095,6,0,.056);
+    }
+  });
   return library;
 }
 
@@ -221,6 +228,7 @@ function foleyScore(){
     mark(9,when,'snap',.134,pan,.96+.024*(i%3));
     mark(9,when,'star',.082,pan,ratio,.023);
   }
+  mark(9,.862,'resolve',.103);
   return score.map(list=>list.sort((a,b)=>a.p-b.p));
 }
 
@@ -394,15 +402,16 @@ function installSound(button){
     if(!still&&p!==previous&&(id===4||id===7))follow(id,p,p-previous,now);
     else endContact();
     const cross=e=>p>previous?previous<e.p&&e.p<=p:p<=e.p&&e.p<previous;
-    const crossed=score[id].filter(cross);
+    const crossed=score[id].filter(e=>cross(e)&&(e.k!=='resolve'||delta>0));
     if(!crossed.length)return;
     // Avoid unwinding a queue of missed sounds after jumps or a fast flick.
-    const priority=e=>['snow','splash','snap','pull','grip','tear'].includes(e.k)?2:1;
+    const priority=e=>e.k==='resolve'?3:['snow','splash','snap','pull','grip','tear'].includes(e.k)?2:1;
     const target=crossed.reduce((best,e)=>priority(e)>priority(best)||
       (priority(e)===priority(best)&&Math.abs(e.p-p)<Math.abs(best.p-p))?e:best);
     for(const e of crossed){
       const group=id===0?'sugar':e.k;
-      if(e.p!==target.p||now-(played.get(group)??-1)<(id===0?.119:e.k==='step'?.068:.091))continue;
+      const cooldown=e.k==='resolve'?1.8:id===0?.119:e.k==='step'?.068:.091;
+      if(e.p!==target.p||now-(played.get(group)??-Infinity)<cooldown)continue;
       played.set(group,now);
       play(e.k,e.level*(still?.65:1)*(delta>0?1:.64),e.pan,e.speed*(delta>0?1:.91),e.delay);
     }

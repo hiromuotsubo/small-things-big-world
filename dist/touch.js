@@ -46,7 +46,7 @@ function cuePosition(s,width,height){
   if(id===0)cy=y+dy*.3;
   if(id===2){cx=x-(narrow?74:115);cy=y+dy*.58+25}
   if(id===3)cy=y-23;
-  if(id===8&&narrow){cx=x+70;cy=y+dy*.58+25}
+  if(id===8&&narrow){cx=x+Math.min(108,width*.257);cy=y+dy*.58+25}
   if(id===7&&narrow)cx=x+Math.min(width*.263,102);
   const inset=narrow?76:87;
   cx=Math.min(width-inset,Math.max(inset,cx));
@@ -64,13 +64,15 @@ function installHandles(button){
       if(!hand){active=null;button.hidden=true}
       return;
     }
-    const verb=reduced.matches?'Tap':drag(id)&&touch.matches?
-      (id===3?'Hold & lift':'Hold & pull'):gestures[id][0];
+    const verb=reduced.matches?(touch.matches?'Tap':'Click'):drag(id)&&touch.matches?
+      (id===3?'Hold & lift':'Hold & pull'):id===8&&w<570?'Squeeze':
+      touch.matches?gestures[id][0]:gestures[id][0].replace('Tap','Click');
     if(active?.id!==id||button.dataset.verb!==verb){
       button.dataset.verb=verb;
       button.querySelector('.cue').dataset.verb=verb;
       button.dataset.action=id;
-      button.setAttribute('aria-label',reduced.matches?'Show next pose':gestures[id][1]);
+      const label=touch.matches?gestures[id][1]:gestures[id][1].replace('Tap','Click');
+      button.setAttribute('aria-label',reduced.matches?'Show next pose':label);
     }
     active={...s,p};
     button.hidden=false;

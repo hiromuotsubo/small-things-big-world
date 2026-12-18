@@ -12,7 +12,10 @@ function footfall(i,f,sign){
 }
 function stairs(p,still){
   const open=ease(0,.76,p);
-  stage('carton',still?.5:.307+.223*ease(.19,.97,p),still?1:1+.045*p,ease(.15,.91,p));
+  const follow=.307+.223*ease(.19,.97,p);
+  // Keep the free end just inside the portrait crop during the peel.
+  const focus=follow+.072*ease(1,.55,w/h)*(1-ease(.45,.74,p));
+  stage('carton',still?.5:focus,still?1:1+.045*p,ease(.15,.91,p));
   // A continuous kraft liner recedes up the true corrugated cross-section.
   const y=paperY(p);
   const phase=still?1:beat(3),bendTab=Math.sin(phase*Math.PI);
@@ -27,7 +30,11 @@ function stairs(p,still){
     ctx.globalAlpha=cover;
     const peel=new Path2D();
     peel.moveTo(-10,-10);peel.lineTo(1680,-10);
-    peel.lineTo(1680,951);peel.lineTo(1030,951);peel.lineTo(1030,y);
+    peel.lineTo(1680,951);peel.lineTo(1030,951);
+    for(let i=0;i<=48;i++){
+      const f=i/48;
+      peel.lineTo(1030+7*(rand(i)-.5)+3*Math.sin(15*f),951+(y-951)*f);
+    }
     for(let i=101;i>=0;i--){
       peel.lineTo(i*10.2,y+rand(i)*13+6*Math.sin(i*.27));
     }
@@ -39,7 +46,8 @@ function stairs(p,still){
     if(y>150){
       const a=edge(y),b=1008;
       ctx.save();ctx.globalAlpha=ease(150,235,y);
-      const curl=38+27*Math.sin(Math.PI*open)+25*bendTab;
+      const curl=34+Math.sqrt(open)*39+18*bendTab;
+      const wind=(813-y)/(curl*.46);
       // Show the spiral at the free end and a contact shadow under the roll.
       shade((a+b)/2,y+11,(b-a)*.58,curl*.39,-.01,.58);
       const flap=curve(t=>[a+(b-a)*t,y+5+9*Math.sin(5*t)+5*rand(~~(90*t))]);
@@ -50,15 +58,16 @@ function stairs(p,still){
       ctx.fill(flap);ctx.shadowColor='transparent';
       ctx.save();ctx.clip(flap);
       for(let i=0;i<295;i++){
-        const [m,n,r]=dust[i],v=wrap(n+open*5);
+        const [m,n,r]=dust[i],v=wrap(n+wind/TAU);
         ctx.fillStyle=i%3?'#49301242':'#ffefc992';
         ctx.fillRect(a+(b-a)*m,y-curl*v,1+r*6,.6+1.2*r);
       }
       ctx.restore();
       ctx.save();ctx.translate(b,y-.235*curl);ctx.rotate(.13);
-      ctx.scale(.32,1);ctx.fillStyle='#8e552c';
+      ctx.scale(.39,1);ctx.fillStyle=gradient(0,-curl*.36,0,curl*.36,'#553419','#a46936','#66340e');
       ctx.beginPath();ctx.ellipse(0,0,curl*.36,curl*.36,0,0,TAU);ctx.fill();
-      trace(curve(t=>[Math.cos(t*12)*curl*t*.33,Math.sin(t*12)*curl*t*.33]),3,'#edc58d');
+      ctx.rotate(-wind);
+      trace(curve(t=>[Math.cos(t*14)*curl*t*.33,Math.sin(t*14)*curl*t*.33]),3,'#edc58d');
       ctx.restore();
       if(phase<1)for(let i=0;i<46;i++){
         const [m,n,r,k]=dust[i],v=(phase-.31*k)/.69;
@@ -75,33 +84,42 @@ function stairs(p,still){
     if(p<delay+.156)continue;
     const u=stairPosition(p,delay),i=Math.min(Math.round(15-delay*14)-1,Math.floor(u));
     const f=u-i,lift=Math.sin(Math.PI*f);
+    const rest=ease(.947+delay*.109,1,p);
     const stepX=Y=>edge(Y)+(1000-edge(Y))*side;
     // A boot remains on the same tread through the entire opposite stride.
     const lead=i%2?1:-1,load=ease(.06,.98,f);
     const Y=steps[i]+(steps[i+1]-steps[i])*load;
     const B=(78-.042*(894-Y))*scale;
     const stride=still?0:lift*lead;
-    const x=stepX(Y)-stride*B*.051;
+    const shift=still?0:Math.sin(Math.PI*ease(0,.88,f));
+    const x=stepX(Y)-shift*lead*B*.084;
     ctx.save();
     // Enter over the lower edge, already carrying weight on the first step.
     const enter=ease(delay+.156,delay+.203,p);
     if(!still)ctx.translate(-11*(1-enter),86*(1-enter));
     ctx.globalAlpha=ease(0,.27,enter);
     const feet=[-lead,lead].map(sign=>{
-      const {level,rise}=footfall(i,f,sign);
+      const step=footfall(i,f,sign);
+      const finish=step.moving?0:rest;
+      const level=step.level+(steps[i+1]-step.level)*finish;
+      const rise=step.rise+Math.sin(Math.PI*finish);
       const breadth=(78-.042*(894-level))*scale;
       const fx=stepX(level)+sign*.135*breadth;
       const knee=still?0:rise;
       shade(fx+breadth*.05,level,breadth*.225,breadth*.058,0,.71*(1-knee));
       return {fx,fy:level-knee*B*.085,sign,knee};
     });
-    const hip=(feet[0].fy+feet[1].fy)*.5-B*(.875+.028*lift),k=B/290;
+    // Transfer the pelvis onto the supporting knee before lifting the boot.
+    const compression=still?0:.069*Math.sin(Math.PI*ease(0,.42,f));
+    const [back,front]=feet.map(foot=>foot.fy);
+    const support=.5*(back+front)+.16*Math.hypot(back-front,B*.15);
+    const hip=support-B*(.79+.051*shift-compression+.087*rest),k=B/290;
     if(side>.5)ctx.filter='hue-rotate(172deg) saturate(.65)';
     for(const {fx,fy,sign,knee} of feet){
       // Pivot the two leg segments separately, ending exactly at the sole.
       const left=sign<0,src=left?52:143,sw=left?94:91,sole=left?592:573;
       const hx=x+sign*.126*B,kneeX=(hx+fx)*.5+sign*B*(.04*lift+.107*knee);
-      const kneeY=(hip+fy)*.5-.068*B*knee;
+      const kneeY=(hip+fy)*.5-.068*B*knee-.062*B*shift;
       function limb(x0,y0,x1,y1,row,last){
         ctx.save();ctx.translate(x0,y0);
         ctx.transform(k,0,(x1-x0)/(last-row),(y1-y0)/(last-row),0,0);
@@ -303,20 +321,22 @@ function autumn(p,still){
   extendGround('#'+tint.map(n=>Math.round(n).toString(16).padStart(2,'0')).join(''));
   for(let i=0;i<163;i++){
     const [a,b,c,d]=dust[i],birth=.012+.74*(i/163+.005*a);
-    const t=(p-birth)/(.185+.064*c);
-    if(t<=0||t>1)continue;
+    const age=(p-birth)/(.185+.064*c);
+    if(age<=0||age>1.34)continue;
+    const t=Math.min(1,age),land=ease(1,1.34,age);
+    const flutter=Math.sin(Math.PI*land);
     const X=857+223*c,Y=530-.234*(X-857);
     const air=Math.sin(Math.PI*t),open=ease(0,.077,t);
     const x=X+(115+1190*b-X)*(.46*t+.54*ease(0,1,t))
-      -air*(207+142*c)+air*79*Math.sin(7*t+c*5);
-    const y=Y+(729+208*d-Y)*(.26*t+.74*t*t)-(142+182*a)*air;
+      -air*(207+142*c)+air*79*Math.sin(7*t+c*5)+land*(b-.5)*31;
+    const y=Y+(729+208*d-Y)*(.26*t+.74*t*t)-(142+182*a)*air-flutter*(6+10*a);
     const size=(31+51*d)*open;
     ctx.save();
-    ctx.globalAlpha=1-ease(.945,1,t);
+    ctx.globalAlpha=1-ease(.48,1,land);
     if(t<.13)shade(x+12,y+18,size*.73,size*.38,-.2,.46*(1-t/.13));
     if(t>.68)shade(x+(1-t)*size,729+208*d,size*(.82-.32*t),size*.128,0,.54*ease(.68,.98,t));
-    prop('leaf',x,y,size,-.26+(b-.5)*7*t+.93*Math.sin(t*10+i)*air,.52,.52,
-      (.41+.59*Math.abs(Math.cos(8*t+b)))*(1-.71*ease(.821,1,t)));
+    prop('leaf',x,y,size,-.26+(b-.5)*7*t+.93*Math.sin(t*10+i)*air+flutter*.19,.52,.52,
+      (.41+.59*Math.abs(Math.cos(8*t+b)))*(1-.71*ease(.821,1,t)+.11*flutter));
     ctx.restore();
   }
   ctx.restore();
@@ -329,67 +349,34 @@ function vanAxes(dx,dy){
   const c=Math.cos(heading),s=Math.sin(heading);
   return {c,s,depth:.27};
 }
+function turnFrame(c,s){
+  const f=Math.atan2(s,c)*80/Math.PI;
+  const i=Math.min(79,Math.max(0,Math.floor(f)));
+  return {i,mix:clamp(f-i)};
+}
 function projectVan(x,y,B,dx,dy,steer,travel){
-  const {c,s,depth}=vanAxes(dx,dy);
-  const half=.487,across=.218,tall=.504;
-  const foot=depth*(Math.abs(c)*across+s*half);
-  const pitch=-s*steer*.102;
+  const {c,s,depth}=vanAxes(dx,dy),{i,mix}=turnFrame(c,s);
+  const axles=[-.267,.252];
   shade(x+B*.134,y,B*(.68-.25*s),B*(.12+.12*s),depth*c*s,.44);
   shade(x,y-B*.015,B*(.53-.22*s),B*(.075+.07*s),depth*c*s,.8);
   ctx.save();ctx.translate(x,y);ctx.scale(B,B);
-  const point=(a,b,z)=>[c*a-s*b+pitch*z,depth*(s*a+c*b)-z-foot*.46];
-  const side=c>=0?1:-1;
-  for(const a of [-.267,.255])for(const b of [-.18,.18]){
-    const [X,Y]=point(a,b,0);
-    shade(X,Y+.006,.137,.035,c*s*.28,.82);
-    ctx.fillStyle='#291f18';
-    ctx.beginPath();ctx.ellipse(X,Y-.051,.045+.046*Math.abs(c),.052,0,0,TAU);ctx.fill();
+  for(const a of axles)for(const b of [-.18,.18]){
+    shade(c*a-s*b,depth*(s*a+c*b),.125,.035,c*s*.28,.85);
   }
-  // Rounded corners join the photographic planes with a painted shell.
-  const corners=[[-.432,-.182],[.418,-.182],[.418,.182],[-.432,.182]];
-  const roof=corners.map(([u,v])=>point(u,v,tall-.026));
-  for(const [i,j] of [[1,2],side===1?[2,3]:[0,1]]){
-    const shell=new Path2D();
-    for(const [index,z] of [[i,.097],[j,.097],[j,tall-.072],[j,tall-.018],[i,tall-.018],[i,tall-.072]]){
-      const [u,v]=corners[index];shell.lineTo(...point(u*(z>.45?1:1.07),v*(z>.45?1:1.15),z));
+  // Roll around the tyre contact plane, leaving the four patches planted.
+  ctx.transform(1,0,steer*s*.065,1,0,0);
+  const W=1.24,H=W*144/176;
+  const tile=n=>ctx.drawImage(art.turn,n%9*176,Math.floor(n/9)*144,176,144,-W/2,-H*.707,W,H);
+  if(mix<1)tile(i);
+  if(mix>0){ctx.save();ctx.globalAlpha*=mix;tile(i+1);ctx.restore()}
+  const side=Math.sign(c);
+  if(Math.abs(c)>.38){
+    const theta=travel/5.2;
+    ctx.globalAlpha*=ease(.38,.8,Math.abs(c));
+    for(const a of axles){
+      const u=a+.032*Math.sin(theta),b=side*.224;
+      dot(c*u-s*b,depth*(s*u+c*b)-.09+.031*Math.cos(theta),.008,'#fff6cdda');
     }
-    shell.closePath();
-    ctx.fillStyle=gradient(0,-tall-foot*.46,0,-.06-foot*.46,'#e5cca6','#c1a283','#b18f6f','#951e16','#ae2116','#70180d');ctx.fill(shell);
-  }
-  const top=new Path2D();for(const a of roof)top.lineTo(...a);top.closePath();
-  ctx.fillStyle=gradient(0,-tall-.18,0,-tall+.06,'#faebcc','#ead8b8','#b49976');ctx.fill(top);
-  trace(top,.012,'#b5956e');
-  // Use the curved enamel and skylight from the roof photograph.
-  ctx.save();ctx.clip(top);
-  ctx.transform(c,depth*s,-s,depth*c,...point(0,0,tall-.026));
-  ctx.drawImage(art.headon,106,35,225,136,-.434,-.184,.858,.368);
-  ctx.fillStyle=gradient(-.4,-.15,.44,.15,'#552d1019','#fff3ca16','#fff8e599');
-  ctx.fillRect(-.44,-.2,.88,.4);ctx.restore();
-  // Both wheels rotate about axles on the visible side plane.
-  if(Math.abs(c)>.001){
-    ctx.save();
-    ctx.transform(c,depth*s,-pitch,1,...point(0,side*across,0));
-    ctx.drawImage(art.van,0,26,627,330,-.509,-tall-.013,1.018,.537);
-    const shift=.29*Math.sin(Math.atan2(s,c)*3);
-    const glint=gradient(shift-.18,-.45,shift+.18,-.32,'#0000','#fffee54d','#0000');
-    ctx.fillStyle=glint;ctx.fillRect(-.376,-.433,.72,.089);
-    for(const center of [-.27,.249]){
-      ctx.save();ctx.translate(center,-.086);ctx.rotate(travel/5.2);
-      for(let i=0;i<4;i++){ctx.rotate(Math.PI/2);dot(.032,0,.007,'#f9ddad')}
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-  if(s>.001){
-    ctx.save();
-    ctx.transform(s,-depth*c,-pitch,1,...point(half-.034,0,0));
-    // The bumper is ahead of the front axle. Tyres are on the axle.
-    ctx.drawImage(art.headon,25,170,390,352,-.233,-tall+.012,.466,.425);
-    ctx.fillStyle=gradient(-.23,0,.23,0,'#30110636','#ffffff05','#170b0438');
-    ctx.fillRect(-.19,-.24,.38,.14);
-    ctx.fillStyle=gradient(-.18,0,.18,0,'#0001','#ffeccc29','#0002');
-    ctx.fillRect(-.172,-.346,.344,.119);
-    ctx.restore();
   }
   ctx.restore();
 }

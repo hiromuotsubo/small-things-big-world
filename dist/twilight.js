@@ -45,7 +45,11 @@ function sunset(p,still){
     if(head>tail){
       const B=U*(.15+.094*pressure)*(1-.46*tail);
       ctx.save();ctx.globalAlpha=.94*ease(0,.031,t-.026)*(1-ease(.172,.222,t));
-      ctx.drawImage(art.juice,cx-B/2,outlet+fall*tail,B,fall*(head-tail)*1.015);
+      // Reveal the falling column in place, then detach the tail. The
+      // texture no longer compresses into a thin bar as the stream breaks.
+      const top=outlet+fall*tail,bottom=outlet+fall*head;
+      ctx.beginPath();ctx.rect(cx-B/2,top,B,bottom-top);ctx.clip();
+      ctx.drawImage(art.juice,cx-B/2,outlet,B,fall*1.015);
       ctx.restore();
     }
     // Light spreading across the horizon starts at the impact point.
@@ -53,6 +57,10 @@ function sunset(p,still){
     if(hit>0){
       ctx.save();ctx.globalCompositeOperation='screen';
       ctx.translate(cx,horizon);ctx.scale(1,.132);
+      const age=clamp((t-.119)/.132);
+      ctx.globalAlpha=hit*(1-age);
+      ctx.strokeStyle='#ffeaba';ctx.lineWidth=U*.009;
+      ctx.beginPath();ctx.arc(0,0,U*.34*Math.sqrt(age),0,TAU);ctx.stroke();
       ctx.globalAlpha=.88*hit;
       glow(0,0,U*(.081+.39*ease(.113,.255,t)),'#ffac3b');
       for(let j=0;j<11;j++){
@@ -128,7 +136,7 @@ const orion=[[-.182,-.20],[.029,-.286],[.15,-.16],[.06,-.015],
 function stars(p,still){
   const U=unit(),scale=Math.min(.98*h,w*1.38);
   const nightFrame=photo('night',1,.676,.75);
-  const cycle=Math.min(orion.length,p*9.6),exit=ease(.789,.923,p);
+  const cycle=Math.min(orion.length,p*9.6),exit=ease(.781,.872,p);
   const position=i=>[w*.484+scale*orion[i][0],h*.419+scale*orion[i][1]];
   const step=Math.min(orion.length-1,Math.floor(cycle)),f=cycle-step;
   const [A,B]=position(step),[C,D]=position(Math.min(step+1,orion.length-1));
@@ -171,9 +179,85 @@ function stars(p,still){
     }
     ctx.restore();
   }
+  constellation(p,still,position,nightFrame,U);
   if(exit<1){
     ctx.save();ctx.translate(x+exit*w,y-exit*h*.32);
     ctx.rotate(.19*Math.sin(1.45*step+1.45*travel)+.39*exit);
     pressPunch(0,0,U*.48,pressure);ctx.restore();
   }
+}
+
+// The last piece of paper lights the belt. Two paths race up the shoulders
+// and down to the feet, then the light travels back to the lighthouse.
+const threads=[[7,6,0],[7,3,0],[6,0,.17],[3,2,.17],[6,5,.17],[3,4,.17],[0,1,.49],[2,1,.49]];
+function diffraction(x,y,r,angle,tint){
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+  ctx.fillStyle=tint;
+  for(let j=0;j<4;j++){
+    ctx.rotate(Math.PI*.5);
+    ctx.beginPath();ctx.moveTo(0,r*.115);
+    ctx.quadraticCurveTo(r*.076,0,r*(j%2?.8:1.2),0);
+    ctx.quadraticCurveTo(r*.076,0,0,-r*.115);ctx.fill();
+  }
+  ctx.restore();
+}
+function constellation(p,still,position,frame,U){
+  const t=clamp((p-.773)/.178);
+  if(!t)return;
+  const bloom=ease(0,.71,t),pulse=still?0:Math.sin(Math.PI*ease(.26,1,t));
+  const [X,Y]=position(7);
+  ctx.save();ctx.globalCompositeOperation='screen';
+  // A broken band of distant, unresolved stars. Confine it to the sky.
+  ctx.beginPath();ctx.rect(0,0,w,Math.min(h*.82,frame.y+.85*frame.H));ctx.clip();
+  const sky=a=>Y+h*(.59*(X/w-a)+.053*Math.sin(8*a));
+  for(let j=0;j<24;j++){
+    const [a,b,c]=dust[j],u=j/23;
+    ctx.globalAlpha=bloom*(.029+.067*c);
+    glow(w*u,sky(u)+h*.12*(b-.5),U*(.21+.19*a),j%3?'#6989ee':'#f0a3c3');
+  }
+  for(let j=0;j<1180;j++){
+    const [a,b,c,d]=dust[j],y=sky(a)+h*.48*(b-.5)*c;
+    const visible=1-ease(.57,.726,y/h);
+    if(!visible||y<0)continue;
+    ctx.globalAlpha=visible*bloom*(.2+.68*d**3);
+    dot(a*w,y,Math.max(.42,U*(.00029+.00155*d**8)),j%6?'#c5ddff':'#ffe1a4');
+  }
+  for(const [i,j,delay] of threads){
+    const [x,y]=position(i),[u,v]=position(j);
+    const progress=ease(delay,delay+(i===7?.2:.34),t);
+    if(!progress)continue;
+    const at=k=>[x+(u-x)*k,y+(v-y)*k];
+    const end=at(progress),path=curve(at,0,progress,1);
+    ctx.globalAlpha=bloom*(.51+.23*pulse);
+    trace(path,Math.max(.8,.0014*U),'#c8e4ff');
+    if(progress===1||still)continue;
+    ctx.globalAlpha=.91*Math.sin(progress*Math.PI);
+    trace(curve(at,Math.max(0,progress-.31),progress,1),Math.max(1.4,.0021*U),
+      gradient(...at(progress-.31),...end,'#ffd99500','#fff5b2'));
+    glow(...end,.024*U,'#ffc177');dot(...end,.003*U,'#fff');
+  }
+  for(let j=0;j<8;j++){
+    const [x,y]=position(j),a=ease(j===7?0:.23,j===7?.26:.8,t);
+    const power=j===7?1.48:j===0||j===4?1.12:.69;
+    const r=U*power*(.034+.018*pulse),warm=j===0||j===7;
+    ctx.globalAlpha=a*.55;
+    glow(x,y,r*2.4,warm?'#ff892c':'#638bf5');
+    ctx.globalAlpha=.95*a;
+    diffraction(x,y,r,-.14,warm?'#fff1bb':'#e7faff');
+  }
+  ctx.restore();
+  // Match the lamp and its glints to the cropped plate in portrait too.
+  const lamp=frame.x+frame.W*.6715,level=frame.y+.66*frame.H;
+  const light=ease(.64,.96,t);
+  ctx.save();ctx.globalCompositeOperation='screen';
+  ctx.globalAlpha=light*.66;
+  glow(lamp,level,.12*U,'#ff9761');
+  diffraction(lamp,level,.038*U,0,'#ffedb4');
+  for(let j=0;j<64;j++){
+    const [a,b,c]=dust[j],z=frame.y+frame.H*(.868+.132*a);
+    ctx.globalAlpha=light*(1-a)*(.17+.48*c);
+    ctx.fillStyle='#ffdb96';
+    ctx.fillRect(lamp+U*((b-.5)*(.035+.115*a)-.016*c),z,U*.034*c,1.3);
+  }
+  ctx.restore();
 }

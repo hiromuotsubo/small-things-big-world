@@ -1,12 +1,20 @@
-function swallow(x,y,L,phase,angle,spread){
+function swallow(x,y,L,phase,angle,spread,glide=0){
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(L,L);
-  const flap=Math.sin(phase+.18*Math.sin(2*phase));
+  // Project the downstroke, with the wrist trailing the shoulder.
+  const flap=(1-glide)*Math.sin(phase+.18*Math.sin(2*phase));
+  const tip=(1-glide)*Math.sin(phase-.84),bank=.33*Math.sin(1.9*angle);
   for(const sign of [-1,1]){
+    const reach=.34*Math.cos(.84*flap+bank*sign)+.078*flap;
+    const wing=.39*Math.cos(.97*tip+bank*sign);
+    const sweep=.28+.092*(flap-tip)-.12*glide;
     ctx.save();ctx.scale(spread,sign*spread);
-    ctx.fillStyle=sign>0?'#452f25':'#221d20';
+    ctx.fillStyle=gradient(0,0,0,-reach-wing,sign>0?'#583725':'#372424','#241b1c','#0e111b');
     ctx.beginPath();ctx.moveTo(-.13,0);
-    ctx.quadraticCurveTo(-.04,-.19-.13*flap,-.38,-.57-.34*flap);
-    ctx.quadraticCurveTo(.16,-.43-.18*flap,.17,.04);ctx.closePath();ctx.fill();ctx.restore();
+    ctx.quadraticCurveTo(-.14,-reach*.58,-.095,-reach);
+    ctx.quadraticCurveTo(-.14,-reach-wing*.29,-sweep,-reach-wing);
+    ctx.quadraticCurveTo(.071,-reach-wing*.55,.087,-reach);
+    ctx.quadraticCurveTo(.18,-reach*.42,.17,.04);
+    ctx.closePath();ctx.fill();ctx.restore();
   }
   ctx.fillStyle=gradient(0,-.07,0,.12,'#16131c','#412619','#a06f46');
   ctx.beginPath();ctx.ellipse(0,0,.25,.082,0,0,TAU);ctx.fill();
@@ -44,8 +52,8 @@ function flight(p,still){
     }
     if(spread>0){
       const glide=ease(.43,.59,age)*(1-ease(.67,.78,age));
-      const wing=(age-.115*glide)*39+c*13;
-      swallow(x,y+size*.15*Math.sin(wing),size,wing,.81-1.35*ease(.18,.6,age)+.09*Math.sin(13*age+i),spread);
+      const wing=age*39+c*13;
+      swallow(x,y+size*.15*Math.sin(wing),size,wing,.81-1.35*ease(.18,.6,age)+.09*Math.sin(13*age+i),spread,glide);
     }
     ctx.restore();
   }

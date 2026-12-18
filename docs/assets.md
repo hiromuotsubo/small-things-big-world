@@ -17,7 +17,7 @@ dist/art 内の36点のうち34点は本件用に画像生成ツールで新規�
 |ledge.webp、climber.webp、hiker.webp|岩棚、救助される人、赤い旅人。階段でも旅人を使用|
 |carton.webp、plain.webp|階段になった段ボールと破れる前の紙面|
 |ribbon.webp、bare.webp|布テープが道になる丘、草地の差分|
-|van.webp、headon.webp|赤いバンの横と前|
+|turn.webp|赤いバンの立体モデルを81方向から描画したシート|
 |brass.webp、leaf.webp、carpet.webp|鉛筆削りと木立、落ち葉、赤い絨毯|
 |port.webp、grater.webp、chocolate.webp|港、おろし器、チョコレート|
 |blue.webp、dusk.webp、mandarin.webp、juice.webp|昼と夕暮れの海、みかん、果汁と滴の透過素材|
@@ -36,4 +36,4 @@ dist/sound.js で全波形を新規作成。24 kHz のフィルターノイズ�
 
 ## 操作案内と人物・車体の再構成
 
-操作できる5景の手のマークは、作品用にパスを描いたインライン SVG。目次は同じパスを参照する。新しい外部素材は使っていない。人物の可動部には既存の rider、climber、hiker を使用。車は van の側面と headon の窓、屋根、正面を投影して車輪と接地影を描く。目次画像は各景の描画関数で再生成する。
+操作できる5景の手のマークは、作品用にパスを描いたインライン SVG。目次は同じパスを参照する。新しい外部素材は使っていない。人物の可動部には既存の rider、climber、hiker を使用。車体は scripts/van.cjs で立体形状・車輪・照明を組み、既存の van.webp と headon.webp を塗装や窓の質感に使う。原画2点は scripts/source に保管。小旗と縫い目は CSS、夜空の星間の光と粉糖は Canvas で描画。最後の和音は既存の音源合成処理で生成。目次画像は各景の描画関数で再生成する。

@@ -10,7 +10,7 @@ dist/index.html をブラウザで開く。ビルド、通信、パッケージ�
 ## 体験
 冒頭の題字から自動で雪山へ移る。タップ、スクロール、矢印キーなどで読み込み後の待ち時間を省略できる。スクロール、スワイプ、上下キーで進行・逆送り。左右キーは各景の冒頭へ、章分けのない Index の写真はその瞬間へ移動する。10景とも箱庭を外から眺め、人物や車の動きを追う。Home は山、End はオリオン座。オリオン座を過ぎると山に戻り、逆方向にも一周できる。初回は無音。右上の Sound off を押すと演出に合わせて効果音が鳴る。Sound on を押すと消音。端末で動きを減らした場合、各景を三段階で表示する。
 
-5景には手のマークと短い操作案内が表示され、対象物と案内の両方を押せる。操作は任意。スクロールやスワイプだけでも最後まで鑑賞できる。Index でも同じマークを表示する。[操作設計と確認方法](docs/interaction.md)
+5景には山頂の旗を模した赤い目印に手のマークと短い操作案内が表示され、対象物と案内の両方を押せる。操作は任意。スクロールやスワイプだけでも最後まで鑑賞できる。Index でも同じマークを表示する。[操作設計と確認方法](docs/interaction.md)
 
 ## 音響と動き
 
@@ -24,6 +24,9 @@ Node 22 以降で node --test を実行。外部パッケージ不要。単体�
 dist/collection.js が順序と読み込む素材、timeline.js が周回と進行度、voyage.js が視点と10種類のつなぎ、main.js が操作と読み込み、lettering.js が題字・見出しの字形を担当する。各景は scenes.js と motion.js の共通処理を使う。各景の編集後は @napi-rs/canvas 0.1.100 を参照できる環境で node scripts/previews.cjs を実行し、目次画像と単体版を更新する。
 
 [コンセプト](docs/concept.md) / [美術と調査](docs/art-direction.md) / [絵コンテ](docs/storyboard.md) / [素材台帳](docs/assets.md) / [実装計画](docs/implementation-plan.md)
+
+### 赤いバンを作り直す場合
+@napi-rs/canvas が参照できる環境で node scripts/van.cjs を実行。scripts/source 内の原画を参照し、81方向の車体を dist/art/turn.webp に書き出す。1コマ176×144、9列で配置。寸法を変えたら dist/journey.js も合わせる。車と麺を再生成した場合は、その後に目次と単体版を更新する。
 
 ### 巻いた麺を作り直す場合
 通常は同梱の coils.webp をそのまま使う。形状や照明を変える場合のみ、Node から @napi-rs/canvas 0.1.100 を参照できる環境で node scripts/coils.cjs を実行する。出力は既存の dist/art/coils.webp を更新する。コマ数や寸法を変えたら dist/pasta.js の切り出しも合わせる。
