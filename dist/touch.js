@@ -1,12 +1,14 @@
 // An optional handle rides on the moving object. Nothing here gates navigation.
+const stillActions={0:'build a snowman',2:'swing the pasta',3:'fly a paper plane',
+  7:'see a jumping koi',8:'reveal a citrus sun'};
 const gestures={
-  0:['Tap to sift','Tap to sift sugar'],
-  2:['Hold to wind','Hold to wind the fork'],
-  3:['Drag up','Drag up to peel the paper'],
-  7:['Drag down','Drag down to open the zipper'],
-  8:['Tap to squeeze','Tap to squeeze the orange']
+  0:['Tap to sift','Tap to build a snowman'],
+  2:['Hold & release','Hold and release the fork to swing the pasta'],
+  3:['Drag up','Drag up and release to launch a paper plane'],
+  7:['Drag down','Drag down and release to make the koi jump'],
+  8:['Tap to squeeze','Tap to squeeze out a citrus sun']
 };
-let targetSpot=null,hand=null,accent=null,assist=null;
+let targetSpot=null,hand=null,accent=null;
 function spot(id,x,y,width,height){
   const m=ctx.getTransform();
   targetSpot={id,x:(m.a*x+m.c*y+m.e)/dpr,y:(m.b*x+m.d*y+m.f)/dpr,
@@ -21,21 +23,21 @@ function zipPose(p,width,height){
   return -2*r+(height+gap*2.35+r*4)*ease(-.12,.98,p);
 }
 function paperY(p){return 813-846*ease(0,.76,p)}
-function tabPose(p,width,height){
-  const W=Math.max(width,Math.min(height*1.776,width*2.53))*(1+.045*p);
-  const space=height-W*941/1672;
-  return Math.min(space,0)*(1-.94*ease(.15,.91,p))+Math.max(space,0)+(paperY(p)-22)*W/1672;
+// Gestures are measured in screen space, never in units of story time.
+function pullAmount(id,dy,width,height){
+  return clamp((id===3?-dy:dy)/Math.min(.21*height,.36*width,175));
 }
-function dragTime(id,p,dy,width,height){
-  const pos=id===7?t=>zipPose(t,width,height):
-    t=>tabPose(t,width,height);
-  const goal=pos(p)+dy;
-  let lo=0,hi=id===7?.84:.737;
-  for(let i=0;i<16;i++){
-    const mid=(lo+hi)/2;
-    if((pos(mid)<goal)===(id===7))lo=mid;else hi=mid;
-  }
-  return (hi+lo)/2;
+function strength(id){
+  return accent?.id===id?accent.power:0;
+}
+// Match the value under the finger on the first released frame.
+function releasePull(id){
+  if(accent?.id!==id)return stretch(id);
+  const {phase:t,drawn}=accent;
+  return drawn*(1-ease(0,.21,t))+(1-drawn)*ease(0,.08,t)*(1-ease(.08,.24,t));
+}
+function stretch(id){
+  return hand?.id===id?hand.amount:0;
 }
 // Keep each label on the same side of the prop as it moves. Leave the
 // central stream, suspension line and staircase open to the eye.
@@ -55,12 +57,12 @@ function cuePosition(s,width,height){
   return [Math.round(cx-x),Math.round(cy-y)];
 }
 function installHandles(button){
-  let active=null,tick=0;
+  let active=null,tick=0,reset=0;
   const cue=button.querySelector('.cue');
   const drag=id=>id===3||id===7;
   function sync(id,p,mix){
     const s=targetSpot;
-    if(hand&&(hand.id!==id||mix))cancel();
+    if((hand||accent)&&(active?.id!==id||mix||!s||active.p!==p))cancel();
     if(mix||!s||s.id!==id||s.y<0||s.y>h||s.x<0||s.x>w){
       if(!hand){active=null;button.hidden=true}
       return;
@@ -71,60 +73,51 @@ function installHandles(button){
     if(active?.id!==id||button.dataset.verb!==verb){
       button.dataset.verb=verb;
       cue.dataset.verb=verb;
-      cue.dataset.pull=id===3?'Pull up ↑':'Pull down ↓';
+      cue.dataset.pull=id===2?'Release':id===3?'Pull up ↑':'Pull down ↓';
       button.dataset.action=id;
       const label=touch.matches&&drag(id)?'Hold, then '+gestures[id][1].toLowerCase():
         touch.matches?gestures[id][1]:gestures[id][1].replace('Tap','Click');
-      button.setAttribute('aria-label',reduced.matches?'Show next pose':label);
+      button.setAttribute('aria-label',reduced.matches?verb+' to '+stillActions[id]:label);
     }
     active={...s,p};
     button.hidden=false;
     button.style.width=s.width+'px';button.style.height=s.height+'px';
     button.style.left=s.x+'px';button.style.top=s.y+'px';
-    button.classList.toggle('busy',!!(hand||accent||assist||steering));
+    button.classList.toggle('busy',!!(hand||accent||steering));
     button.classList.toggle('still',reduced.matches);
     const [x,y]=cuePosition(s,w,h);
     button.style.setProperty('--cx',x+'px');
     button.style.setProperty('--cy',y+'px');
   }
-  function pose(id,p){
-    lastPosition=sceneAddress(id,Math.min(.998,Math.max(.002,p)));
-    move(1+lastPosition);queue();
-  }
-  function pulse(id){
-    const now=performance.now();
-    accent={id,start:now,duration:reduced.matches?360:({0:1070,2:960,3:890,7:960,8:1220})[id],phase:0};
+  function pulse(id,power=1,drawn=0){
+    const still=reduced.matches;
+    accent={id,start:performance.now(),duration:still?2300:({0:3400,2:2380,3:2180,7:2140,8:3650})[id],
+      power,drawn,phase:still?({0:.57,2:.29,3:.41,7:.355,8:.53})[id]:0};
+    clearTimeout(reset);
+    if(still)reset=setTimeout(cancel,accent.duration);
     if(id===0)ambience.touch?.('sugar1',.14,.35,1.03);
-    if(id===8)ambience.touch?.('splash',.16,0,1.18,reduced.matches?0:.45);
-    if(id===2)ambience.touch?.('strand',.069,.13,.86);
+    if(id===8)ambience.touch?.('grip',.064,0,.86);
+    if(id===2)ambience.touch?.('strand',.082*power,.13,.86);
     if(id===3)ambience.touch?.('tear',.086,0,1.21);
     if(id===7)ambience.touch?.('pull',.08,0,.92);
     queue();
   }
-  function playTo(id,p,end,duration){
-    if(reduced.matches||end<=p)return;
-    assist={id,start:performance.now(),from:p,end,duration};
-    queue();
-  }
-  function tap({id,p}){
-    pulse(id);
-    if(reduced.matches){
-      pose(id,p>=.5?.998:.5);return;
-    }
-    if(id===3)playTo(id,p,Math.min(.75,p+.255),960);
-    if(id===7)playTo(id,p,.813,Math.max(520,1710*(.85-p)));
-    if(id===2)playTo(id,p,p<.36?.416:.993,p<.36?980:1640);
-  }
   function update(now){
-    if(assist){
-      const {id,start,duration,from,end}=assist,u=clamp((now-start)/duration);
-      pose(id,from+(end-from)*ease(0,1,u));
-      if(u>=1)assist=null;
+    if(hand?.held){
+      hand.amount=ease(0,730,now-hand.start);
+      if(hand.amount<1)queue();
     }
-    if(accent){
-      accent.phase=clamp((now-accent.start)/accent.duration);
-      if(accent.phase>=1)accent=null;else queue();
-    }
+    if(!accent)return;
+    const {start,duration,id,phase}=accent;
+    const u=clamp((now-start)/duration);
+    if(u>=1){accent=null;return}
+    if(reduced.matches)return;
+    accent.phase=u;
+    // Fire on contact, so cancelling the gesture also cancels pending sounds.
+    if(id===7&&phase<.53&&u>=.53)ambience.touch?.('splash',.13,.2,1.14);
+    if(id===8&&phase<.18&&u>=.18)ambience.touch?.('splash',.15,0,1.18);
+    if(id===3&&phase<.13&&u>=.13)ambience.touch?.('wing',.066,.16,1.3);
+    queue();
   }
   function release(){
     if(!hand)return;
@@ -135,24 +128,24 @@ function installHandles(button){
     queue();
   }
   function cancel(){
-    if(!hand&&!assist&&!accent)return;
-    release();accent=assist=null;queue();
+    if(!hand&&!accent)return;
+    clearTimeout(reset);release();accent=null;queue();
   }
   function begin(point,pointer=null){
     if(!active||hand||button.hidden)return;
-    stopTravel();assist=null;
-    hand={...active,pointer,x0:point.clientX,y0:point.clientY,armed:pointer!=null};
+    clearTimeout(reset);accent=null;
+    hand={...active,pointer,amount:0,x0:point.clientX,y0:point.clientY,armed:pointer!=null};
     if(pointer!=null)button.setPointerCapture(pointer);
-    const {id,p}=hand;
+    const {id}=hand;
     if(!reduced.matches&&(drag(id)||id===2))button.classList.add('pressing');
     tick=setTimeout(()=>{
       if(!hand||hand.moved||reduced.matches)return;
       hand.armed=true;
       if(drag(id)){button.classList.add('gripped');return}
-      if(id===2||id===0){
+      if(id===2){
         button.classList.remove('pressing');
-        hand.held=true;pulse(id);
-        playTo(id,p,id===2?.993:.81,(1-p)*(id===2?4000:3200));
+        button.classList.add('gripped');
+        hand.held=true;hand.start=performance.now();queue();
       }
     },245);
     queue();
@@ -162,20 +155,15 @@ function installHandles(button){
     if(!hand.moved&&Math.hypot(dy,point.clientX-hand.x0)<5)return;
     hand.moved=true;
     if(reduced.matches||!drag(hand.id)||!hand.armed)return;
-    if(!hand.dragging){
-      hand.dragging=true;button.classList.remove('pressing','gripped');pulse(hand.id);
-    }
-    pose(hand.id,dragTime(hand.id,hand.p,dy,w,h));
+    hand.dragging=true;button.classList.remove('pressing','gripped');
+    hand.amount=pullAmount(hand.id,dy,w,h);queue();
   }
   function finish(){
     const a=hand;release();
-    if(a.held)assist=null;
-    else if(!a.moved)tap(a);
-    else if(a.dragging){
-      const p=locate(lastPosition).p;
-      if(a.id===7&&zipPose(p,w,h)>h*.78)playTo(7,p,.85,550);
-      if(a.id===3&&p>.58)playTo(3,p,.753,540);
-    }
+    if(a.held||a.dragging){
+      if(a.dragging&&a.amount<.045)return;
+      pulse(a.id,.55+.8*a.amount,a.amount);
+    }else if(!a.moved)pulse(a.id);
   }
   // Only claim vertical movement after a deliberate hold on a pull tab.
   // Quick swipes, pinches and other objects keep native scrolling.
@@ -200,7 +188,7 @@ function installHandles(button){
   for(const type of ['lostpointercapture','pointercancel']){
     button.addEventListener(type,e=>{if(hand?.pointer===e.pointerId)cancel()});
   }
-  button.addEventListener('click',e=>{if(!e.detail&&active&&!button.hidden)tap(active)});
+  button.addEventListener('click',e=>{if(!e.detail&&active&&!button.hidden)pulse(active.id)});
   for(const type of ['wheel','keydown','pointerdown','resize','blur','pagehide']){
     window.addEventListener(type,e=>{
       if(type!=='pointerdown'||!e.composedPath().includes(button))cancel();

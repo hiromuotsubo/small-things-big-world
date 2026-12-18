@@ -145,8 +145,16 @@ function canal(p,still){
   const W=Math.max(w/.77,h*1672/941),H=W*941/1672,Y=(h-H)/2;
   const gap=Math.min(W*.113,w*.233),middle=w/2;
   const r=Math.min(w,h)*.032;
-  const end=zipPose(p,w,h);
-  const bank=gap*(.22+.78*ease(.01,.72,p));
+  const pulse=beat(7);
+  const base=zipPose(p,w,h);
+  // The first few teeth have little water behind them. Open enough tape
+  // for the leap even at the very beginning, then spring back to the seam.
+  const distance=Math.max(0,Math.min(h-.79*r-base,Math.max(7*r,.18*h,.69*h-base)));
+  const reach=.57+.26*strength(7);
+  const hold=ease(0,.093,pulse)*(1-ease(.77,1,pulse));
+  const open=releasePull(7)*(1-hold)+reach*hold;
+  const end=base+distance*open;
+  const bank=gap*(.22+.78*Math.max(ease(.01,.72,p),.75*open));
   const span=y=>bank*ease(-r*1.1,bank*2.35,end-y);
   fabric??=wovenTape();
   ctx.save();ctx.translate(middle,0);
@@ -184,8 +192,7 @@ function canal(p,still){
     ctx.restore();
     zipperHalf(span,r,sign);
   }
-  const pulse=still?1:beat(7);
-  if(end<h-.7*r)spot(7,0,end+Math.min(2.86*r,h-end-4),4.8*r,7.9*r);
+  if(base<h-.7*r)spot(7,0,base+Math.min(2.86*r,h-base-4),4.8*r,7.9*r);
   ctx.save();ctx.translate(0,end);
   ctx.shadowColor='#231007bf';ctx.shadowBlur=r*.38*dpr;
   ctx.shadowOffsetX=r*.19*dpr;ctx.shadowOffsetY=r*.29*dpr;
@@ -203,6 +210,7 @@ function canal(p,still){
     }
     ctx.restore();
   }
+  if(pulse<1)jumpingKoi(pulse,base+distance*reach,r,gap,strength(7),span,boatPose(p,gap,h,still).y);
   const path=t=>boatPose(t,gap,h,still);
   const {x:dx,y,sail}=path(p),before=path(p-.003),after=path(p+.003);
   const heading=-Math.atan2(after.x-before.x,after.y-before.y);
@@ -262,4 +270,61 @@ function canal(p,still){
 function boatPose(t,gap,height,still){
   const sail=ease(.26,.53,t)*(1-ease(.804,1,t));
   return {x:still?0:Math.sin(t*11)*gap*.18*sail,y:height*(-.16+ease(.19,1,t)*.96),sail};
+}
+
+// The koi breaks the surface in an arc, leaving two rings at the waterline.
+function jumpingKoi(t,end,r,gap,power,span,boatY){
+  const u=clamp((t-.094)/.436),jump=4*u*(1-u);
+  const level=Math.min(h*.74,Math.max(end*.52,end-1.81*gap-1.2*r));
+  const half=Math.min(.22*gap,r*1.74);
+  // Water spray cannot cross the brass teeth as the two banks return.
+  ctx.save();
+  const water=new Path2D();
+  for(let j=0;j<=40;j++){const y=level+r*(j*.22-6);water.lineTo(span(y)-r*.74,y)}
+  for(let j=40;j>=0;j--){const y=level+r*(j*.22-6);water.lineTo(-span(y)+r*.74,y)}
+  water.closePath();ctx.clip(water);
+  const ceiling=Math.max(boatY+4.5*r,Math.min(h*.245,Math.max(70,r*4.9)));
+  const lift=Math.max(.96*r,Math.min(.26*h,level-ceiling,(5.3+2.1*power)*r));
+  for(const side of [-1,1]){
+    const a=(t-(side<0?.092:.53))/.46;
+    if(a<=0||a>=1)continue;
+    ctx.save();ctx.translate(side*half,level);
+    for(let i=0;i<3;i++){
+      const k=clamp(a-i*.083);
+      ctx.globalAlpha=.83*Math.sin(Math.PI*Math.sqrt(k));
+      ctx.lineWidth=r*.073;ctx.strokeStyle='#edffff';
+      ctx.beginPath();ctx.ellipse(0,0,r*2.43*k,r*1.38*k,0,0,TAU);ctx.stroke();
+    }
+    for(let i=0;i<38;i++){
+      const [b,c,d]=dust[i+280],v=a/(.39+.48*c);
+      if(v>1)continue;
+      ctx.globalAlpha=.9*(1-v*v);
+      dot((b-.5)*r*4*v,-r*(.67+2.9*c)*4*v*(1-v),r*(.025+d*.089),'#ecffff');
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+  if(!jump)return;
+  const x=half*(2*u-1);
+  ctx.save();ctx.globalAlpha=Math.min(1,5*jump);
+  shade(x,level+.35*r,1.5*r,.68*r,.1,.38);
+  ctx.translate(x,level-lift*jump);ctx.rotate(Math.atan2(lift*4*(2*u-1),2*half));
+  ctx.scale(r*(1+.57*jump),r*(1+.57*jump));
+  const tail=.29*Math.sin(17*u);
+  ctx.fillStyle=gradient(-1.5,0,-.66,0,'#ffb244','#b82d0a');
+  ctx.fill(new Path2D('M-.68 0 Q-1 -.09 -1.33 '+(tail-.37)+' L-1.2 '+tail+' L-1.33 '+(tail+.36)+'Z'));
+  for(const s of [-1,1]){
+    ctx.save();ctx.scale(1,s);
+    ctx.fillStyle='#ffac49';ctx.fill(new Path2D('M.37 .15 Q.08 .63 -.19 .52 L-.04 .18Z'));ctx.restore();
+  }
+  const body=new Path2D('M-.95 0 C-.48 -.13 .09 -.56 .77 -.23 Q1.18 0 .77 .23 C.09 .56 -.48 .13 -.95 0Z');
+  ctx.save();ctx.clip(body);
+  ctx.fillStyle=gradient(0,-.37,0,.36,'#974432','#ffe2aa','#ffffff','#cda46b','#73371c');ctx.fill(body);
+  for(const [x,y,d] of [[.65,-.1,.23],[.17,.22,.22],[-.02,.06,.18],[-.46,-.17,.26]])dot(x,y,d,'#ec440b');
+  for(let j=0;j<46;j++){
+    const [a,b,c]=dust[j];dot(1.48*a-.8,.66*b-.33,.01+.022*c,'#fff6c984');
+  }
+  ctx.restore();
+  for(const s of [-1,1])dot(.76,s*.15,.053,'#261906');
+  ctx.restore();
 }

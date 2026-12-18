@@ -3,7 +3,7 @@ function coilFrames(angle){
   const position=wrap(angle/TAU)*96;
   return {first:Math.floor(position)%96,next:(Math.floor(position)+1)%96,mix:position%1};
 }
-function woundPasta(angle,length,sway,tension){
+function woundPasta(angle,length,sway,tension,pluck=0){
   const {first,next,mix}=coilFrames(angle);
   function tile(i){
     ctx.drawImage(art.coils,i%12*288,Math.floor(i/12)*243,288,243,-256,-216,512,432);
@@ -16,7 +16,7 @@ function woundPasta(angle,length,sway,tension){
   const loose=(1-tension)*ease(170,410,L);
   const at=t=>{
     const ripple=loose*(13*Math.sin(angle*1.25-4*t)+sway*.48);
-    const bow=(ripple+.036*sway)*Math.sin(Math.PI*t);
+    const bow=(ripple+.036*sway+pluck*Math.cos(3.14*t))*Math.sin(Math.PI*t);
     return [(sway*t+bow)*ease(30,150,L*t),L*t];
   };
   const pieces=Math.ceil((L-38)/19);

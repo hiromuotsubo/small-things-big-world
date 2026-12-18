@@ -77,13 +77,14 @@ function sunset(p,still){
     }
     ctx.restore();
   }
-  const fruit=still?1:beat(8),tension=ease(0,.183,fruit)*(1-ease(.24,.52,fruit));
+  const sun=beat(8),fruit=clamp(sun*2.34),tension=ease(0,.183,fruit)*(1-ease(.24,.52,fruit));
   pressure+=tension*(1-.83*pressure);
   const width=U*(.473-.045*fill);
   // Let drops outlive the squeeze without following the fruit offscreen.
   const Y=h*.358+U*.018*pressure-h*.61*exit;
   const outlet=Y-width*.053;
   const angle=-.094+.13*pressure+.038*fill;
+  if(sun<1)citrusSun(sun,cx,horizon,U);
   for(const start of squeezes){
     const t=p-start;
     if(t<.026||t>.272)continue;
@@ -307,6 +308,36 @@ function constellation(p,still,position,frame,U){
     ctx.globalAlpha=light*(1-a)*(.17+.48*c);
     ctx.fillStyle='#ffdb96';
     ctx.fillRect(lamp+U*((b-.5)*(.035+.115*a)-.016*c),z,U*.034*c,1.3);
+  }
+  ctx.restore();
+}
+
+// Turn the cut face of the fruit into a backlit sun. The horizon
+// occludes the lower limb and the reflected light breaks up on the waves.
+function citrusSun(t,x,y,U){
+  if(t<=.17)return;
+  const lift=ease(.17,.51,t)*(1-ease(.64,.985,t));
+  const r=.135*U,cy=y+r*(1.08-2.36*lift);
+  ctx.save();
+  ctx.beginPath();ctx.rect(0,0,w,y);ctx.clip();
+  ctx.globalAlpha=lift;ctx.globalCompositeOperation='screen';
+  glow(x,cy,3.28*r,'#ffb40b');
+  ctx.globalCompositeOperation='source-over';
+  ctx.beginPath();ctx.arc(x,cy,r,0,TAU);ctx.clip();
+  ctx.fillStyle=gradient(x,cy-r,x,cy+r,'#fff9bf','#ffae14','#fe5611');ctx.fill();
+  ctx.globalCompositeOperation='screen';
+  ctx.drawImage(art.squeeze,13,163,420,125,x-r,cy-r,r*2,r*2);
+  ctx.globalCompositeOperation='source-over';
+  ctx.lineWidth=r*.062;ctx.strokeStyle='#fff6b3';ctx.stroke();
+  ctx.restore();
+  ctx.save();ctx.globalCompositeOperation='screen';
+  for(let j=0;j<290;j++){
+    const [a,b,c,d]=dust[900+j],depth=a*a;
+    const width=r*(.07+d*.46)*(.36+depth);
+    const X=x+r*((b-.5)*(1.4+depth)+.12*Math.sin(41*t+26*a));
+    ctx.globalAlpha=lift*(.33+.52*Math.sin(29*t+509*c)**2)*(1-depth*.72);
+    ctx.fillStyle=j%2?'#ff9123':'#ffed80';
+    ctx.fillRect(X-width*.5,y+depth*(h-y),width,.6+depth*U*.006);
   }
   ctx.restore();
 }
