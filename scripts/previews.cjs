@@ -7,12 +7,12 @@ async function render(){
   const sandbox={document:{querySelector:()=>canvas,createElement:()=>createCanvas(1,1)},Path2D,DOMMatrix};
   const files=[...read('index.html').matchAll(/defer src="(.+?)"/g)].map(m=>m[1]).filter(n=>n!=='main.js');
   const api=vm.runInNewContext(files.map(read).join('\n')+
-    '\n;({art,collection,postcards,wordmark,setup:(a,b)=>{canvas.width=w=a;canvas.height=h=b;dpr=1}})',sandbox);
+    '\n;({art,preparePlate,collection,postcards,wordmark,setup:(a,b)=>{canvas.width=w=a;canvas.height=h=b;dpr=1}})',sandbox);
   const {collection,postcards,art}=api;
   const sheet=createCanvas(2000,450);
   api.setup(800,450);
   for(const [i,[,draw,names]] of collection.entries()){
-    for(const key of names)art[key]??=await loadImage('dist/art/'+key+'.webp');
+    for(const key of names)art[key]??=api.preparePlate(key,await loadImage('dist/art/'+key+'.webp'));
     draw(postcards[i],false);
     sheet.getContext('2d').drawImage(canvas,i%5*400,Math.floor(i/5)*225,400,225);
   }

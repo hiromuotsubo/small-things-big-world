@@ -199,3 +199,12 @@ test('削り片の展開は羽ばたきの中立姿勢に接続する',()=>{
   for(let i=0;i<=25;i++)swallow(0,0,40,0,0,i/25);
   assert.deepEqual(poses,[...Array.from({length:25},(_,i)=>i+125),50]);
 });
+test('紅葉前後の空を同じ緑にそろえ、金属、枝、鉛筆と透明度を保つ',()=>{
+  const {matchBackdrop,preparePlate}=vm.runInNewContext(src+'\n;({matchBackdrop,preparePlate})');
+  const background=[[169,178,122],[181,187,135],[184,193,140],[171,185,128]];
+  const details=[205,146,61,255,53,26,11,255,192,26,12,255,115,143,42,255];
+  const pixels=new Uint8ClampedArray([...background.flatMap(rgb=>[...rgb,191]),...details]);
+  matchBackdrop(pixels);
+  assert.deepEqual(Array.from(pixels),[...background.flatMap(()=>[173,182,126,191]),...details]);
+  assert.equal(preparePlate('chocolate',pixels),pixels);
+});

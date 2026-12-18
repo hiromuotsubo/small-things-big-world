@@ -346,10 +346,42 @@ function road(p,still){
   lens(.124);
 }
 
+// The two takes have different sky exposures. Key only the sage backdrop
+// on decode, before either plate is resampled for the camera or leaf mask.
+const sage=[173,182,126];
+function matchBackdrop(data){
+  const [R,G,B]=sage;
+  for(let i=0;i<data.length;i+=4){
+    const r=data[i],g=data[i+1],b=data[i+2];
+    // Exclude brass, foliage and the pencil. Feather mixed edge pixels
+    // (including sky visible through tiny gaps in the branches).
+    if(g<154||g>211||g-r< -12||g-r>29||g-b<31||g-b>76)continue;
+    const d=(g-183)**2/361+(g-r-9)**2/169+(g-b-54)**2/169;
+    if(d>=2.5)continue;
+    if(d<=1){data[i]=R;data[i+1]=G;data[i+2]=B;continue}
+    const t=(2.5-d)/1.5,k=t*t*(3-2*t);
+    data[i]+=k*(R-r);data[i+1]+=k*(G-g);data[i+2]+=k*(B-b);
+  }
+}
+function preparePlate(name,image){
+  if(name!=='brass'&&name!=='carpet')return image;
+  const c=document.createElement('canvas');
+  c.width=image.width;c.height=image.height;
+  const g=c.getContext('2d');
+  g.drawImage(image,0,0);
+  // Keep the grass and tabletop outside the key entirely.
+  const rows=Math.round(c.height*.855);
+  const sky=g.getImageData(0,0,c.width,rows);
+  matchBackdrop(sky.data);
+  g.putImageData(sky,0,0);
+  return c;
+}
 let carpet;
 // Every flake is a maple leaf from the instant it clears the blade.
 function autumn(p,still){
   const color=ease(.16,.96,p),turn=ease(0,.791,p);
+  // Cover fractional edge pixels at the foot of the plate on 4:3 screens.
+  ctx.fillStyle='rgb('+sage.join(',')+')';ctx.fillRect(0,0,w,h);
   stage('brass',still?.47:.79-.45*ease(.015,.41,p)+.1*color,still?1:1+.052*color);
   ctx.save();
   ctx.clip(new Path2D('M1357 311L1672 167V303L1398 425Q1355 395 1357 311'));

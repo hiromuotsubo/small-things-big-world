@@ -87,7 +87,7 @@ function loadScene(id){
       try{await image.decode()}catch{/* Some browsers already decoded the image. */}
       pending.delete(name);
       if(!retained.has(name))return;
-      art[name]=image;
+      art[name]=preparePlate(name,image);
       if(!revealed&&id===0){
         const keys=collection[0][2];
         const progress=keys.filter(key=>art[key]).length/keys.length;

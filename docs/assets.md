@@ -18,11 +18,11 @@ dist/art 内には、本件用に画像生成ツールで作成した背景や�
 |carton.webp、plain.webp|階段になった段ボールと破れる前の紙面|
 |ribbon.webp、bare.webp|布テープが道になる丘、草地の差分|
 |turn.webp|赤いバンの立体モデルを81方向から3段階の傾きで描画したシート|
-|brass.webp、leaf.webp、carpet.webp|鉛筆削りと木立、落ち葉、赤い絨毯|
+|brass.webp、leaf.webp、carpet.webp|鉛筆削りと木立、落ち葉、赤い絨毯。2枚の背景の緑は読込時に #ADB67E に統一。目次にも同じ色を使用|
 |port.webp、grater.webp、chocolate.webp|港、おろし器、チョコレート|
 |blue.webp、dusk.webp、squeeze.webp、juice.webp|昼と夕暮れの海、みかん、果汁と滴の透過素材|
 |night.webp、punch.webp|灯台のある海と穴あけ器|
-|swallow.webp|ツバメの羽ばたき24姿勢と滑空を5方向の傾きで描画。末尾にチョコ片が両翼にほどける26姿勢を格納|
+|swallow.webp|ツバメの羽ばたき24姿勢と滑空を5方向の傾きで描画。末尾にチョコ片が両翼にほどける26姿勢を格納。全151姿勢に板チョコから採った茶系の材質を使い、光沢は Blender で計算|
 |maple.webp|道路から鉛筆削りへ渡るモミジ|
 |previews.webp|本作のCanvas描画から作った目次用の10コマ|
 
