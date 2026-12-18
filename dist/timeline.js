@@ -6,7 +6,7 @@ function ease(a,b,v){
 const wrap=(n,m=1)=>((n%m)+m)%m;
 // Allow more scroll distance for actions with several distinct beats.
 const actions=[.79,.99,.98,.745,.91,.7,.765,.67,.88,1.19];
-const joins=actions.map((_,i)=>i===0?.204:[2,5,6,7].includes(i)?.134:.12);
+const joins=actions.map((_,i)=>i===0?.204:[2,5].includes(i)?.134:.12);
 const leadIn=i=>joins[wrap(i-1,actions.length)];
 const distances=actions.map((n,i)=>leadIn(i)+n+joins[i]);
 const count=distances.length;

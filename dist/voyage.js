@@ -49,73 +49,13 @@ function paperEdge(next,t){
     trace(edge,18,'#613a1680');trace(edge,6,'#fff3d8');
   }
 }
-// The browned edge at the top of the toast becomes the exposed fluting.
-// Keep the top contours together through the change of texture.
-function crustFrame(width,height,t){
-  const bread=Math.max(width*.64,height*1.18);
-  const edge=height*.803+bread*1.08*(16/1550-.119*298/1550);
-  const push=ease(0,.64,t),pull=ease(.42,1,t);
-  const rim=height*(.275-.044*ease(.34,.69,t));
-  const zoom=1+push*((height-rim)/(height-edge)-1);
-  return {zoom,y:height-(height-edge)*zoom,k:1+.62*(1-pull),pull};
-}
-function fromToast(from,to,t){
-  const {zoom,y,k,pull}=crustFrame(w,h,t);
-  const sky=stageFrame('carton',.307+.072*ease(1,.55,w/h));
-  const lip=sky.y+164*sky.H/941;
-  const mix=ease(.385,.67,t);
-  if(mix<1){
-    showView(from,zoom,.92,1);
-    // At close range sample the original crust, not a magnified phone crop.
-    if(t>.22){
-      const W=Math.max(w*.64,h*1.18)*zoom;
-      ctx.globalAlpha=ease(.22,.36,t);
-      prop('toast',w*(.92-.39*zoom),h*(1-.197*zoom),W,0,.009,.119,1.08);
-      ctx.globalAlpha=1;
-    }
-  }
-  if(mix>0){
-    const top=y+(lip-y)*pull-k*lip;
-    ctx.globalAlpha=mix;
-    if(top>0){
-      ctx.fillStyle='rgb('+backdrops.carton+')';ctx.fillRect(0,0,w,Math.round(top));
-    }
-    // Avoid a double blend along the edge of the portrait overscan.
-    ctx.drawImage(to,w*.48*(1-k),top>0?Math.round(top):top,w*k,h*k);
-  }
-}
-// Fly forward between the banks until only water remains. Pull back from
-// the same patch of blue-green sea, then let the horizon enter from above.
-function waterFrame(width,height,t){
-  const gap=Math.min(Math.max(width/.77,height*1672/941)*.113,width*.233);
-  const dive=ease(0,.56,t),rise=ease(.46,1,t);
-  const magnify=width/(2*(gap-.052*Math.min(width,height)));
-  return {canal:1+(magnify-1)*dive,sea:1+5.2*(1-rise),mix:ease(.39,.55,t)};
-}
-function intoSea(from,to,t,U){
-  const {canal,sea,mix}=waterFrame(w,h,t);
-  if(mix<1)showView(from,canal,.5,.535);
-  if(mix>0){
-    ctx.globalAlpha=mix;
-    // Re-project the original sea while the camera is close. At normal
-    // distance hand over to the full view, including fruit and reflections.
-    if(sea>2.6){
-      const W=Math.max(w,h*1672/941),H=W*941/1672;
-      ctx.drawImage(art.blue,(w-W)*.485*sea+w*.482*(1-sea),
-        (h-H)*.73*sea+h*.884*(1-sea),W*sea,H*sea);
-    }
-    const full=ease(3.5,2.6,sea);
-    if(full>0){ctx.globalAlpha=full;showView(to,sea,.482,.884)}
-    ctx.globalAlpha=1;
-  }
-  // Keep the first ripple on the stern, then let it drift astern
-  // and flatten in perspective as the camera looks out to sea.
-  const wake=ease(0,.78,t);
-  const x=w*(.5-.018*wake);
-  const stern=.8*h-.048*Math.min(w,h);
-  const y=stern+(.73*h+.049*U-stern)*wake;
-  const size=Math.min(w,h*1.14)*(1+.22*Math.sin(Math.PI*t));
-  ripples(x,y,.116+.275*t,size,1-wake);
+// Push through the hole under the traveller. On narrow screens the
+// near edge of the cheese is cropped, so use the smaller right-hand eye.
+function cheeseWindow(width,height){
+  const size=Math.max(.45*width,.594*height);
+  const near=.42*width-.285*size;
+  return near>.115*width?[near,.515*height+.211*size,.122*size]:
+    [.42*width-.067*size,.515*height+.426*size,.058*size];
 }
 // Carry the climbers' pennant over the paper edge to the red tape mark.
 // Both attachment points use the same crop as the adjoining scenes.
@@ -137,34 +77,6 @@ function trackView(image,ax,ay,cx,cy,k){
   const x=Math.max(w*(1-k),Math.min(0,cx-k*ax));
   const y=Math.max(h*(1-k),Math.min(0,cy-k*ay));
   ctx.drawImage(image,x,y,w*k,h*k);
-}
-function harbourTurn(from,to,t){
-  // Follow the terracotta roof toward the villa on the left bank.
-  const {x:ax,y:ay}=harbourFrame(w,h,1,false);
-  const C=Math.max(w/.77,h*1672/941),D=C*941/1672;
-  const gap=Math.min(C*.113,w*.233),narrow=ease(1.45,.78,w/h);
-  const bx=.5*w-.22*gap-C*(.387-.226);
-  const by=(h-D)*.5+D*.283;
-  const q=ease(.12,.79,t),blend=ease(.44,.56,t);
-  const x=ax+(bx-ax)*q;
-  const y=ay+(by-ay)*q+.11*h*Math.sin(Math.PI*q)*(1-narrow);
-  if(blend<1)trackView(from,ax,ay,x,y,1+2.55*ease(0,.64,t));
-  if(blend>0){
-    const k=1+.93*(1-ease(.34,1,t));
-    const left=x-k*bx,top=Math.max(h*(1-k),Math.min(0,y-k*by));
-    ctx.globalAlpha=blend;
-    if(left>0){
-      // On phones the roof extends past the left of the captured frame.
-      // Continue that bank from the uncropped photograph until the pan ends.
-      const edge=Math.round(left*dpr)/dpr;
-      const sx=.387-(.5*w-.22*gap)/C;
-      const image=art.canal;
-      if(edge>0)ctx.drawImage(image,(sx-edge/(C*k))*image.width,0,
-        edge/(C*k)*image.width,image.height,0,top+(h-D)*.5*k,edge,D*k);
-      ctx.drawImage(to,edge,top,w*k,h*k);
-    }else trackView(to,bx,by,x,y,k);
-    ctx.globalAlpha=1;
-  }
 }
 function passage(id,t){
   const amount=ease(0,1,t),peak=Math.sin(Math.PI*amount);
@@ -225,9 +137,27 @@ function passage(id,t){
       }
       break;
     }
-    case 2:
-      fromToast(from,to,t);
+    case 2:{
+      const [cx,cy,r]=cheeseWindow(w,h);
+      const zoom=1+2.25*amount;
+      const x=cx+Math.min((w*.47-cx)*amount,cx*(zoom-1));
+      const y=cy+(h*.55-cy)*amount;
+      ctx.drawImage(from,x-zoom*cx,y-zoom*cy,w*zoom,h*zoom);
+      const birth=ease(.08,.41,t),open=ease(.32,1,t);
+      if(birth<=0)break;
+      const radius=r*zoom*birth+Math.hypot(w,h)*open**1.91;
+      const hole=curve(f=>{
+        const a=f*TAU,d=radius*(1+.034*Math.cos(3*a)+.019*Math.sin(5*a));
+        return [x+d*Math.cos(a),y+.924*d*Math.sin(a)];
+      },0,1,96);
+      hole.closePath();
+      ctx.clip(hole);
+      showView(to,1+.37*(1-amount),.47,.86);
+      const shade=ctx.createRadialGradient(x,y,0,x,y,radius);
+      shade.addColorStop(0,'#4c260000');shade.addColorStop(.61,'#54290019');shade.addColorStop(1,'#371200da');
+      ctx.globalAlpha=1-open;ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
       break;
+    }
     case 3:
       showView(from,1+.52*amount,.515,.14);
       ctx.save();paperEdge(to,amount);ctx.restore();
@@ -242,58 +172,61 @@ function passage(id,t){
       carryFlag(t,amount,peak);
       break;
     case 4:{
-      // Pick up a real leaf at the rear wheel. Its surface passes in
-      // front of the lens and hides the change from hill to worktop.
-      const van=drivePose(1),follow=clamp((van.x/1672-.5)*1.78+.5);
-      const road=stageFrame('bare',.252+.682*follow,1.021,ease(.16,.77,van.u));
-      const press=stageFrame('brass',.79);
-      const u=ease(0,.5,t),v=ease(.5,1,t);
-      const x0=road.x+(van.x+51)*road.W/1672,y0=road.y+van.y*road.H/941;
-      const x1=press.x+999*press.W/1672,y1=press.y+506*press.H/941;
-      if(t<.54)showView(from,1+.17*u,x0/w,y0/h);
-      cross(.46,.54,1+.19*(1-v),x1/w,y1/h);
-      const x=x0+(.5*w-x0)*u+(x1-.5*w)*v;
-      const y=y0+(.5*h-y0)*u+(y1-.5*h)*v-.19*U*Math.sin(TAU*t);
-      const L=U*.16*peak+2.24*Math.hypot(w,h)*peak**4;
-      if(L>.01)prop('maple',x,y,L,-1.4+amount*3.5,.5,.53,1-.38*Math.sin(TAU*amount)**2);
+      // A maple leaf drifts across the hill. The edge of the next scene
+      // travels with it, without changing the viewing distance.
+      showView(from);
+      const edge=x=>h*(1.52*amount-.26+.14*Math.sin(4*x+amount*2));
+      const path=curve(x=>[w*x,edge(x)+U*peak*(.019*Math.sin(x*55)+.009*Math.sin(x*122))],0,1,175);
+      path.lineTo(w,0);path.lineTo(0,0);path.closePath();
+      ctx.save();ctx.clip(path);showView(to);ctx.restore();
+      for(let i=0;i<33;i++){
+        const [a,b,c,d]=dust[i],x=a+.12*peak*Math.sin(t*4+b*6);
+        const width=U*(.035+.115*c)*peak;
+        prop('maple',w*x,edge(x)+U*(d-.5)*.31,width,b*6+t*(2+c*4),.5,.5,.68+.3*Math.sin(i+t*6));
+      }
+      // A single leaf rises in the van's wake and leads the eye to the blade.
+      const lift=ease(0,.74,t);
+      prop('maple',w*(.32+.41*lift-.18*peak),h*(.795-.42*lift-.27*peak),
+        U*.158*peak,amount*5.6,.48,.52,.35+.65*Math.abs(Math.cos(6*t)));
       break;
     }
     case 5:{
-      // Register the long polished edge of the sharpener with the grater.
-      const plate=stageFrame('brass',.44+.49*ease(.97,.59,w/h),1.052);
-      const ax=plate.x+1085*plate.W/1672,ay=plate.y+433*plate.H/941;
-      const bx=.51*w-.045*U,by=.293*h+.024*U;
-      const focus=ease(.09,.86,t),blend=ease(.438,.562,t);
-      const cx=ax+(bx-ax)*focus,cy=ay+(by-ay)*focus;
-      if(blend<1)trackView(from,ax,ay,cx,cy,1+1.25*ease(0,.68,t));
-      if(blend>0){
-        ctx.globalAlpha=blend;
-        trackView(to,bx,by,cx,cy,1+2.44*(1-ease(.31,1,t)));
-        ctx.globalAlpha=1;
-      }
-      const flare=Math.sin(Math.PI*ease(.26,.71,t))**2;
-      if(flare>0){
-        ctx.save();ctx.translate(cx,cy);ctx.rotate(-.28);
-        ctx.globalCompositeOperation='screen';ctx.globalAlpha=flare*.78;
-        glow(0,0,U*.44,'#fff6d9');ctx.scale(1,.086);glow(0,0,U*.72,'#ffefc6');
-        ctx.restore();
-      }
-      // A few loose leaves turn edge-on and curl into the first shavings.
-      for(let i=0;i<8;i++){
-        const [a,b,c,d]=dust[120+i],f=clamp((t-.22*a)/.78);
+      showView(from,1+amount*.49,.27,.72);
+      ctx.save();
+      const canopy=curve(x=>[w*x,h*(1.38*amount-.19+.12*Math.sin(4*x)+.031*Math.cos(x*12))]);
+      canopy.lineTo(w,0);canopy.lineTo(0,0);canopy.closePath();ctx.clip(canopy);
+      showView(to,1+.14*(1-amount),.45,.7);ctx.restore();
+      // Catch the colour of the chocolate as each curled leaf passes edge-on.
+      for(let i=0;i<31;i++){
+        const [a,b,c,d]=dust[i],f=clamp((t-a*.26)/.74);
         if(f<=0||f>=1)continue;
-        const curl=ease(.41,.64,f),arc=Math.sin(Math.PI*f);
-        const x=w*b*(1-f)+bx*f+U*arc*(c-.5)*.44;
-        const y=h*(.86+.12*d)*(1-f)+by*f-U*arc*(.14+.23*a);
-        const L=U*(.056+.106*c*c)*arc;
-        ctx.globalAlpha=1-curl;prop('leaf',x,y,L,f*5+i,.5,.5,1-.91*curl);
+        const arc=Math.sin(Math.PI*f);
+        const x=w*(.08+b*.78+(.51-b)*.57*f+.15*arc*Math.sin(f*5+i));
+        const y=h*(.87+.17*c-f*(.59+.18*d)-.39*arc*d);
+        const L=U*(.038+.116*c*c)*arc;
+        const curl=ease(.34,.69,f);
+        ctx.globalAlpha=1-curl;
+        prop('leaf',x,y,L,f*6+i,.5,.5,1-.88*curl);
         ctx.globalAlpha=1;
-        if(curl>0)shaving(x,y,L*(.97-.51*curl),f*5+i,curl);
+        if(curl>0)shaving(x,y,L*(.95-.36*curl),f*6+i,curl);
       }
       break;
     }
     case 6:
-      harbourTurn(from,to,t);
+      ctx.save();
+      ctx.translate(0,-h*amount);showView(from,1+1.4*amount,.6,.78);
+      ctx.restore();
+      // Follow the flock into the harbour. Feather the two views, without
+      // exposing the old straight horizontal cut between roofs and water.
+      ctx.drawImage(to,0,h*(1-amount)-.085*h*peak,w,h*(1+.085*peak));
+      for(let i=0;i<13&&peak>.001;i++){
+        const a=i/13,y=h*(1-amount-.085*peak+.085*peak*a);
+        ctx.save();ctx.beginPath();ctx.rect(0,y,w,.085*h*peak/13+1);ctx.clip();
+        ctx.globalAlpha=1-ease(0,1,a);ctx.translate(0,-h*amount);
+        showView(from,1+1.4*amount,.6,.78);ctx.restore();
+      }
+      ctx.fillStyle=gradient(0,h*(.8-amount),0,h*(1.2-amount),'#ffd9a600','#ffe5b4','#ffd9a600');
+      ctx.globalAlpha=peak;ctx.fillRect(0,h*(.8-amount),w,h*.4);ctx.globalAlpha=1;
       // One last banking turn casts a shadow across the pull. Its tip
       // catches the sun as the bird disappears over the upper bank.
       for(const [delay,duration,start,drift,arc,size] of [
@@ -308,14 +241,28 @@ function passage(id,t){
       }
       if(t>.76){
         const r=Math.min(w,h)*.032,gap=Math.min(Math.max(w/.77,h*1672/941)*.113,w*.233);
-        const y=sliderY(0,gap,r)+2*r;
+        const y=h*(1-amount-.085*peak)+(sliderY(0,gap,r)+2*r)*(1+.085*peak);
         ctx.globalAlpha=Math.sin(Math.PI*(t-.76)/.24)**2;
         glow(w*.5,y,2.8*r,'#fff6ca');ctx.globalAlpha=1;
       }
       break;
-    case 7:
-      intoSea(from,to,t,U);
+    case 7:{
+      // The boat's wake breaks the canal banks first at the waterline.
+      // The circles carry into the same surface that receives the juice.
+      const zoom=1+amount*1.23;
+      showView(from,zoom,.5,.8);
+      const phase=ease(.06,.95,t);
+      const x=w*(.5-.018*phase),y=.8*h+(.049*U-.07*h)*phase;
+      const rx=amount*w*.78,ry=amount*h*(.26+.93*phase);
+      const ring=curve(a=>[x+rx*Math.cos(a)*(1+peak*.013*Math.sin(29*a+t*18)),
+        y+ry*Math.sin(a)+peak*U*.008*Math.cos(19*a-t*13)],0,TAU,240);
+      ring.closePath();
+      trace(ring,.7+U*.007*peak,'rgba(220,255,252,'+peak+')');
+      ctx.clip(ring);
+      showView(to,1+.12*(1-amount),.482,.78);
+      ripples(x,y,.102+.304*t,U);
       break;
+    }
     case 8:{
       // Pan along the headland, matching the day and night beacons before dusk.
       const W=Math.max(w,h*1672/941),H=W*941/1672;

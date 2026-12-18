@@ -383,32 +383,7 @@ function studioKey(data,colour){
     for(let k=0;k<3;k++)data[i+k]+=(colour[k]-data[i+k])*mix;
   }
 }
-// Match the two bodies of water at equal brightness without painting
-// over the caustics, foam, masonry or the distant headland.
-function waterColour(data){
-  for(let i=0;i<data.length;i+=4){
-    const r=data[i],g=data[i+1],b=data[i+2];
-    const weight=ease(14,65,Math.min(g,b)-r)*ease(139,86,Math.abs(g-b));
-    if(!weight)continue;
-    const v=.47*g+.53*b;
-    const luma=ease(155,244,v);
-    data[i]+=(Math.max(r*.68,8+143*luma)-r)*weight;
-    data[i+1]+=(v-5-g)*weight;
-    data[i+2]+=(v+19-9*luma-b)*weight;
-  }
-}
-function prepareWater(name,image){
-  const c=document.createElement('canvas');
-  c.width=image.width;c.height=image.height;
-  const g=c.getContext('2d');g.drawImage(image,0,0);
-  const x=name==='canal'?Math.floor(.386*c.width):0;
-  const y=name==='blue'?Math.floor(.73*c.height):0;
-  const water=g.getImageData(x,y,c.width-2*x,c.height-y);
-  waterColour(water.data);g.putImageData(water,x,y);
-  return c;
-}
 function preparePlate(name,image){
-  if(name==='blue'||name==='canal')return prepareWater(name,image);
   const type=({plain:'carton',carpet:'brass',ribbon:'bare'})[name]||name;
   const colour=backdrops[type];
   if(!colour)return image;
