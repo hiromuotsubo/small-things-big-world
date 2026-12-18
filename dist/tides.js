@@ -77,13 +77,19 @@ function flightPath(i,age,width,height,U){
     -(.32+.41*lift)*ease(.24+.22*wind,1,age)+.056*arc*Math.sin(age*9+d*TAU));
   return {x,y};
 }
+// In portrait, keep the terracotta roof visible at the end of the pan.
+function harbourFrame(width,height,p,still){
+  const W=Math.max(width,height*829/463)*(still?1:1+.07*p),H=W*463/829;
+  const anchor=.38+(.35-.23*ease(1.45,.78,width/height))*p;
+  return {anchor,x:(width-W)*anchor+W*.457,y:(height-H)*.42+H*.724};
+}
 function flight(p,still){
   const U=unit(),away=ease(.64,.93,p);
-  photo('port',still?1:1+.07*p,.38+.35*p,.42);
+  photo('port',still?1:1+.07*p,harbourFrame(w,h,p,still).anchor,.42);
   ctx.fillStyle=gradient(0,0,0,h*.74,'#abcddd','#bdd7e5','#d8e3dca8','#eedac400');
   ctx.fillRect(0,0,w,h*.74);
   lens(.125);
-  const bladeX=w*.51-U*.9*away,bladeY=h*.293-U*.51*away;
+  const bladeX=w*.51-U*.9*away,bladeY=h*.293-Math.max(U*.51,h*.336)*away;
   const width=U*.846;
   prop('grater',bladeX,bladeY,width,0,.326,.56);
   const cut=chocolateWear(p),stroke=.102*U*Math.cos(26*Math.min(p,5*Math.PI/26));

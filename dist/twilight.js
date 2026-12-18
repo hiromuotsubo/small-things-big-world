@@ -46,20 +46,20 @@ function pourJuice(t,x,y,floor,U){
   trace(shineLine,.6+.0023*U,'#fff7bfbd');
   ctx.restore();
 }
-function ripples(x,y,t,U){
+function ripples(x,y,t,U,overhead=0){
   ctx.save();
-  ctx.beginPath();ctx.rect(0,y-U*.035,w,h);ctx.clip();
+  ctx.beginPath();ctx.rect(0,y-U*(.035+.3*overhead),w,h);ctx.clip();
   for(let j=0;j<3;j++){
     const f=(t-.12-.029*j)/.211;
     if(f<=0||f>=1)continue;
     const r=U*(.012+.35*f**.73);
-    ctx.globalAlpha=ease(0,.083,f)*(1-f)**1.6;
+    ctx.globalAlpha=ease(0,.083,f)*(1-f)**1.6*(1-.34*overhead);
     for(let k=0;k<6;k++){
       const a=k*TAU/6+j*.68+.21*f;
-      const arc=curve(v=>[x+r*Math.cos(v),y+r*(.107*Math.sin(v)+.006*Math.sin(19*v+f*8))],a,a+.92,17);
-      trace(arc,1.4+U*.002,'#643d2369');
+      const arc=curve(v=>[x+r*Math.cos(v),y+r*((.107+.54*overhead)*Math.sin(v)+.006*Math.sin(19*v+f*8))],a,a+.92,17);
+      trace(arc,1.4+U*.002,overhead?'#10395155':'#643d2369');
       ctx.save();ctx.translate(0,-U*.0017);
-      trace(arc,.65+U*.0016,'#fff7c2');ctx.restore();
+      trace(arc,.65+U*.0016,overhead?'#dbfffb':'#fff7c2');ctx.restore();
     }
   }
   ctx.restore();

@@ -181,14 +181,44 @@ test('車体の沈みと揺り戻しは往復で同じ。正面を横切ると�
     if(i)assert.ok(Math.abs(samples[i]-samples[i-1])<.1);
   }
 });
-test('チーズの穴と灯台が縦横の表示領域内に残る',()=>{
-  const eye=vm.runInNewContext(read('voyage')+'\n;cheeseWindow');
+test('縦横どちらでもトーストの上辺と段ボールの縁を画面内で合わせる',()=>{
+  const frame=vm.runInNewContext(src+'\n'+read('voyage')+'\n;crustFrame');
   for(const [w,h] of [[320,720],[390,844],[768,1024],[1440,820],[844,390]]){
-    const [x,y,r]=eye(w,h);
-    assert.ok(x-r>0&&x+r<w&&y-r>0&&y+r<h);
+    assert.equal(frame(w,h,0).zoom,1);
+    assert.equal(frame(w,h,1).k,1);
+    const {zoom,y}=frame(w,h,.52);
+    assert.ok(.15*h<y&&y<.4*h);
+    assert.ok(.92-.39*zoom<0);
+  }
+});
+test('水面での切り替え中は両岸と水平線が画面外にあり、その後に灯台が見える',()=>{
+  const frame=vm.runInNewContext(src+'\n'+read('voyage')+'\n;waterFrame');
+  for(const [w,h] of [[320,720],[390,844],[768,1024],[1440,820],[844,390]]){
+    assert.equal(frame(w,h,0).canal,1);
+    assert.equal(frame(w,h,1).sea,1);
+    const gap=Math.min(Math.max(w/.77,h*1672/941)*.113,w*.233);
+    let last=0;
+    for(let n=0;n<=100;n++){
+      const {mix,canal,sea}=frame(w,h,n/100);
+      assert.ok(mix>=last);
+      last=mix;
+      if(mix>.1&&mix<.9){
+        assert.ok(gap*canal>=w/2);
+        assert.ok(.884-.154*sea<0);
+      }
+    }
     const W=Math.max(w,h*1672/941),lamp=(w-W)*.676+.6715*W;
     assert.ok(lamp>0&&lamp<w);
   }
+});
+test('運河と沖の水を同じ青緑に寄せ、反射の白と岸の暖色を残す',()=>{
+  const match=vm.runInNewContext(src+'\n;waterColour');
+  const sample=new Uint8ClampedArray([4,163,146,255,13,132,199,255,251,233,188,255,255,255,255,255]);
+  const bank=sample.slice(8);
+  match(sample);
+  assert.deepEqual(sample.slice(8),bank);
+  assert.ok(Math.abs((sample[2]-sample[1])-(sample[6]-sample[5]))<2);
+  assert.ok(sample[2]>sample[1]&&sample[5]>sample[1]);
 });
 test('削り片の展開は羽ばたきの中立姿勢に接続する',()=>{
   const poses=[];
