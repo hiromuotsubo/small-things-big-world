@@ -34,7 +34,7 @@ function curve(point,from=0,to=1,n=70){
 function unit(){return Math.min(h,w*.92)}
 // For tall frames lift the horizon by using the plain sky from each
 // model. Keep the base of the model on the bottom edge, not a colour band.
-function stage(name,focus=.5,zoom=1,track=0){
+function stageFrame(name,focus=.5,zoom=1,track=0){
   const limit={slope:2.47,carton:2.53,brass:2.24,bare:2.16}[name];
   const W=Math.max(w,Math.min(h*1.776,w*limit))*zoom,H=W*941/1672;
   const x=(w-W)*focus;
@@ -42,11 +42,14 @@ function stage(name,focus=.5,zoom=1,track=0){
   const y=(name==='slope'?Math.min(0,h-H):
     name==='bare'?Math.max(h*.074,h-H)+track*Math.min(0,.80*h-.84*H):
     Math.min(h-H,0)*(name==='carton'?1-.94*track:.33)+Math.max(0,h-H))-foreground;
+  return {x,y,W,H};
+}
+function stage(name,focus,zoom,track){
+  const {x,y,W,H}=stageFrame(name,focus,zoom,track);
   const photo=art[name];
   ctx.save();
-  if(y>0){
-    const sky=name==='carton'?95:86;
-    ctx.drawImage(name==='carton'?art.plain:photo,0,0,1672,sky,x,0,W,y+2);
+  if(backdrops[name]){
+    ctx.fillStyle='rgb('+backdrops[name]+')';ctx.fillRect(0,0,w,h);
   }
   if(name==='slope'&&H<h){
     ctx.save();ctx.translate(x,H-1);ctx.scale(1,-1);
@@ -128,6 +131,29 @@ function arrivalPlate(image,arrival,softness){
   };
 }
 
+// A broad warm softbox and a cool underside on satin-painted models.
+// Shade only the silhouette, in the coordinate frame of the miniature.
+function satin(g,x,y,W,H,shift){
+  const light=g.createLinearGradient(x+shift*W,y,x+(.42+shift)*W,y+H);
+  for(const [stop,c] of [[0,'#fff0cc08'],[.31,'#ffedc917'],[.37,'#ffefcf3b'],
+    [.46,'#ffe7bf0d'],[.65,'#ffe3bb00'],[1,'#10223c35']])light.addColorStop(stop,c);
+  g.fillStyle=light;g.fillRect(x,y,W,H);
+}
+const finishes=new Map();
+function paintModel(img,sx,sy,W,H,x,y,width,height,shift){
+  const key=W+'x'+H;
+  if(!finishes.has(key)){
+    const layer=document.createElement('canvas');layer.width=W;layer.height=H;
+    finishes.set(key,layer.getContext('2d'));
+  }
+  const g=finishes.get(key);
+  g.globalCompositeOperation='copy';
+  g.drawImage(img,sx,sy,W,H,0,0,W,H);
+  g.globalCompositeOperation='source-atop';
+  satin(g,0,0,W,H,shift);
+  ctx.drawImage(g.canvas,x,y,width,height);
+}
+
 // Nudge only the fractional part of a frame. A full linear crossfade
 // makes two silhouettes visible on fast limbs, especially during a fall.
 function figurine(artwork,pos,cols,W,H,width,ax,ay){
@@ -135,7 +161,10 @@ function figurine(artwork,pos,cols,W,H,width,ax,ay){
   const height=width*H/W;
   function paint(j,opacity){
     ctx.save();ctx.globalAlpha*=opacity;
-    ctx.drawImage(artwork,j%cols*W,Math.floor(j/cols)*H,W,H,-width*ax,-height*ay,width,height);
+    const sx=j%cols*W,sy=Math.floor(j/cols)*H;
+    if(artwork===art.squeeze||(artwork===art.swallow&&width*dpr<32)){
+      ctx.drawImage(artwork,sx,sy,W,H,-width*ax,-height*ay,width,height);
+    }else paintModel(artwork,sx,sy,W,H,-width*ax,-height*ay,width,height,.08*Math.sin(pos*.22));
     ctx.restore();
   }
   if(f<=.5){paint(i,1);if(f>0)paint(i+1,f)}

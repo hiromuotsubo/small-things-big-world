@@ -138,13 +138,16 @@ function brassPull(r,p,still){
   ctx.shadowColor='transparent';
   ctx.drawImage(g.canvas,-210,-62);ctx.restore();
 }
+function sliderY(p,gap,r){
+  return -2*r+(h+gap*2.35+r*4)*ease(-.12,.98,p);
+}
 function canal(p,still){
   const photo=art.canal;
   // Keep houses at the same scale throughout. Extra bleed lets each bank slide.
   const W=Math.max(w/.77,h*1672/941),H=W*941/1672,Y=(h-H)/2;
   const gap=Math.min(W*.113,w*.233),middle=w/2;
   const r=Math.min(w,h)*.032;
-  const end=-2*r+(h+gap*2.35+r*4)*ease(-.12,.98,p);
+  const end=sliderY(p,gap,r);
   const bank=gap*(.22+.78*ease(.01,.72,p));
   const span=y=>bank*ease(-r*1.1,bank*2.35,end-y);
   fabric??=wovenTape();
@@ -235,6 +238,7 @@ function canal(p,still){
   // Weathering sampled from the terracotta on the left bank.
   ctx.globalCompositeOperation='overlay';ctx.globalAlpha=.64;
   ctx.drawImage(photo,379,260,79,68,-.62,-1,1.24,1.1);ctx.restore();
+  ctx.save();ctx.clip(roof);satin(ctx,-.62,-1,1.24,1.1,heading*.45);ctx.restore();
   trace(roof,.044,'#ffdf9e');
   trace(curve(t=>[t-.5,.012+.038*Math.sin(Math.PI*t)]),.036,'#f9b459');
   for(const side of [-1,1]){

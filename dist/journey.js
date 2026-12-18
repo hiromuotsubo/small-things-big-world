@@ -36,7 +36,19 @@ function stairGait(p,delay,side,scale,still){
   const x=lane(Y)-load*lead*B*.072;
   return {feet,hip,x,B,stride,i,f,rest};
 }
-function stairs(p,still){
+function pennant(p,unfold){
+  const line=t=>Math.sin(t*6-p*39)*6*t;
+  const cloth=curve(t=>[-63*t*unfold,line(t)+6*t],0,1,18);
+  for(let i=18;i>=0;i--){
+    const t=i/18;
+    cloth.lineTo(-63*t*unfold,line(t)+29-23*t);
+  }
+  cloth.closePath();
+  ctx.fillStyle=gradient(-63*unfold,0,0,0,'#a72112','#f44218','#cf260d','#ff5b2b','#9f210e');
+  ctx.fill(cloth);ctx.clip(cloth);ctx.globalCompositeOperation='multiply';
+  ctx.drawImage(art.plain,503,600,65,36,-64,-5,65,36);
+}
+function stairs(p,still,showFlag=true){
   const open=ease(0,.76,p);
   const follow=.307+.223*ease(.19,.97,p);
   // Keep the free end just inside the portrait crop during the peel.
@@ -147,18 +159,9 @@ function stairs(p,still){
     ctx.rotate(-.1*lift);
     const mast=gradient(-2,0,3,0,'#673317','#ffd795','#8a481e','#402719');
     ctx.fillStyle=mast;ctx.fillRect(-2,-81*lift,4,81*lift);
-    if(unfold>0){
+    if(showFlag&&unfold>0){
       ctx.translate(0,-78*lift);
-      const line=t=>Math.sin(t*6-p*39)*6*t;
-      const cloth=curve(t=>[-63*t*unfold,line(t)+6*t],0,1,18);
-      for(let i=18;i>=0;i--){
-        const t=i/18;
-        cloth.lineTo(-63*t*unfold,line(t)+29-23*t);
-      }
-      cloth.closePath();
-      ctx.fillStyle=gradient(-63*unfold,0,0,0,'#a72112','#f44218','#cf260d','#ff5b2b','#9f210e');
-      ctx.fill(cloth);ctx.clip(cloth);ctx.globalCompositeOperation='multiply';
-      ctx.drawImage(art.plain,503,600,65,36,-64,-5,65,36);
+      pennant(p,unfold);
     }
     ctx.restore();
   }
@@ -363,26 +366,68 @@ function matchBackdrop(data){
     data[i]+=k*(R-r);data[i+1]+=k*(G-g);data[i+2]+=k*(B-b);
   }
 }
+// A pair of plates and the portrait overscan must share one backdrop.
+const backdrops={
+  carton:[146,210,216],bare:[254,211,98],brass:sage
+};
+function studioKey(data,colour){
+  if(colour===sage)return matchBackdrop(data);
+  const blue=colour===backdrops.carton;
+  for(let i=0;i<data.length;i+=4){
+    const r=data[i],g=data[i+1],b=data[i+2];
+    // Cyan never occurs in the kraft paper. Keep the amber key tighter
+    // around the tape to retain the warm tones on the grass and spool.
+    const mix=blue?ease(12,47,g-r)*ease(143,191,g)*ease(-22,-4,b-g):
+      ease(232,250,r)*ease(184,200,g)*ease(137,114,b)*ease(55,79,b);
+    if(!mix)continue;
+    for(let k=0;k<3;k++)data[i+k]+=(colour[k]-data[i+k])*mix;
+  }
+}
 function preparePlate(name,image){
-  if(name!=='brass'&&name!=='carpet')return image;
+  const type=({plain:'carton',carpet:'brass',ribbon:'bare'})[name]||name;
+  const colour=backdrops[type];
+  if(!colour)return image;
   const c=document.createElement('canvas');
   c.width=image.width;c.height=image.height;
   const g=c.getContext('2d');
   g.drawImage(image,0,0);
   // Keep the grass and tabletop outside the key entirely.
-  const rows=Math.round(c.height*.855);
+  const rows=Math.round(c.height*({bare:.5,carton:1,brass:.855})[type]);
   const sky=g.getImageData(0,0,c.width,rows);
-  matchBackdrop(sky.data);
+  studioKey(sky.data,colour);
   g.putImageData(sky,0,0);
   return c;
+}
+// Take up the same length per revolution, starting at the first leaf.
+function pencilFeed(p){return clamp((p-.012)/.74)}
+function pencilEnd(feed){
+  const length=364-258*feed;
+  ctx.save();ctx.translate(1367,298);ctx.rotate(-.401);
+  ctx.fillStyle='rgb('+sage+')';
+  ctx.fillRect(length,-14,440,166);
+  // The foreshortened hexagonal back is a cut through the lacquer.
+  ctx.translate(length,65);
+  const face=new Path2D();
+  for(let i=0;i<6;i++){
+    const a=feed*3.25*TAU+i*TAU/6;
+    face.lineTo(16*Math.cos(a),59*Math.sin(a));
+  }
+  face.closePath();
+  ctx.fillStyle=gradient(-12,-55,9,54,'#ff976c','#b72218','#661007','#380705');
+  ctx.beginPath();ctx.ellipse(0,0,18,64,0,0,TAU);ctx.fill();
+  ctx.fillStyle=gradient(0,-59,6,59,'#ffe7ae','#da995b','#9c4d21');ctx.fill(face);
+  trace(face,2,'#8b210b');
+  ctx.fillStyle='#361b15';ctx.beginPath();ctx.ellipse(0,0,4.9,19,0,0,TAU);ctx.fill();
+  ctx.restore();
 }
 let carpet;
 // Every flake is a maple leaf from the instant it clears the blade.
 function autumn(p,still){
-  const color=ease(.16,.96,p),turn=ease(0,.791,p);
+  const color=ease(.16,.96,p),turn=pencilFeed(p);
   // Cover fractional edge pixels at the foot of the plate on 4:3 screens.
   ctx.fillStyle='rgb('+sage.join(',')+')';ctx.fillRect(0,0,w,h);
-  stage('brass',still?.47:.79-.45*ease(.015,.41,p)+.1*color,still?1:1+.052*color);
+  const follow=.49*ease(.97,.59,w/h)*ease(.32,.78,p);
+  stage('brass',still?.47:.79-.45*ease(.015,.41,p)+.1*color+follow,still?1:1+.052*color);
   ctx.save();
   ctx.clip(new Path2D('M1357 311L1672 167V303L1398 425Q1355 395 1357 311'));
   ctx.translate(1367,298);ctx.rotate(-.401);
@@ -396,6 +441,7 @@ function autumn(p,still){
     ctx.fillStyle='#ffcf9582';ctx.fillRect(-40,a,440,2);
   }
   ctx.restore();
+  pencilEnd(turn);
   if(p>.152){
     carpet??=arrivalPlate(art.carpet,(x,y,i)=>{
       const patches=.036*Math.sin(51*x+16*y)*Math.cos(42*y)+.08*(rand(i)-.5);
@@ -454,7 +500,7 @@ function projectVan(x,y,B,dx,dy,steer,phase){
   }
   const W=1.24,H=W*144/176;
   function yaw(row){
-    const tile=n=>ctx.drawImage(art.turn,n%9*176,(row*9+Math.floor(n/9))*144,176,144,-W/2,-H*.707,W,H);
+    const tile=n=>paintModel(art.turn,n%9*176,(row*9+Math.floor(n/9))*144,176,144,-W/2,-H*.707,W,H,.13*c);
     if(mix<1)tile(i);
     if(mix>0){ctx.save();ctx.globalAlpha*=mix;tile(i+1);ctx.restore()}
   }

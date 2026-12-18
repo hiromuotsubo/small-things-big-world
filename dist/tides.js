@@ -32,6 +32,51 @@ function shaving(x,y,size,angle,alpha){
   ctx.fillStyle=gradient(0,-.28,0,.29,'#190d0bbd','#ffbd855e','#481a0b3c','#210d06bd','#ffa76b7d');
   ctx.fill(chip);ctx.restore();
 }
+// The first five strokes carve the bar. Scatter releases along the
+// moving blade rather than sampling the same place on successive passes.
+function releaseTime(i){
+  const pass=i%5,slot=Math.floor(i/5);
+  return (pass*Math.PI+.31+2.48*(slot+.09+.81*wrap(i*.754877666+.29))/6)/26;
+}
+function chocolateWear(p){
+  let cut=ease(.498,.519,p)*2;
+  for(let i=0;i<30;i++){
+    const hit=releaseTime(i);
+    cut+=ease(hit-.011,hit+.006,p);
+  }
+  return cut/32;
+}
+// Keep the squares and their bevels at full scale. Move the broken
+// cross-section up the bar and discard the chocolate in front of it.
+function chocolateBar(x,y,U,cut){
+  const dx=154*cut,dy=-84*cut;
+  const scale=U*.29/603;
+  ctx.save();ctx.translate(x,y);ctx.rotate(.1);ctx.scale(scale,scale);
+  ctx.translate(-301-dx*.5,-385-dy*.5);
+  const front=new Path2D('M-210 171L33 176L109 231L113 254L124 262L129 251L235 323L239 368L242 450H-210Z');
+  ctx.save();ctx.translate(dx,dy);
+  const remainder=new Path2D('M-220 -10H617V450H-220Z');
+  remainder.addPath(front);
+  ctx.clip(remainder,'evenodd');
+  ctx.drawImage(art.chocolate,-dx,-dy);
+  ctx.restore();
+  ctx.translate(dx,dy);
+  ctx.clip(new Path2D('M-8 169L35 173L114 227L119 248L125 249L129 245L241 319L245 451H-8Z'));
+  ctx.drawImage(art.chocolate,0,0);
+  ctx.restore();
+}
+function flightPath(i,age,width,height,U){
+  const [a,b,c,d]=dust[i+93],[lane,wind,lift,pace]=dust[257+i];
+  const origin=.102*U*Math.cos(26*releaseTime(i));
+  const drop=ease(0,.29+.2*b,age);
+  const arc=Math.sin(Math.PI*age),veer=ease(.03,.48,age);
+  const distance=(.61+.58*pace)*age**1.66;
+  const drift=(lane-.5)*.64*veer+(.03+.10*d)*arc*Math.sin(7*age+a*TAU);
+  const x=width*.51+origin+U*((wind-.5)*.14+drift)+width*distance;
+  const y=height*.293-.28*origin+U*.081+height*((.127+.21*c)*drop
+    -(.32+.41*lift)*ease(.24+.22*wind,1,age)+.056*arc*Math.sin(age*9+d*TAU));
+  return {x,y};
+}
 function flight(p,still){
   const U=unit(),away=ease(.64,.93,p);
   photo('port',still?1:1+.07*p,.38+.35*p,.42);
@@ -41,30 +86,24 @@ function flight(p,still){
   const bladeX=w*.51-U*.9*away,bladeY=h*.293-U*.51*away;
   const width=U*.846;
   prop('grater',bladeX,bladeY,width,0,.326,.56);
-  const stroke=.102*U*Math.cos(26*p);
-  shade(bladeX+stroke,bladeY-.28*stroke,U*.153,U*.04,-.29,.85);
-  prop('chocolate',bladeX+stroke,bladeY-.28*stroke,U*(.29-.067*p),.1,.5,.88);
-  for(let i=0;i<34;i++){
-    const [a,b,c,d]=dust[i];
-    // A shaving breaks free on a stroke, never on a motionless plate.
-    const strokeIndex=Math.floor(a*5);
-    const born=(strokeIndex*Math.PI+.47+b*2.18)/26,age=(p-born)/(.45+d*.31);
+  const cut=chocolateWear(p),stroke=.102*U*Math.cos(26*Math.min(p,5*Math.PI/26));
+  shade(bladeX+stroke,bladeY-.28*stroke,U*(.153-.039*cut),U*.04,-.29,.85);
+  chocolateBar(bladeX+stroke,bladeY-.28*stroke,U,cut);
+  for(let i=0;i<30;i++){
+    const [a,b,c,d]=dust[i+93];
+    const age=(p-releaseTime(i))/(.41+d*.29);
     if(age<0||age>1)continue;
-    const spread=ease(.105,.32,age);
-    const origin=.102*U*Math.cos(26*born);
-    // Split the flock into two currents, leaving a pocket of sky for the near bird.
-    const upstream=ease(.06,.41,age);
-    const x=w*.51+origin+U*(b-.5)*.08+w*(.37+.61*c)*age**1.55
-      +U*upstream*(c<.33?-.32:.13);
-    const y=h*.293-.28*origin+U*.081+h*((.20+.088*a)*ease(0,.43,age)-(.27+.51*d)*ease(.32,1,age)+(b-.5)*.27*age);
-    const size=U*(.043+.071*b*ease(.03,.38,age))*(1-.69*age);
-    const strokeAge=Math.max(0,age-.32);
-    const glide=ease(.47,.6,age)*(1-ease(.67,.81,age));
-    const wing=strokeAge*(34+9*c);
-    const bank=(.74-.31*c)*Math.sin(8*age+.72*b)*ease(0,.14,strokeAge);
-    ctx.save();ctx.globalAlpha=ease(0,.045,age)*(1-ease(.88,1,age));
+    const open=.23+.095*c,spread=ease(.052+.06*b,open,age);
+    const {x,y}=flightPath(i,age,w,h,U),next=flightPath(i,age+.004,w,h,U);
+    const size=U*(.041+.056*b*ease(.03,.38,age))*(1-.65*age);
+    const strokeAge=Math.max(0,age-open);
+    const glide=ease(.37+.14*a,.59+.12*a,age)*(1-ease(.71,.88,age));
+    const wing=strokeAge*(29+23*c);
+    const bank=(.84-.31*c)*Math.sin(8*age+TAU*b)*ease(0,.14,strokeAge);
+    const angle=Math.atan2(next.y-y,Math.max(.001*w,next.x-x));
+    ctx.save();ctx.globalAlpha=ease(0,.045,age)*(1-ease(.86,1,age));
     swallow(x,y+size*.074*Math.sin(wing)*(1-glide),size,wing,
-      .84-1.44*ease(.16,.6,age)+.27*Math.sin(13*age+i)*(1-spread),spread,glide,bank);
+      (.86+.51*Math.sin(13*age+i))*(1-spread)+angle*spread,spread,glide,bank);
     ctx.restore();
   }
   if(!still&&p>.51){

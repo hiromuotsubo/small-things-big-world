@@ -19,7 +19,7 @@ function bookends(id){
   plates??=[document.createElement('canvas'),document.createElement('canvas')];
   if(plates.id!==id||plates[0].width!==canvas.width||plates[0].height!==canvas.height||
       plates.width!==w||plates.height!==h){
-    drawScene(id,1,false);
+    if(id===3)stairs(1,false,false);else drawScene(id,1,false);
     capture(plates[0]);
     if(id===0)ski(0,false,0);else drawScene(wrap(id+1,count),0,false);
     capture(plates[1]);
@@ -56,6 +56,21 @@ function cheeseWindow(width,height){
   const near=.42*width-.285*size;
   return near>.115*width?[near,.515*height+.211*size,.122*size]:
     [.42*width-.067*size,.515*height+.426*size,.058*size];
+}
+// Carry the climbers' pennant over the paper edge to the red tape mark.
+// Both attachment points use the same crop as the adjoining scenes.
+function carryFlag(t,amount,peak){
+  const a=stageFrame('carton',.53,1.045,1),b=stageFrame('bare',.99);
+  const x0=(a.x+801*a.W/1672-.515*w)*(1+.52*amount)+.515*w;
+  const y0=(a.y+96*a.H/941-.14*h)*(1+.52*amount)+.14*h;
+  const x1=b.x+1462*b.W/1672,y1=b.y+36*b.H/941;
+  const zoom=.21*(1-amount),u=ease(.19,.89,t);
+  const x=x0+(x1+(x1-.54*w)*zoom-x0)*u-peak*.07*w;
+  const y=y0+(y1+(y1-.93*h)*zoom-y0)*u+peak*h*.136;
+  const k=a.W/1672*(1+.84*peak-.76*u);
+  ctx.save();ctx.translate(x,y);ctx.rotate(-.1+1.64*u+.16*Math.sin(13*t)*peak);
+  ctx.scale(k,k);ctx.globalAlpha=1-ease(.81,.9,t);
+  pennant(1+.42*t,1);ctx.restore();
 }
 function passage(id,t){
   const amount=ease(0,1,t),peak=Math.sin(Math.PI*amount);
@@ -145,6 +160,7 @@ function passage(id,t){
         ctx.fillStyle=d>.5?'#e7bd8b':'#ffe9c7';ctx.fillRect(0,0,U*.018*c,U*.005);
         ctx.restore();
       }
+      carryFlag(t,amount,peak);
       break;
     case 4:{
       // A maple leaf drifts across the hill. The edge of the next scene
@@ -202,25 +218,40 @@ function passage(id,t){
       }
       ctx.fillStyle=gradient(0,h*(.8-amount),0,h*(1.2-amount),'#ffd9a600','#ffe5b4','#ffd9a600');
       ctx.globalAlpha=peak;ctx.fillRect(0,h*(.8-amount),w,h*.4);ctx.globalAlpha=1;
-      for(let i=0;i<4;i++){
-        const f=clamp(t*1.46-.142*i);
-        if(f>0&&f<1)swallow(w*(.21+.57*f+.046*i),h*(.89-1.01*f),
-          U*(.07+.031*i)*Math.sin(Math.PI*f),f*16,-1.04,1);
+      // One last banking turn casts a shadow across the pull. Its tip
+      // catches the sun as the bird disappears over the upper bank.
+      for(const [delay,duration,start,drift,arc,size] of [
+        [0,.62,.13,.46,.08,.074],[.086,.73,.69,.25,-.12,.099],[.19,.81,.27,.23,.33,.176]]){
+        const f=clamp((t-delay)/duration);
+        if(f<=0||f>=1)continue;
+        const x=w*(start+drift*f+arc*Math.sin(Math.PI*f)),y=h*(1.06-1.17*f);
+        const L=U*size*Math.sin(Math.PI*f)**.55;
+        shade(x+L*.17,y+L*.26,.53*L,.18*L,.3,.41*ease(-.06,.1,y/h-1+amount));
+        swallow(x,y,L,21*f,Math.atan2(-1.17*h,w*(drift+arc*Math.PI*Math.cos(Math.PI*f))),
+          1,ease(.34,.69,f),Math.sin(6*f+delay*8));
+      }
+      if(t>.76){
+        const r=Math.min(w,h)*.032,gap=Math.min(Math.max(w/.77,h*1672/941)*.113,w*.233);
+        const y=h*(1-amount-.085*peak)+(sliderY(0,gap,r)+2*r)*(1+.085*peak);
+        ctx.globalAlpha=Math.sin(Math.PI*(t-.76)/.24)**2;
+        glow(w*.5,y,2.8*r,'#fff6ca');ctx.globalAlpha=1;
       }
       break;
     case 7:{
-      // The opening starts at the stern, then spreads up the waterway.
-      showView(from,1+amount*1.23,.5,.76);
-      const span=amount*(w*.53+h*.064);
-      const half=a=>span*(1-.62*(1-ease(.05,.81,t))*Math.abs(a-.79));
-      const centre=a=>w/2+peak*U*.042*Math.sin(6*a+6*t);
-      const ribbon=curve(a=>[centre(a)+half(a),h*a]);
-      for(let i=60;i>=0;i--){
-        ribbon.lineTo(centre(i/60)-half(i/60),h*i/60);
-      }
-      ribbon.closePath();
-      trace(ribbon,1+U*.012*peak,'rgba(208,255,247,'+peak+')');
-      ctx.clip(ribbon);showView(to,1+.12*(1-amount),.5,.38);
+      // The boat's wake breaks the canal banks first at the waterline.
+      // The circles carry into the same surface that receives the juice.
+      const zoom=1+amount*1.23;
+      showView(from,zoom,.5,.8);
+      const phase=ease(.06,.95,t);
+      const x=w*(.5-.018*phase),y=.8*h+(.049*U-.07*h)*phase;
+      const rx=amount*w*.78,ry=amount*h*(.26+.93*phase);
+      const ring=curve(a=>[x+rx*Math.cos(a)*(1+peak*.013*Math.sin(29*a+t*18)),
+        y+ry*Math.sin(a)+peak*U*.008*Math.cos(19*a-t*13)],0,TAU,240);
+      ring.closePath();
+      trace(ring,.7+U*.007*peak,'rgba(220,255,252,'+peak+')');
+      ctx.clip(ring);
+      showView(to,1+.12*(1-amount),.482,.78);
+      ripples(x,y,.102+.304*t,U);
       break;
     }
     case 8:{
