@@ -17,6 +17,6 @@ for(const [delay,side,scale] of [[0,.36,1],[.16,.69,.84],[.33,.44,.94]]){
       Math.cos(Math.PI*u)*(1-rest),rest]);
   }
 }
-fs.mkdirSync('../bake10',{recursive:true});
-fs.writeFileSync('../bake10/poses.json',JSON.stringify(poses));
+fs.mkdirSync('../bake11',{recursive:true});
+fs.writeFileSync('../bake11/poses.json',JSON.stringify(poses));
 console.log(poses.length)
