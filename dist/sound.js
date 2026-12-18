@@ -407,5 +407,12 @@ function installSound(button){
       play(e.k,e.level*(still?.65:1)*(delta>0?1:.64),e.pan,e.speed*(delta>0?1:.91),e.delay);
     }
   }
-  return {update,seek};
+  function touch(key,g,x,rate,delay=0){
+    if(!enabled||document.hidden||!audio||!bank.has(key))return;
+    const now=audio.currentTime;
+    if(now-(played.get(key)??-1)<.15)return;
+    played.set(key,now);
+    play(key,g,x,rate,delay);
+  }
+  return {update,seek,touch};
 }

@@ -102,7 +102,24 @@ function mountain(p,still){
   }
   ctx.restore();
   const [x,y,angle]=pose(t);
-  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+  // Follow the slow traverse, filtering out the rapid shaking of the sieve.
+  if(p<.76)spot(0,x-(still?0:.044*width*Math.sin(38*t)),
+    y-width*(.105+.018*Math.cos(76*t)),width*.38,width*.28);
+  const tap=still?1:beat(0),rattle=Math.sin(tap*31)*Math.exp(-7*tap)*(1-tap);
+  if(tap<1){
+    ctx.save();
+    for(let j=0;j<460;j++){
+      const [a,b,c,d]=dust[j],age=(tap-.22*a)/(.51+.22*b);
+      if(age<0||age>1)continue;
+      const sx=x+width*((b-.5)*(.21+.24*age)+.023*Math.sin(8*a));
+      const floor=Y+H*ridgeY((sx-X)/W);
+      const sy=y+Math.max(0,floor-y)*Math.min(1,1.5*age*age);
+      ctx.globalAlpha=.88*(1-ease(.7,1,age));
+      dot(sx,sy-12*c*Math.sin(Math.PI*ease(.82,1,age)),grain*(.65+2*d*d),'#fff');
+    }
+    ctx.restore();
+  }
+  ctx.save();ctx.translate(x+.046*width*rattle,y);ctx.rotate(angle+.081*rattle);
   ctx.drawImage(spoon,-.198*width,-.296*width,width,width*spoon.height/spoon.width);
   ctx.restore();
 }

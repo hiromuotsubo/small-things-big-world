@@ -1,7 +1,7 @@
 const collection=[
   ['Sugar Peaks',mountain,['ridge','winter','spoon']],
   ['A Grain of Snow',ski,['drift','empty','slope','bank','rider','tumble']],
-  ['Pasta Patrol',rescue,['noodle','coils','climber','hiker','ledge']],
+  ['Pasta Patrol',rescue,['noodle','coils','climber','ledge']],
   ['Paper Steps',stairs,['carton','plain','hiker']],
   ['Roll Out the Road',road,['ribbon','bare','van','headon','maple']],
   ['A Twist of Autumn',autumn,['brass','leaf','carpet']],
@@ -12,7 +12,7 @@ const collection=[
 ];
 const label=n=>String(n).padStart(2,'0');
 function assetUrl(name){return window.embeddedArt?.[name]??('art/'+name+'.webp')}
-const postcards=[.42,.362,.596,.782,.638,.51,.49,.435,.66,.94];
+const postcards=[.42,.362,.596,.398,.638,.51,.49,.265,.355,.94];
 const descriptions=[
   'A silver sieve dusts the mountain and a tiny red cabin with sugar.',
   'A glass jar tips. A tiny snowboarder tumbles in the falling powder.',

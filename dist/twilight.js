@@ -32,6 +32,8 @@ function sunset(p,still){
     }
     ctx.restore();
   }
+  const fruit=still?1:beat(8),tension=ease(0,.183,fruit)*(1-ease(.24,.52,fruit));
+  pressure+=tension*(1-.83*pressure);
   const width=U*(.464-.106*pressure-.048*fill);
   const Y=h*.358+U*.039*pressure-h*.61*exit;
   const angle=-.094+.13*pressure+.038*fill;
@@ -80,7 +82,30 @@ function sunset(p,still){
       ctx.drawImage(art.juice,276,1998,139,148,X-r/2,dropY,r,r*(1+.71*age));
     }
   }
+  if(fruit<1){
+    ctx.save();
+    const outlet=Y-U*.017;
+    for(let i=0;i<100;i++){
+      const [a,b,c,d]=dust[i+15],q=(fruit-.047-.268*a)/(.364+.09*b);
+      if(q<=0||q>=1)continue;
+      const dx=(b-.5)*(.027+.19*q);
+      const X=cx+dx*U,Z=outlet+(horizon-outlet)*q*q;
+      ctx.globalAlpha=.9*ease(0,.12,q);
+      ctx.beginPath();ctx.ellipse(X,Z,U*(.001+.004*c),U*(.003+.012*d)*(.75+q),-dx,0,TAU);
+      ctx.fillStyle=i%3?'#ffb019':'#fff19e';ctx.fill();
+    }
+    ctx.globalCompositeOperation='screen';
+    for(let i=0;i<4;i++){
+      const age=(fruit-.394-.066*i)/.402;
+      if(age<=0||age>=1)continue;
+      ctx.globalAlpha=.93*Math.sin(Math.PI*age);
+      ctx.lineWidth=U*.004*(1-age)+.5;ctx.strokeStyle='#ffae39';
+      ctx.beginPath();ctx.ellipse(cx,horizon+U*.009*i,U*.405*age,U*.046*age,0,0,TAU);ctx.stroke();
+    }
+    ctx.restore();
+  }
   prop('mandarin',cx,Y,width,angle,.5,.93,(1+.208*pressure));
+  if(p<.814)spot(8,cx,Y-width*.254,width*.93,width*.59);
 }
 // Both handles pivot around the same rivet, closing opposite jaws.
 function pressPunch(x,y,L,pressure){

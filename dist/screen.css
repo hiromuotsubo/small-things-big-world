@@ -132,3 +132,47 @@ main.dark:not(.light) header::before{opacity:1}
 dialog[open] .choices button{animation:mount .4s calc(.023s * var(--order)) backwards}
 @keyframes mount{from{opacity:0;translate:0 6px}}
 @media(prefers-reduced-motion:reduce){.choices button:hover i,.choices button:focus-visible i{transform:none}}
+
+/* The hand is visible during native scrolling. Both the prop and its
+   attached label accept a tap, a hold, or a keyboard activation. */
+header,footer{pointer-events:none;z-index:1}
+header button,footer button{pointer-events:auto}
+#handle{
+  position:absolute;transform:translate(-50%,-50%);border-radius:42%;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  touch-action:pan-y pinch-zoom;opacity:1;-webkit-tap-highlight-color:transparent;
+}
+#handle:is([data-action="3"],[data-action="7"]){cursor:grab}
+#handle:active{cursor:grabbing}
+#handle:focus-visible{outline:none}
+.cue{
+  position:absolute;left:calc(50% + var(--cx));top:calc(50% + var(--cy));
+  transform:translate(-50%,-50%);display:flex;align-items:center;gap:7px;
+  white-space:nowrap;padding:5px 14px 5px 6px;border-radius:40px;
+  color:#142633;background:#fffdf7;box-shadow:0 2px 9px #11263836,0 1px 2px #1928371c;
+  font:700 clamp(12px,1vw,15px)/1.1 Arial,sans-serif;
+  transition:background .18s,color .18s,opacity .12s;
+}
+.cue::before{content:"";position:absolute;inset:-7px}
+.cue::after{content:attr(data-verb)}
+.cue svg,.choices .mini-hand{
+  width:26px;height:26px;background:#e84c23;color:#fff;
+  padding:4px;border-radius:50%;pointer-events:none;
+}
+.cue svg{animation:invite 1.9s ease-out 2}
+@keyframes invite{
+  0%,65%,100%{box-shadow:0 0 0 0 #ec552c00}
+  15%{box-shadow:0 0 0 1px #ec552cbb}
+  60%{box-shadow:0 0 0 10px #ec552c00}
+}
+@media(hover:hover){#handle:hover .cue{background:#142633;color:#fff}}
+#handle:focus-visible .cue{outline:3px solid var(--red);outline-offset:3px}
+#handle.busy .cue{opacity:0;pointer-events:none}
+#handle:is(.gripped,.still.busy) .cue{opacity:1;color:white;background:var(--ink)}
+.choices i{position:relative}
+.choices .mini-hand{position:absolute;right:8px;bottom:8px;outline:2px solid white;box-shadow:0 1px 6px #0005}
+@media(max-width:570px),(max-height:480px){
+  .cue{font-size:12px;padding:4px 11px 4px 5px;gap:5px}
+  .cue svg,.choices .mini-hand{width:23px;height:23px}
+  .choices .mini-hand{bottom:6px;right:6px;width:19px;height:19px;padding:2px}
+}

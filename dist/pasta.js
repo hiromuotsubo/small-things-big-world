@@ -12,7 +12,8 @@ function woundPasta(angle,length,sway){
   // Follow a tangent over the front of the fork. Bend the loose strand
   // under its own weight, keeping the end at the climber's grip.
   const L=length+167;
-  const bow=8*Math.sin(angle*1.26)+sway*.12;
+  // As the strand takes the load, the free end stops wavering.
+  const bow=8*Math.sin(angle*1.26)*(1-ease(180,425,length))+sway*.067;
   const at=t=>[(sway*t+bow*Math.sin(Math.PI*t))*ease(30,150,L*t),L*t];
   const pieces=Math.ceil((L-38)/19);
   for(let j=0;j<pieces;j++){

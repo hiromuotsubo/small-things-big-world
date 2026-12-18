@@ -44,7 +44,7 @@ function windFork(angle,length,sway,endX){
   ctx.restore();
 }
 function rescue(p,still){
-  const U=unit(),drop=ease(.035,.394,p),pull=ease(.45,.83,p),land=ease(.881,.912,p);
+  const U=unit(),drop=ease(.035,.394,p),pull=ease(.45,.83,p);
   ctx.fillStyle=gradient(0,0,0,h,'#8fb9bf','#bad0c8','#e4ccaa');
   ctx.fillRect(0,0,w,h);
   const ledge=w*.42,top=h*.515,base=h*.803,travel=ease(.582,.865,p);
@@ -59,25 +59,50 @@ function rescue(p,still){
   const sway=U*(.044*Math.sin(p*10)*(1-ease(.19,.45,p))-.054*Math.sin(TAU*travel));
   const home=h*.337;
   const {length,offset}=winch(p,drop,pull,base,top,size,home,gripY);
-  const ax=gripX+sway,ay=home+offset;
+  const wind=still?1:beat(2),tug=Math.sin(15*wind)*Math.exp(-4*wind)*(1-wind);
+  const ax=gripX+sway+U*.045*tug,ay=home+offset;
+  if(p<.897)spot(2,ax,ay-167*scale,525*scale,342*scale);
   ctx.save();ctx.translate(ax,ay);ctx.scale(scale,scale);
-  windFork(length/(154*scale),length/scale,-sway/scale,(w-ax)/scale+570);
+  windFork(length/(154*scale),length/scale,(gripX-ax)/scale,(w-ax)/scale+570);
   ctx.restore();
   const rockW=Math.max(w*.47,h*.71);
   prop('ledge',ledge,top,rockW,0,.978,.087);
   prop('ledge',w*.551,base,Math.max(w*.56,h*.44),0,.06,.128);
-  const hold=ease(.383,.39,p)*(1-land);
-  ctx.save();
-  ctx.globalAlpha=(1-ease(.446,.525,p))+ease(.819,.903,p);
-  // The shadow stays on a ledge, never on empty air between them.
-  if(footX>w*.551||footX<ledge)ground(footX,footX>ledge?base:top,U*.048);
-  ctx.globalAlpha=hold;
-  // The suspended boots trail the moving hand and swing back as it brakes.
-  const swing=still?0:.228*Math.sin(travel*TAU)-.064*Math.sin(p*28)*Math.sin(Math.PI*pull);
-  const compression=still?0:ease(.877,.906,p)*(1-ease(.906,.966,p));
-  prop('climber',gripX,gripY,size*.615,swing,.755,.055);
-  ctx.globalAlpha=1-hold;prop('hiker',footX,footY,size*.473,.042*compression,.5,.99,1-.115*compression);ctx.restore();
+  // Use the same climber throughout. Reach up, load the rope, let the
+  // boots trail behind, then put the weight back on the rear boot.
+  const hang=ease(.45,.54,p)*(1-ease(.817,.9,p));
+  const grip=ease(.222,.382,p)*(1-ease(.893,.982,p));
+  const swing=still?0:hang*(.225*Math.sin(travel*TAU)-.07*Math.sin(p*28)-.09*tug);
+  const landing=still?0:ease(.856,.903,p)*(1-ease(.903,.98,p));
+  const k=size/604;
+  if(footX>w*.551||footX<ledge){
+    ctx.save();ctx.globalAlpha=1-hang;
+    ground(gripX-164*k,footX>ledge?base:top,U*.042);ctx.restore();
+  }
+  ctx.save();ctx.translate(gripX,gripY);ctx.rotate(swing);
+  // The sole at y=630 is stationary while the knees absorb the landing.
+  const squash=.947-.065*landing-.04*(1-grip);
+  ctx.scale(k,k);ctx.translate(-304,-630+.94*604);
+  ctx.translate(0,630);ctx.scale(1,squash);ctx.translate(0,-630);
+  const kick=hang*Math.sin(6.7*pull+.5);
+  function part(path,x,y,angle){
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.translate(-x,-y);
+    ctx.clip(new Path2D(path));ctx.drawImage(art.climber,0,0);ctx.restore();
+  }
+  const rest=1-grip;
+  // Far arm, backpack and head, then the front sleeve over the shoulder.
+  part('M182 145L226 102L270 18L263 0H346V65L241 185H175Z',193,166,1.32*rest);
+  part('M0 0H221V129L193 148L217 180L198 302L190 351L201 393L169 410H0Z',0,0,0);
+  part('M136 179L202 158L269 178L302 122L321 92L336 67H390V210L241 239H136Z',169,196,1.48*rest);
+  // Compose the thigh and shin rotations so the knee stays connected.
+  ctx.save();ctx.translate(161,387);ctx.rotate(.116*kick);ctx.translate(-161,-387);
+  part('M98 385H202L237 474L167 490Z',0,0,0);
+  part('M82 472L213 449L234 476L221 639H38Z',188,470,.33*kick+.105*tug*hang);
   ctx.restore();
+  ctx.save();ctx.translate(166,370);ctx.rotate(1.41*rest-.088*kick);ctx.translate(-166,-370);
+  part('M117 367L175 323L278 250H322L313 322L217 393L148 410Z',0,0,0);
+  part('M245 286L287 251H355L394 480L242 477Z',298,303,-.965*rest-.285*hang+.119*kick);
+  ctx.restore();ctx.restore();ctx.restore();
 }
 
 // Model space for the jar is 836 by 470.5. The neck, contents and lip
@@ -304,7 +329,23 @@ function ski(p,still,entry=1){
   const pitch=ease(.633,.686,p);
   if(pitch<1){
     ctx.globalAlpha=1-pitch;
-    prop('rider',rx,ry+4*fall,size,-.19+1.37*fall+.15*edge,.55,.93,1-.092*cut-.13*fall);
+    ctx.save();ctx.translate(rx,ry+4*fall);ctx.rotate(-.19+1.37*fall+.15*edge);
+    ctx.scale(size/440,size/440);ctx.translate(-242,-365);
+    // Separate edge, boots and jacket. Keep both bindings on the board.
+    const lean=still?0:edge*.152+.15*fall,flex=still?0:cut*.109;
+    ctx.save();ctx.clip(new Path2D('M0 319H440V393H0Z'));ctx.drawImage(art.rider,0,0);ctx.restore();
+    ctx.save();ctx.translate(264,342);ctx.transform(1,0,-lean,1-flex,0,0);ctx.translate(-264,-342);
+    ctx.clip(new Path2D('M128 182H291L413 343H201Z'));ctx.drawImage(art.rider,0,0);ctx.restore();
+    ctx.translate(216+lean*142,200+flex*142);ctx.rotate(lean*.68);ctx.translate(-216,-200);
+    for(const [path,x,y,angle] of [
+      ['M0 115L103 83L158 133L68 284H0Z',120,120,-lean*1.7],
+      ['M218 56H421V179L225 114Z',227,88,lean*1.32],
+      ['M71 0H242L260 196L165 200L135 231L121 178L149 156L90 90Z',0,0,0]
+    ]){
+      ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.translate(-x,-y);
+      ctx.clip(new Path2D(path));ctx.drawImage(art.rider,0,0);ctx.restore();
+    }
+    ctx.restore();
   }
   if(pitch>0){
     ctx.globalAlpha=pitch;

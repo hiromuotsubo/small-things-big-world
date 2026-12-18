@@ -73,7 +73,7 @@ function canal(p,still){
   const W=Math.max(w/.77,h*1672/941),H=W*941/1672,Y=(h-H)/2;
   const gap=Math.min(W*.113,w*.233),middle=w/2;
   const r=Math.min(w,h)*.032;
-  const end=-r*2+(h+gap*2.35+r*4)*ease(-.12,.98,p);
+  const end=zipPose(p,w,h);
   const bank=gap*(.22+.78*ease(.01,.72,p));
   const span=y=>bank*ease(-r*1.1,bank*2.35,end-y);
   fabric??=wovenTape();
@@ -111,12 +111,31 @@ function canal(p,still){
     ctx.restore();
     zipperHalf(span,r,sign);
   }
+  const pulse=still?1:beat(7);
+  if(end<h-.7*r)spot(7,0,end+Math.min(2.86*r,h-end-4),4.8*r,7.9*r);
   ctx.save();ctx.translate(0,end);
   ctx.shadowColor='#231007bf';ctx.shadowBlur=r*.38*dpr;
   ctx.shadowOffsetX=r*.19*dpr;ctx.shadowOffsetY=r*.29*dpr;
   const width=5.48*r;
-  ctx.drawImage(art.slider,-width/2,-1.44*r,width,width*art.slider.height/art.slider.width);
+  // The eye is fixed in the carriage. Only the hanging pull swings.
+  const base=-1.44*r,len=width*1.5,pin=base+.348*len;
+  ctx.drawImage(art.slider,0,0,420,247,-width/2,base,width,len*247/630);
+  ctx.translate(0,pin);
+  ctx.rotate(.38*Math.sin(pulse*16)*Math.exp(-4*pulse)*(1-pulse));
+  ctx.drawImage(art.slider,0,220,420,410,-width/2,0,width,len*410/630);
   ctx.restore();
+  if(pulse<1){
+    ctx.save();
+    for(let j=0;j<34;j++){
+      const [a,b,c,d]=dust[j],age=(pulse-.44*a)/.56;
+      if(age<0||age>=1)continue;
+      const yy=Math.max(0,end*.7-(.05+.39*b)*h);
+      const xx=(j%2?-1:1)*span(yy)*(.95-age*.66);
+      ctx.globalAlpha=Math.sin(age*Math.PI)*.82;
+      dot(xx,yy+age*r*3,r*(.03+.136*c),'#c4fcff');
+    }
+    ctx.restore();
+  }
   const y=h*(-.16+ease(.19,1,p)*.96);
   const sail=ease(.26,.53,p)*(1-ease(.804,1,p));
   const dx=still?0:Math.sin(p*11)*gap*.18*sail;

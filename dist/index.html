@@ -37,6 +37,7 @@
 <script defer src="lettering.js"></script>
 <script defer src="voyage.js"></script>
 <script defer src="sound.js"></script>
+<script defer src="touch.js"></script>
 <script defer src="main.js"></script>
 </head>
 <body class="opening">
@@ -64,6 +65,14 @@
 </button>
 <button id="index" aria-haspopup="dialog"><span class="grid" aria-hidden="true"></span>Index</button>
 </header>
+<button id="handle" hidden>
+  <span class="cue" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><g id="hand-icon" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8.5 12.5V5a1.55 1.55 0 013.1 0v6-2a1.5 1.5 0 013 0v2-1a1.5 1.5 0 013 0v2a1.45 1.45 0 012.9 0v3c0 2.8-1.7 4.2-1.7 6H9c0-1.6-3.8-5-5.2-7.2-1.1-1.8.4-3.3 2-2.2l2.7 2.2z"/>
+      <path d="M5.3 6a4.8 4.8 0 019.5-1.8"/>
+    </g></svg>
+  </span>
+</button>
 <h1 class="wordmark">Small Things, Big World.</h1>
 <footer>
 <div class="current" aria-live="polite" aria-atomic="true"><h2>Sugar Peaks</h2></div>
@@ -71,7 +80,7 @@
 <nav aria-label="Change scene"><button id="prev" aria-label="Previous scene"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M3 16H28M18 7L28 16L18 25"/></svg></button><button id="next" aria-label="Next scene"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M3 16H28M18 7L28 16L18 25"/></svg></button></nav>
 </footer>
 <div id="status" role="status"></div>
-<p class="sr">Use the arrow keys or scroll to cover a mountain in sugar, unzip a canal and punch Orion into the night sky. Home and End move to the mountain and stars. Scroll past either to continue around the loop.</p>
+<p class="sr">Use the arrow keys or scroll to cover a mountain in sugar, unzip a canal and punch Orion into the night sky. Buttons on selected objects add optional effects. Home and End move to the mountain and stars. Scroll past either to continue around the loop.</p>
 </main>
 <dialog aria-labelledby="heading">
 <div class="top"><h2 id="heading">Scene index</h2><button id="close" aria-label="Close index"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M6 6L26 26M26 6L6 26"/></svg></button></div>
