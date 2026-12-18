@@ -6,10 +6,11 @@ async function icons(){
   const source=fs.readFileSync('dist/favicon.svg','utf8');
   const frames=[];
   for(const size of [16,32,48,180,192,512]){
-    const img=await loadImage(Buffer.from(source.replace('<svg ',`<svg width="${size}" height="${size}" `)));
+    const svg=size===16?source.replace(/<g .*<\/g>/,''):source;
+    const img=await loadImage(Buffer.from(svg.replace('<svg ',`<svg width="${size}" height="${size}" `)));
     const canvas=createCanvas(size,size),g=canvas.getContext('2d');
     if(size>=180){
-      g.fillStyle='#142633';g.fillRect(0,0,size,size);
+      g.fillStyle='#102837';g.fillRect(0,0,size,size);
       g.drawImage(img,size*.08,size*.08,size*.84,size*.84);
     }else g.drawImage(img,0,0);
     const png=canvas.toBuffer('image/png');
