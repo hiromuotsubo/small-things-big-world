@@ -14,14 +14,51 @@ function swallow(x,y,L,phase,angle,spread,glide=0){
     ctx.quadraticCurveTo(-.14,-reach-wing*.29,-sweep,-reach-wing);
     ctx.quadraticCurveTo(.071,-reach-wing*.55,.087,-reach);
     ctx.quadraticCurveTo(.18,-reach*.42,.17,.04);
-    ctx.closePath();ctx.fill();ctx.restore();
+    ctx.closePath();ctx.fill();
+    if(L>36){
+      ctx.clip();
+      ctx.fillStyle=gradient(0,0,0,-reach-wing,'#c8915f00','#eac9a557','#0c132730','#bfc8d650');
+      ctx.fillRect(-.6,-1,1,1);
+      for(let i=0;i<7;i++){
+        const s=i/6;
+        trace(curve(t=>[.07-.18*s-t*(s*.16+sweep*.52),
+          -reach*.73-t*(.25*reach+wing*(.4+.68*s))],0,1,6),.008,'#d5e5ef44');
+      }
+    }
+    ctx.restore();
   }
   ctx.fillStyle=gradient(0,-.07,0,.12,'#16131c','#412619','#a06f46');
   ctx.beginPath();ctx.ellipse(0,0,.25,.082,0,0,TAU);ctx.fill();
-  dot(.175,-.034,.071,'#291c1b');
+  if(L>36){
+    ctx.fillStyle=gradient(0,-.09,0,.086,'#0a1829','#344c5d','#182431','#392823');
+    ctx.beginPath();ctx.ellipse(0,0,.231,.083,0,0,TAU);ctx.fill();
+    dot(.163,.009,.061,'#b5421c');
+  }
+  dot(.175,-.034,.071,'#191c25');
   ctx.beginPath();ctx.moveTo(.18,-.076);ctx.lineTo(.34,-.042);ctx.lineTo(.19,.01);ctx.fill();
   ctx.beginPath();ctx.moveTo(-.1,0);ctx.lineTo(-.48,.113);ctx.lineTo(-.3,0);ctx.lineTo(-.48,-.09);ctx.fill();
+  if(L>36){
+    dot(.202,-.049,.021,'#0e0d10');dot(.208,-.057,.008,'#fff2ca');
+    trace(curve(t=>[-.21-.21*t,.026+.064*t]),.013,'#b7d2e188');
+  }
   ctx.restore();
+}
+// One curled shaving takes the long route under the flock and banks
+// towards the viewer. Match the leading stroke at the moment of release.
+function flyby(t,width,height,U){
+  const origin=.102*U*Math.cos(26*.51);
+  const arc=ease(0,.57,t);
+  return {x:width*.51+origin+(.68*width-origin)*t**2.76,
+    y:height*.293-.28*origin+U*.081+height*(.4*arc-.44*ease(.47,1.13,t))};
+}
+function shaving(x,y,size,angle,alpha){
+  ctx.save();ctx.globalAlpha*=alpha;ctx.translate(x,y);ctx.rotate(angle);
+  ctx.scale(size,size);
+  const chip=new Path2D('M-.43 -.21Q-.14 -.12 .29 -.28Q.54 -.16 .4 .13Q.29 .32 -.32 .26Q-.52 .1 -.43 -.21Z');
+  ctx.clip(chip);
+  ctx.drawImage(art.chocolate,125,189,96,73,-.5,-.3,1,.6);
+  ctx.fillStyle=gradient(0,-.28,0,.29,'#190d0bbd','#ffbd855e','#481a0b3c','#210d06bd','#ffa76b7d');
+  ctx.fill(chip);ctx.restore();
 }
 function flight(p,still){
   const U=unit(),away=ease(.64,.93,p);
@@ -47,8 +84,7 @@ function flight(p,still){
     const size=U*(.016+.072*b*spread)*(1-.74*age);
     ctx.save();ctx.globalAlpha=ease(0,.06,age)*(1-ease(.88,1,age));
     if(spread<1){
-      ctx.save();ctx.translate(x,y);ctx.rotate(8*age+i);
-      ctx.fillStyle='#41251b';ctx.fillRect(-size*.44,-size*.24,size*.83,size*.45);ctx.restore();
+      shaving(x,y,size,8*age+i,1-spread);
     }
     if(spread>0){
       const glide=ease(.43,.59,age)*(1-ease(.67,.78,age));
@@ -56,5 +92,14 @@ function flight(p,still){
       swallow(x,y+size*.15*Math.sin(wing),size,wing,.81-1.35*ease(.18,.6,age)+.09*Math.sin(13*age+i),spread,glide);
     }
     ctx.restore();
+  }
+  if(!still&&p>.51){
+    const t=(p-.51)/.49,at=u=>flyby(u,w,h,U);
+    const {x,y}=at(t),next=at(t+.002);
+    const angle=Math.atan2(next.y-y,next.x-x);
+    const open=ease(.16,.31,t),glide=ease(.47,.68,t)*(1-ease(.8,.93,t));
+    const size=U*(.033+.128*ease(.18,.85,t));
+    if(open<1)shaving(x,y,size,8*t,ease(0,.07,t)*(1-open));
+    if(open>0)swallow(x,y,size,t*32,angle,open,glide);
   }
 }

@@ -56,6 +56,7 @@ function cuePosition(s,width,height){
 }
 function installHandles(button){
   let active=null,tick=0;
+  const cue=button.querySelector('.cue');
   const drag=id=>id===3||id===7;
   function sync(id,p,mix){
     const s=targetSpot;
@@ -65,13 +66,15 @@ function installHandles(button){
       return;
     }
     const verb=reduced.matches?(touch.matches?'Tap':'Click'):drag(id)&&touch.matches?
-      (id===3?'Hold & lift':'Hold & pull'):id===8&&w<570?'Squeeze':
+      (id===3?'Hold & drag ↑':'Hold & drag ↓'):id===8&&w<570?'Squeeze':
       touch.matches?gestures[id][0]:gestures[id][0].replace('Tap','Click');
     if(active?.id!==id||button.dataset.verb!==verb){
       button.dataset.verb=verb;
-      button.querySelector('.cue').dataset.verb=verb;
+      cue.dataset.verb=verb;
+      cue.dataset.pull=id===3?'Pull up ↑':'Pull down ↓';
       button.dataset.action=id;
-      const label=touch.matches?gestures[id][1]:gestures[id][1].replace('Tap','Click');
+      const label=touch.matches&&drag(id)?'Hold, then '+gestures[id][1].toLowerCase():
+        touch.matches?gestures[id][1]:gestures[id][1].replace('Tap','Click');
       button.setAttribute('aria-label',reduced.matches?'Show next pose':label);
     }
     active={...s,p};
@@ -110,7 +113,7 @@ function installHandles(button){
     }
     if(id===3)playTo(id,p,Math.min(.75,p+.255),960);
     if(id===7)playTo(id,p,.813,Math.max(520,1710*(.85-p)));
-    if(id===2)playTo(id,p,p<.36?.416:.918,p<.36?980:1380);
+    if(id===2)playTo(id,p,p<.36?.416:.993,p<.36?980:1640);
   }
   function update(now){
     if(assist){
@@ -127,7 +130,7 @@ function installHandles(button){
     if(!hand)return;
     const pointer=hand.pointer;
     clearTimeout(tick);hand=null;
-    button.classList.remove('gripped');
+    button.classList.remove('gripped','pressing');
     if(pointer!=null&&button.hasPointerCapture(pointer))button.releasePointerCapture(pointer);
     queue();
   }
@@ -141,13 +144,15 @@ function installHandles(button){
     hand={...active,pointer,x0:point.clientX,y0:point.clientY,armed:pointer!=null};
     if(pointer!=null)button.setPointerCapture(pointer);
     const {id,p}=hand;
+    if(!reduced.matches&&(drag(id)||id===2))button.classList.add('pressing');
     tick=setTimeout(()=>{
       if(!hand||hand.moved||reduced.matches)return;
       hand.armed=true;
       if(drag(id)){button.classList.add('gripped');return}
       if(id===2||id===0){
+        button.classList.remove('pressing');
         hand.held=true;pulse(id);
-        playTo(id,p,id===2?.92:.81,(1-p)*(id===2?4000:3200));
+        playTo(id,p,id===2?.993:.81,(1-p)*(id===2?4000:3200));
       }
     },245);
     queue();
@@ -157,7 +162,9 @@ function installHandles(button){
     if(!hand.moved&&Math.hypot(dy,point.clientX-hand.x0)<5)return;
     hand.moved=true;
     if(reduced.matches||!drag(hand.id)||!hand.armed)return;
-    if(!hand.dragging){hand.dragging=true;pulse(hand.id)}
+    if(!hand.dragging){
+      hand.dragging=true;button.classList.remove('pressing','gripped');pulse(hand.id);
+    }
     pose(hand.id,dragTime(hand.id,hand.p,dy,w,h));
   }
   function finish(){

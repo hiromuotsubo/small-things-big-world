@@ -67,6 +67,40 @@ function wovenTape(){
   return pattern;
 }
 
+// Fish stay below the surface glints. The bow divides the school, then
+// the two groups converge behind the boat. Coordinates are in the canal.
+function fishPose(p,j,gap,height,r){
+  const [a,b,c]=dust[71+j],boat=boatPose(p,gap,height,false);
+  const y=height*(.566+.236*a-.93*ease(.34,1,p));
+  const approach=ease(6*r,1.7*r,Math.abs(y-boat.y));
+  const side=j%2?1:-1;
+  const lane=side*(.11+.23*b+.052*Math.sin(24*p+c*9));
+  const x=lane*gap+approach*(boat.x*.83+side*gap*.27);
+  return {x,y,L:r*(.84+.48*c),a,b};
+}
+function shoal(p,gap,r,span){
+  if(p<=.29)return;
+  for(let j=0;j<8;j++){
+    const {x,y,L,a,b}=fishPose(p,j,gap,h,r);
+    const clear=span(y+.63*L)-Math.abs(x);
+    if(clear<=.6*L||y<-L)continue;
+    const prev=fishPose(p-.004,j,gap,h,r);
+    const flick=.23*Math.sin(72*p+a*6);
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(x-prev.x,Math.max(.3,prev.y-y)));
+    ctx.scale(L,L);ctx.globalAlpha=.87*ease(.6*L,1.17*L,clear)*ease(.29,.53,p);
+    shade(.105,.17,.23,.62,0,.5);
+    ctx.fillStyle='#d6ffefaa';
+    ctx.beginPath();ctx.moveTo(0,.14);ctx.lineTo(flick-.13,.58);
+    ctx.lineTo(flick,.49);ctx.lineTo(flick+.13,.55);ctx.fill();
+    ctx.fillStyle=gradient(-.16,0,.16,0,'#19605f',b>.58?'#ffb848':'#b1f6ed','#f3ffe6','#257577');
+    ctx.beginPath();ctx.moveTo(0,-.51);
+    ctx.bezierCurveTo(-.19,-.43,-.17,-.19,flick*.48,.41);
+    ctx.bezierCurveTo(.18,-.12,.2,-.43,0,-.51);ctx.fill();
+    dot(-.072,-.37,.026,'#114948');dot(.072,-.37,.026,'#114948');
+    ctx.restore();
+  }
+}
+
 function canal(p,still){
   const photo=art.canal;
   // Keep houses at the same scale throughout. Extra bleed lets each bank slide.
@@ -80,6 +114,7 @@ function canal(p,still){
   ctx.save();ctx.translate(middle,0);
   ctx.drawImage(photo,-W/2,Y,W,H);
   if(!still){
+    shoal(p,gap,r,span);
     ctx.save();ctx.globalCompositeOperation='screen';
     for(let i=0;i<205;i++){
       const [a,b,c,d]=dust[i],yy=b*h;
@@ -167,12 +202,29 @@ function canal(p,still){
   ctx.scale(r,r);
   ctx.fillStyle='#855b3d';ctx.fillRect(-.49,-1.33,.98,.29);
   ctx.fillStyle=gradient(-.52,0,.52,0,'#876040','#f6e0ad','#9c663b');ctx.fillRect(-.57,-.9,1.14,1.37);
-  ctx.fillStyle='#163842';ctx.fillRect(-.51,-.1,1.02,.48);
-  ctx.fillStyle='#fff9dc';ctx.fillRect(-.04,-.1,.08,.49);
-  ctx.fillStyle='#552718';ctx.fillRect(-.61,-.86,1.22,1.04);
-  ctx.fillStyle=gradient(-.58,0,.58,0,'#a11d13','#ff5830','#c32a11','#892605');
-  ctx.fillRect(-.61,-.98,1.22,1);
-  ctx.fillStyle='#ffe7ac';ctx.fillRect(-.37,-.87,.74,.062);
+  ctx.fillStyle='#5c260f6b';
+  for(let i=-3;i<=3;i++){
+    const length=.64-.12*Math.abs(i);
+    ctx.fillRect(i*.123,.5,.022,length);
+    ctx.fillRect(i*.128,-1.33,.022,.29);
+  }
+  ctx.fillStyle=gradient(-.48,.09,.31,.48,'#132f3b','#578489','#224855','#102732');
+  ctx.fillRect(-.51,-.1,1.02,.48);
+  ctx.fillStyle='#fff9dc';ctx.fillRect(-.022,-.1,.044,.49);
+  ctx.fillStyle='#552718aa';ctx.fillRect(-.56,-.86,1.22,1.04);
+  const roof=new Path2D('M-.61 -.98H.61L.57 .025Q0 .108 -.57 .025Z');
+  ctx.fillStyle=gradient(-.58,0,.58,0,'#912414','#ff7739','#cf3317','#7c1c0e');
+  ctx.fill(roof);
+  ctx.save();ctx.clip(roof);
+  // Weathering sampled from the terracotta on the left bank.
+  ctx.globalCompositeOperation='overlay';ctx.globalAlpha=.64;
+  ctx.drawImage(photo,379,260,79,68,-.62,-1,1.24,1.1);ctx.restore();
+  trace(roof,.044,'#ffdf9e');
+  trace(curve(t=>[t-.5,.012+.038*Math.sin(Math.PI*t)]),.036,'#f9b459');
+  for(const side of [-1,1]){
+    trace(curve(t=>[side*(.67-.33*t*t),-.37+1.57*t]),.046,'#fffcda');
+    dot(side*.58,.43,.061,'#88542c');dot(side*.57,.42,.034,'#fffad3');
+  }
   dot(0,.86,.204,'#ac4422');dot(0,.86,.132,'#fff5d9');dot(0,.86,.082,'#754020');
   ctx.restore();
 }

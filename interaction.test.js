@@ -39,19 +39,22 @@ test('the van turns continuously and all three walkers finish a step',()=>{
   }
   for(const delay of [0,.16,.33])assert.ok(Number.isInteger(api.stairPosition(1,delay)));
 });
-function harness(id,reduce=false){
+function harness(id,reduce=false,progress=.31){
   const hooks={},moves=[];
   const target=prefix=>({addEventListener:(event,cb)=>{hooks[prefix+event]=cb}});
-  const button={...target(''),dataset:{},style:{setProperty(){}},querySelector:()=>({dataset:{}}),classList:{remove(){},toggle(){},add(){}},setAttribute(){}};
+  const classes=new Set();
+  const button={...target(''),dataset:{},style:{setProperty(){}},querySelector:()=>({dataset:{}}),
+    classList:{remove(...names){names.forEach(n=>classes.delete(n))},toggle(n,on){if(on)classes.add(n);else classes.delete(n)},add(n){classes.add(n)}},
+    setAttribute(){}};
   let timeout;
   const scope={window:target('win'),document:target('doc'),ambience:{},button,steering:null,touch:{matches:true},w:390,h:844,
     performance:{now:()=>0},reduced:{matches:reduce},queue(){},stopTravel(){},lastPosition:0,
     setTimeout:cb=>{timeout=cb},clearTimeout:()=>{timeout=null},move:v=>moves.push(v)};
   const handles=vm.runInNewContext(src+'\ntargetSpot={id:'+id+',x:190,y:255,width:100,height:95};installHandles(button)',scope);
-  handles.sync(id,.31,false);
+  handles.sync(id,progress,false);
   let stopped=false;
   const fire=(type,y=255)=>hooks[type]({touches:[{clientX:191,clientY:y}],cancelable:true,preventDefault(){stopped=true}});
-  return {button,hooks,fire,moves,hold:()=>timeout?.(),blocked:()=>stopped,advance:ms=>handles.update(ms)};
+  return {button,classes,hooks,fire,moves,hold:()=>timeout?.(),blocked:()=>stopped,advance:ms=>handles.update(ms)};
 }
 test('an ordinary vertical swipe remains native on every prop',()=>{
   for(const id of [0,2,3,7,8]){
@@ -142,5 +145,79 @@ test('縦横比が変わっても右下の星と灯台の光が重ならない',
       const [x,y]=position(i,w,h);
       assert.ok(x>w*.11&&x<w*.89&&y>h*.08&&y<h*.75);
     }
+  }
+});
+test('階段では支持脚の靴底を固定し、最後に両足をそろえる',()=>{
+  const {stairGait,steps}=vm.runInNewContext(src+'\n;({stairGait,steps})');
+  for(const [delay,side,scale] of [[0,.36,1],[.16,.69,.84],[.33,.44,.94]]){
+    let prev;
+    for(let n=0;n<=1600;n++){
+      const g=stairGait(n/1600,delay,side,scale,false);
+      assert.ok(g.feet.some(f=>steps.includes(f.fy)));
+      assert.ok(g.feet.every(f=>f.fy>g.hip&&f.fy<=f.level));
+      if(prev){
+        for(const [i,f] of g.feet.entries()){
+          const a=prev.feet[i];
+          if(f.fy===a.fy)assert.equal(f.fx,a.fx);
+          assert.ok(Math.hypot(f.fx-a.fx,f.fy-a.fy)<8);
+        }
+      }
+      prev=g;
+    }
+    assert.equal(prev.feet[0].fy,prev.feet[1].fy);
+  }
+});
+test('パスタは空中で両手を固定し、自動巻き上げが終わるまでに着地して手を放す',()=>{
+  const pose=vm.runInNewContext(src+'\n'+read('peaks')+'\n;reachPose');
+  assert.ok(pose(.28).hold>pose(.28).front);
+  for(const p of [.45,.65,.85])assert.equal(pose(p).hold*pose(p).front,1);
+  assert.ok(pose(.92).hold>pose(.92).front);
+  for(const hold of [true,false]){
+    const a=harness(2,false,.596);
+    a.fire('touchstart');
+    if(hold)a.hold();else a.fire('touchend');
+    a.advance(5000);
+    const {id,p}=api.locate(a.moves.at(-1));
+    assert.equal(id,2);
+    assert.equal(pose(p).front+pose(p).hold+pose(p).leg,0);
+    if(hold)a.fire('touchend');
+  }
+});
+test('魚群は船首の前で左右に分かれ、同じスクロール位置で同じ位置に戻る',()=>{
+  const poses=vm.runInNewContext(src+'\n'+read('scenes')+'\n'+read('canal')+'\n;({fishPose,boatPose})',
+    {document:{querySelector:()=>({getContext(){}})}});
+  for(const [width,height] of [[320,568],[844,390],[1280,720]]){
+    const gap=Math.min(Math.max(width/.77,height*1672/941)*.113,width*.233),r=Math.min(width,height)*.032;
+    for(let j=0;j<8;j++){
+      let crossed=false;
+      for(let n=290;n<1000;n+=2){
+        const p=n/1000,b=poses.boatPose(p,gap,height,false),f=poses.fishPose(p,j,gap,height,r);
+        assert.ok(Math.abs(f.x)<gap);
+        if(Math.abs(b.y-f.y)<1.8*r){
+          crossed=true;assert.ok((f.x-b.x)*(j%2?1:-1)>r);
+        }
+      }
+      assert.ok(crossed);
+      const after=poses.fishPose(.61,j,gap,height,r);
+      poses.fishPose(.41,j,gap,height,r);
+      assert.deepEqual(poses.fishPose(.61,j,gap,height,r),after);
+    }
+  }
+});
+
+test('長押しの合図は操作開始と中断で消え、視差低減時には出さない',()=>{
+  for(const id of [3,7]){
+    const a=harness(id);
+    assert.ok(a.button.dataset.verb.endsWith(id===3?'↑':'↓'));
+    a.fire('touchstart');assert.ok(a.classes.has('pressing'));
+    a.hold();assert.ok(a.classes.has('gripped'));
+    a.fire('touchmove',id===3?154:355);
+    assert.ok(!a.classes.has('pressing')&&!a.classes.has('gripped'));
+    a.fire('touchcancel');
+    a.fire('touchstart');a.fire('touchcancel');a.hold();
+    assert.ok(!a.classes.has('pressing')&&!a.classes.has('gripped'));
+    const b=harness(id,true);
+    b.fire('touchstart');b.hold();
+    assert.ok(!b.classes.has('pressing')&&!b.classes.has('gripped'));
   }
 });

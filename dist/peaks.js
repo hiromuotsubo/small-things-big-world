@@ -43,6 +43,21 @@ function windFork(angle,length,sway,endX,tension){
   woundPasta(angle,length,sway,tension);
   ctx.restore();
 }
+// The upper arm rotates first. Pivot the forearm about the moving elbow
+// rather than rotating the sleeve and glove together about the shoulder.
+function sleeve(path,shoulder,elbow,upper,bend,artwork){
+  const [x,y]=shoulder,[a,b]=elbow;
+  ctx.save();
+  ctx.translate(x,y);ctx.rotate(upper);ctx.translate(-x,-y);
+  ctx.translate(a,b);ctx.rotate(bend);ctx.translate(-a,-b);
+  ctx.clip(new Path2D(path));ctx.drawImage(artwork,0,0);ctx.restore();
+}
+function reachPose(p,still){
+  const hold=ease(.199,.369,p)*(1-ease(.906,.987,p));
+  const front=ease(.246,.389,p)*(1-ease(.89,.968,p));
+  const lift=still?0:ease(.13,.28,p)*(1-ease(.7,.839,p));
+  return {hold,front,look:lift,leg:ease(.29,.434,p)*(1-ease(.837,.976,p))};
+}
 function rescue(p,still){
   const U=unit(),drop=ease(.035,.394,p),pull=ease(.45,.83,p);
   ctx.fillStyle=gradient(0,0,0,h,'#8fb9bf','#bad0c8','#e4ccaa');
@@ -74,7 +89,7 @@ function rescue(p,still){
   // Use the same climber throughout. Reach up, load the rope, let the
   // boots trail behind, then put the weight back on the rear boot.
   const hang=ease(.45,.54,p)*(1-ease(.817,.9,p));
-  const grip=ease(.222,.382,p)*(1-ease(.893,.982,p));
+  const {hold,front,look,leg}=reachPose(p,still);
   // The load trails the fork during acceleration and swings past it on braking.
   const lag=travel-ease(.63,.913,p);
   const swing=still?0:hang*(.185*Math.sin(travel*TAU)-.56*lag-.09*tug+.1*recoil);
@@ -82,7 +97,9 @@ function rescue(p,still){
   const k=size/604;
   if(footX>w*.551||footX<ledge){
     ctx.save();ctx.globalAlpha=1-hang;
-    ground(gripX-164*k,footX>ledge?base:top,U*.042);ctx.restore();
+    const bank=footX>ledge?base:top;
+    ground(gripX-164*k,bank,U*.042);
+    shade(gripX-76*k,bank+2*k,112*k,14*k,-.035,.7*(1-leg));ctx.restore();
   }
   if(!still&&p>.899){
     ctx.save();
@@ -97,7 +114,7 @@ function rescue(p,still){
   }
   ctx.save();ctx.translate(gripX,gripY);ctx.rotate(swing);
   // The sole at y=630 is stationary while the knees absorb the landing.
-  const squash=.947-.065*landing-.04*(1-grip);
+  const squash=.947-.036*landing-.026*(1-hold);
   ctx.scale(k,k);ctx.translate(-304,-630+.94*604);
   ctx.translate(0,630);ctx.scale(1,squash);ctx.translate(0,-630);
   const kick=hang*Math.sin(6.7*pull+.5);
@@ -105,19 +122,25 @@ function rescue(p,still){
     ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.translate(-x,-y);
     ctx.clip(new Path2D(path));ctx.drawImage(art.climber,0,0);ctx.restore();
   }
-  const rest=1-grip;
-  // Far arm, backpack and head, then the front sleeve over the shoulder.
-  part('M182 145L226 102L270 18L263 0H346V65L241 185H175Z',193,166,1.32*rest);
-  part('M0 0H221V129L193 148L217 180L198 302L190 351L201 393L169 410H0Z',0,0,0);
-  part('M136 179L202 158L269 178L302 122L321 92L336 67H390V210L241 239H136Z',169,196,1.48*rest);
+  const rest=1-leg;
+  const backAngle=1.53*(1-hold),frontAngle=1.46*(1-front);
+  const far=(path,bend)=>sleeve(path,[193,166],[261,129],backAngle,bend,art.climber);
+  const near=(path,bend)=>sleeve(path,[169,196],[283,200],frontAngle,bend,art.climber);
+  far('M191 149L224 137L264 105L288 128L251 170L193 167Z',0);
+  far('M228 106L268 18L263 0H346V65L275 148L244 135Z',-.49*(1-hold));
+  // Turn toward the landing before either hand lets go.
+  part('M0 148L94 148L161 138L190 151L207 180L198 302L190 351L201 393L169 410H0Z',0,0,0);
+  part('M69 63L183 42L232 105L198 138L167 159L99 162Z',151,145,.23*(1-look)-.041*hang);
+  near('M136 179L202 158L284 175L305 202L273 235L136 240Z',0);
+  near('M246 182L281 158L300 136L316 82L338 70H380V205L270 229L249 214Z',-.64*(1-front));
   // Compose the thigh and shin rotations so the knee stays connected.
   ctx.save();ctx.translate(161,387);ctx.rotate(.116*kick);ctx.translate(-161,-387);
   part('M98 385H202L237 474L167 490Z',0,0,0);
   part('M82 472L213 449L234 476L221 639H38Z',188,470,.33*kick+.105*tug*hang);
   ctx.restore();
-  ctx.save();ctx.translate(166,370);ctx.rotate(1.41*rest-.088*kick);ctx.translate(-166,-370);
+  ctx.save();ctx.translate(166,370);ctx.rotate(1.21*rest-.088*kick);ctx.translate(-166,-370);
   part('M117 367L175 323L278 250H322L313 322L217 393L148 410Z',0,0,0);
-  part('M245 286L287 251H355L394 480L242 477Z',298,303,-.965*rest-.285*hang+.119*kick);
+  part('M245 286L287 251H355L394 480L242 477Z',298,303,-.973*rest-.285*hang+.119*kick);
   ctx.restore();ctx.restore();ctx.restore();
 }
 
@@ -367,14 +390,16 @@ function ski(p,still,entry=1){
     ctx.save();ctx.translate(264,342);ctx.transform(1,0,-lean,1-flex,0,0);ctx.translate(-264,-342);
     ctx.clip(new Path2D('M128 182H291L413 343H201Z'));ctx.drawImage(art.rider,0,0);ctx.restore();
     ctx.translate(216+lean*142,200+flex*142);ctx.rotate(lean*.68);ctx.translate(-216,-200);
-    for(const [path,x,y,angle] of [
-      ['M0 115L103 83L158 133L68 284H0Z',120,120,-lean*1.7],
-      ['M218 56H421V179L225 114Z',227,88,lean*1.32],
-      ['M71 0H242L260 196L165 200L135 231L121 178L149 156L90 90Z',0,0,0]
-    ]){
-      ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.translate(-x,-y);
-      ctx.clip(new Path2D(path));ctx.drawImage(art.rider,0,0);ctx.restore();
-    }
+    const rider=art.rider,brace=still?0:ease(.545,.648,p);
+    const arm=lean*1.42,reach=arm-.42*brace;
+    sleeve('M221 44H330L315 151L225 115Z',[227,88],[305,105],arm,0,rider);
+    sleeve('M301 67H425V184L294 121Z',[227,88],[305,105],arm,.42*brace-.54*lean,rider);
+    sleeve('M53 146L116 85L169 138L99 196L68 203Z',[120,120],[78,171],-reach,0,rider);
+    sleeve('M0 168L64 141L106 172L66 284H0Z',[120,120],[78,171],-reach,.94*lean+.19*brace,rider);
+    sleeve('M113 101L203 61L242 85L271 196L165 205L135 232L119 179L146 157L99 108Z',
+      [0,0],[0,0],0,0,rider);
+    sleeve('M81 0H226L228 77L189 110L136 118L87 86Z',
+      [161,98],[0,0],-.87*lean+.098*brace,0,rider);
     ctx.restore();
   }
   if(pitch>0){

@@ -10,6 +10,32 @@ function footfall(i,f,sign){
   const end=steps[i+1];
   return {level:start+(end-start)*shift,rise:Math.sin(shift*Math.PI),moving};
 }
+// Project the gait into the stair plane. Each boot owns its contact
+// position, independent of the changing width and lean of the torso.
+function stairGait(p,delay,side,scale,still){
+  const u=stairPosition(p,delay),last=Math.round(15-delay*14);
+  const i=Math.min(last-1,Math.floor(u)),f=u-i,lead=i%2?1:-1;
+  const rest=ease(.947+delay*.109,1,p);
+  const Y=steps[i]+(steps[i+1]-steps[i])*ease(.06,.98,f);
+  const breadth=y=>(87-.045*(894-y))*scale;
+  const lane=y=>1000-(122+.558*y)*(1-side)+.124*(y-174)*(1-side);
+  const B=breadth(Y),stride=still?0:Math.sin(Math.PI*f)*lead;
+  const load=still?0:Math.sin(Math.PI*ease(0,.88,f));
+  const feet=[-1,1].map(sign=>{
+    const step=footfall(i,f,sign);
+    const finish=step.moving?0:rest;
+    const level=step.level+(steps[i+1]-step.level)*finish;
+    const knee=still?0:step.rise+Math.sin(Math.PI*finish);
+    const fx=lane(level)+sign*.198*breadth(level);
+    return {fx,level,fy:level-knee*B*.094,sign,knee};
+  });
+  const [l,r]=feet.map(foot=>foot.fy);
+  const support=.5*(l+r)-.045*Math.hypot(l-r,B*.15);
+  const compression=still?0:.058*Math.sin(Math.PI*ease(0,.42,f));
+  const hip=support-B*(.765+.056*load-compression+.094*rest);
+  const x=lane(Y)-load*lead*B*.072;
+  return {feet,hip,x,B,stride,i,f,rest};
+}
 function stairs(p,still){
   const open=ease(0,.76,p);
   const follow=.307+.223*ease(.19,.97,p);
@@ -19,15 +45,17 @@ function stairs(p,still){
   // A continuous kraft liner recedes up the true corrugated cross-section.
   const y=paperY(p);
   const phase=still?1:beat(3),bendTab=Math.sin(phase*Math.PI);
-  if(y>145)spot(3,(Math.max(332,878-y*.558)+1008)/2,y-22,Math.min(350,1040-Math.max(332,878-y*.558)),92);
+  if(y>176)spot(3,(Math.max(332,878-y*.558)+1008)/2,y-22,Math.min(350,1040-Math.max(332,878-y*.558)),92);
   const edge=Y=>Math.max(332,878-Y*.558);
 
   if(open<1){
     ctx.save();
     // Leave the fixed liner alone beyond the right seam. Its shadow
     // belongs to the original flap and fades in only as that flap rises.
-    const cover=ease(147,221,y);
-    ctx.globalAlpha=cover;
+    // The tip is part of the photograph. Keep it opaque as it rises
+    // behind the roll, hinged to the cut on the right.
+    const rise=ease(270,134,y);
+    ctx.globalAlpha=1-ease(.935,1,rise);
     const peel=new Path2D();
     peel.moveTo(-10,-10);peel.lineTo(1680,-10);
     peel.lineTo(1680,951);peel.lineTo(1030,951);
@@ -43,10 +71,20 @@ function stairs(p,still){
     ctx.drawImage(art.plain,0,0,1672,941);
 
     ctx.restore();
-    if(y>150){
-      const a=edge(y),b=1008;
-      ctx.save();ctx.globalAlpha=ease(150,235,y);
-      const curl=34+Math.sqrt(open)*39+18*bendTab;
+    if(rise>0&&rise<1){
+      ctx.save();
+      ctx.translate(1028,225);
+      ctx.globalAlpha=ease(0,.135,rise)*(1-ease(.935,1,rise));
+      ctx.transform(1,0,.36*(1-rise),.13+.87*rise,0,0);
+      ctx.translate(-1028,-225);
+      ctx.clip(new Path2D('M798 179L804 161L863 150L884 135L961 98L1057 68L1107 51L1129 40L1153 41L1152 85L1141 162L1040 163L1025 221L967 183L885 171Z'));
+      ctx.drawImage(art.carton,0,0,1672,941);
+      ctx.restore();
+    }
+    if(y>161){
+      const a=edge(y)+rise*42,b=1008-97*rise*rise;
+      ctx.save();ctx.globalAlpha=ease(161,206,y);
+      const curl=(34+Math.sqrt(open)*39+18*bendTab)*(1-.66*rise*rise);
       const wind=(813-y)/(curl*.46);
       // Show the spiral at the free end and a contact shadow under the roll.
       shade((a+b)/2,y+11,(b-a)*.58,curl*.39,-.01,.58);
@@ -57,10 +95,20 @@ function stairs(p,still){
       ctx.fillStyle=gradient(0,y-curl,0,y+11,'#915126','#e5b47d','#ffdcad','#dbab75','#b77c41','#91512c');
       ctx.fill(flap);ctx.shadowColor='transparent';
       ctx.save();ctx.clip(flap);
-      for(let i=0;i<295;i++){
-        const [m,n,r]=dust[i],v=wrap(n+wind/TAU);
-        ctx.fillStyle=i%3?'#49301242':'#ffefc992';
-        ctx.fillRect(a+(b-a)*m,y-curl*v,1+r*6,.6+1.2*r);
+      // Project the actual kraft fibres over the curved face. The paper
+      // travels with the roll, foreshortened along both tangents.
+      const surface=t=>y-curl+(curl+21)*(.5-.5*Math.cos(Math.PI*t));
+      const sourceY=204+.69*(y-150);
+      ctx.globalCompositeOperation='multiply';ctx.globalAlpha*=.59;
+      for(let i=0;i<16;i++){
+        const top=surface(i/16),bottom=surface((i+1)/16);
+        ctx.drawImage(art.plain,a-2,sourceY+i*curl*.105,b-a+8,curl*.105,
+          a-2,top,b-a+8,bottom-top+.05);
+      }
+      ctx.globalCompositeOperation='source-over';
+      for(let i=0;i<92;i++){
+        const [m,n,r]=dust[i],x=a+(b-a)*m,v=y+5+9*Math.sin(5*m)+5*rand(~~(90*m));
+        trace(curve(t=>[x+5*t*n,v-6*r*t],0,1,2),.9,i%3?'#ffe5b1a8':'#54250884');
       }
       ctx.restore();
       ctx.save();ctx.translate(b,y-.235*curl);ctx.rotate(.13);
@@ -80,46 +128,51 @@ function stairs(p,still){
       ctx.restore();
     }
   }
+  // The summit pennant unfurls as the first boot reaches the last tread.
+  if(p>.78){
+    const lift=ease(.78,.92,p),unfold=ease(.852,.98,p);
+    ctx.save();ctx.translate(809,174);
+    shade(11,0,22,3,0,.66*lift);
+    ctx.rotate(-.1*lift);
+    const mast=gradient(-2,0,3,0,'#673317','#ffd795','#8a481e','#402719');
+    ctx.fillStyle=mast;ctx.fillRect(-2,-81*lift,4,81*lift);
+    if(unfold>0){
+      ctx.translate(0,-78*lift);
+      const line=t=>Math.sin(t*6-p*39)*6*t;
+      const cloth=curve(t=>[-63*t*unfold,line(t)+6*t],0,1,18);
+      for(let i=18;i>=0;i--){
+        const t=i/18;
+        cloth.lineTo(-63*t*unfold,line(t)+29-23*t);
+      }
+      cloth.closePath();
+      ctx.fillStyle=gradient(-63*unfold,0,0,0,'#a72112','#f44218','#cf260d','#ff5b2b','#9f210e');
+      ctx.fill(cloth);ctx.clip(cloth);ctx.globalCompositeOperation='multiply';
+      ctx.drawImage(art.plain,503,600,65,36,-64,-5,65,36);
+    }
+    ctx.restore();
+  }
   for(const [delay,side,scale] of [[0,.36,1],[.16,.69,.84],[.33,.44,.94]]){
     if(p<delay+.156)continue;
-    const u=stairPosition(p,delay),i=Math.min(Math.round(15-delay*14)-1,Math.floor(u));
-    const f=u-i,lift=Math.sin(Math.PI*f);
-    const rest=ease(.947+delay*.109,1,p);
-    const stepX=Y=>edge(Y)+(1000-edge(Y))*side;
-    // A boot remains on the same tread through the entire opposite stride.
-    const lead=i%2?1:-1,load=ease(.06,.98,f);
-    const Y=steps[i]+(steps[i+1]-steps[i])*load;
-    const B=(78-.042*(894-Y))*scale;
-    const stride=still?0:lift*lead;
-    const shift=still?0:Math.sin(Math.PI*ease(0,.88,f));
-    const x=stepX(Y)-shift*lead*B*.084;
+    const {feet,hip,x,B,stride,i,f,rest}=stairGait(p,delay,side,scale,still);
+    const k=B/290;
     ctx.save();
     // Enter over the lower edge, already carrying weight on the first step.
     const enter=ease(delay+.156,delay+.203,p);
     if(!still)ctx.translate(-11*(1-enter),86*(1-enter));
     ctx.globalAlpha=ease(0,.27,enter);
-    const feet=[-lead,lead].map(sign=>{
-      const step=footfall(i,f,sign);
-      const finish=step.moving?0:rest;
-      const level=step.level+(steps[i+1]-step.level)*finish;
-      const rise=step.rise+Math.sin(Math.PI*finish);
-      const breadth=(78-.042*(894-level))*scale;
-      const fx=stepX(level)+sign*.135*breadth;
-      const knee=still?0:rise;
-      shade(fx+breadth*.05,level,breadth*.225,breadth*.058,0,.71*(1-knee));
-      return {fx,fy:level-knee*B*.085,sign,knee};
-    });
-    // Transfer the pelvis onto the supporting knee before lifting the boot.
-    const compression=still?0:.069*Math.sin(Math.PI*ease(0,.42,f));
-    const [back,front]=feet.map(foot=>foot.fy);
-    const support=.5*(back+front)+.16*Math.hypot(back-front,B*.15);
-    const hip=support-B*(.79+.051*shift-compression+.087*rest),k=B/290;
+    // A broad cast shadow on the tread, then the two sharper sole contacts.
+    for(const {fx,level,knee} of feet){
+      shade(fx+B*.1,level-2,B*.33,B*.086,-.055,.34-.16*knee);
+      shade(fx,level,B*.18,B*.047,0,.83*(1-knee));
+    }
     if(side>.5)ctx.filter='hue-rotate(172deg) saturate(.65)';
     for(const {fx,fy,sign,knee} of feet){
       // Pivot the two leg segments separately, ending exactly at the sole.
       const left=sign<0,src=left?52:143,sw=left?94:91,sole=left?592:573;
-      const hx=x+sign*.126*B,kneeX=(hx+fx)*.5+sign*B*(.04*lift+.107*knee);
-      const kneeY=(hip+fy)*.5-.068*B*knee-.062*B*shift;
+      const hx=x+sign*.123*B;
+      const bent=clamp(1-(fy-hip)/B);
+      const kneeX=(hx+fx)*.5+sign*B*(.096*bent+.095*knee);
+      const kneeY=hip+(fy-hip)*.43-B*.067*knee;
       function limb(x0,y0,x1,y1,row,last){
         ctx.save();ctx.translate(x0,y0);
         ctx.transform(k,0,(x1-x0)/(last-row),(y1-y0)/(last-row),0,0);
@@ -127,24 +180,36 @@ function stairs(p,still){
       }
       limb(hx,hip,kneeX,kneeY,316,426);
       // Keep the boot rigid while the knee flexes over the next tread.
-      const boot=left?494:501,length=(sole-boot)*k;
+      const boot=left?494:501;
+      // The lower leg turns away from the viewer on the high tread.
+      const length=Math.min((sole-boot)*k,(fy-kneeY)*.75);
       const ankle=fx-sign*knee*B*.037;
       limb(kneeX,kneeY,ankle,fy-length,426,boot);
       ctx.save();ctx.translate(ankle,fy-length);
-      ctx.rotate(-sign*knee*.22);ctx.scale(k,k);
+      ctx.rotate(-sign*knee*.22);ctx.scale(k,length/(sole-boot));
       ctx.drawImage(art.hiker,src,boot,sw,sole-boot+7,-sw/2,0,sw,sole-boot+7);
       ctx.restore();
     }
-    ctx.translate(x,hip+15*k);ctx.rotate(stride*.073);
+    ctx.translate(x,hip+15*k);ctx.rotate(stride*.066);
     ctx.scale(k,k);ctx.translate(-145,-334);
     const arm=(left,angle)=>{
-      ctx.save();const pivot=left?70:220;
-      ctx.translate(pivot,172);ctx.rotate(angle);ctx.translate(-pivot,-172);
-      ctx.clip(new Path2D(left?'M0 112H86L56 250L61 332H0Z':'M205 117H290V328H222L225 237Z'));
-      ctx.drawImage(art.hiker,0,0);ctx.restore();
+      const pivot=left?70:220,elbow=left?46:244;
+      ctx.save();ctx.translate(pivot,172);ctx.rotate(angle);ctx.translate(-pivot,-172);
+      ctx.clip(new Path2D(left?'M0 107H91L77 239L65 340H0Z':'M200 110H290V340H222L219 252Z'));
+      ctx.drawImage(art.hiker,0,0,290,242,0,0,290,242);
+      ctx.translate(elbow,227);ctx.rotate(-angle*.56);ctx.translate(-elbow,-227);
+      ctx.drawImage(art.hiker,0,226,290,110,0,226,290,110);ctx.restore();
     };
-    arm(true,-.22*stride+.06*lift);arm(false,-.22*stride-.06*lift);
-    ctx.clip(new Path2D('M47 0H238V180L222 234L226 336L58 343L62 250L45 198Z'));
+    const look=still?0:ease(.80,.94,p)*(1-rest*.56);
+    arm(true,-.238*stride+.068);arm(false,-.238*stride-.068-.26*look);
+    ctx.save();
+    ctx.clip(new Path2D('M47 106H238V180L222 234L226 336L58 343L62 250L45 198Z'));
+    ctx.drawImage(art.hiker,0,0);ctx.restore();
+    // Rotate the hood against shoulder roll. Pack straps stay above the coat.
+    ctx.save();ctx.translate(146,110);ctx.rotate(-stride*.127+look*.163);
+    ctx.drawImage(art.hiker,74,0,141,122,-72,-110,141,122);ctx.restore();
+    ctx.translate(145,144);ctx.rotate(-.061*stride);ctx.translate(-145,-144);
+    ctx.clip(new Path2D('M90 143Q133 130 194 145L214 278Q145 303 83 281Z'));
     ctx.drawImage(art.hiker,0,0);ctx.restore();
     if(!still&&i>0&&f<.48){
       ctx.save();ctx.globalAlpha=.46*(1-f/.48);
