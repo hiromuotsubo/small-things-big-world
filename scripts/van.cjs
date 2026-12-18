@@ -28,6 +28,7 @@ function render(angle,side,face,bank){
     if(!fixed){
       const C=Math.cos(bank),S=Math.sin(bank);
       [y,h]=[y*C-(h-.091)*S,.091+(h-.091)*C+y*S];
+      h-=Math.abs(S)*(.091+.075*x);
       [ny,nz]=[ny*C-nz*S,ny*S+nz*C];
     }
     const X=c*x-s*y,Y=s*x+c*y,B=c*nx-s*ny,D=s*nx+c*ny;

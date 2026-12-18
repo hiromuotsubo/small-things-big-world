@@ -19,15 +19,16 @@ function bake(img){
       // The covered sides give way first. Juice pools at the low centre
       // of the exposed flesh, with a shallow crease along the cut edge.
       const side=Math.exp(-4.9*(b+.17)**2);
-      const pinch=t*(.066+.225*side+.018*a);
+      const pressure=t*(.76+.24*t);
+      const pinch=pressure*(.068+.242*side+.027*a+.018*Math.sin(9*b+2*a)*side);
       const u=a/(1-pinch),edge=Math.exp(-10*(b+.284)**2);
-      const pulp=t*(.052*z-.073*u*u+.028*edge*Math.cos(8*u));
+      const pulp=t*(.052*z-.073*u*u+.043*edge*Math.cos(8*u)+.019*t*side*Math.sin(15*u+4*b));
       const v=(b-pulp)/(1+t*.112);
       const X=(.5+.493*u)*img.width,Y=(.739+.687*v)*img.height;
       if(X<0||X>=img.width-1||Y<0||Y>=img.height-1)continue;
       const k=4*(Math.floor(X)+img.width*Math.floor(Y)),l=k+4*img.width;
       const f=X%1,g=Y%1;
-      const light=1+t*(.14*z-.39*side*Math.abs(u)**2-.075*edge+.034*Math.sin(17*u)*side);
+      const light=1+t*(.14*z-.39*side*Math.abs(u)**2-.075*edge+.066*Math.sin(15*u+4*b)*side+.15*t*edge*Math.exp(-130*(u+.07)**2));
       for(let i=0;i<4;i++){
         const up=src[k+i]*(1-f)+src[k+i+4]*f;
         const down=src[l+i]*(1-f)+src[l+i+4]*f;

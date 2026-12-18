@@ -210,7 +210,7 @@ function canal(p,still){
     ctx.beginPath();ctx.moveTo(-spread,-r*(1.86+age*4));
     ctx.quadraticCurveTo(0,r*(3.4-2.1*age),spread,-r*(1.86+age*4));ctx.stroke();
   }
-  ctx.shadowColor='#003643bb';ctx.shadowOffsetX=r*.2;ctx.shadowOffsetY=r*.2;ctx.shadowBlur=r*.28;
+  ctx.shadowColor='#003643bb';ctx.shadowOffsetX=r*.2*dpr;ctx.shadowOffsetY=r*.2*dpr;ctx.shadowBlur=r*.28*dpr;
   ctx.fillStyle=gradient(-r,0,r,0,'#773a16','#fff5cc','#fffae2','#cba16e','#713e21');
   ctx.strokeStyle='#89421f';ctx.lineWidth=r*.092;
   ctx.beginPath();ctx.moveTo(0,1.85*r);ctx.bezierCurveTo(-r,r,-r,-r,-r*.6,-r*1.5);ctx.lineTo(r*.6,-r*1.5);ctx.bezierCurveTo(r,-r,r,r,0,r*1.85);ctx.fill();ctx.stroke();

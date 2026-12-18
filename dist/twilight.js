@@ -5,9 +5,10 @@ const squeezes=[.027,.291,.555];
 function juiceSection(t,v){
   const age=Math.sqrt(v),released=t-.094*age;
   const flux=ease(.026,.072,released)*(1-ease(.106,.146,released));
-  const neck=ease(.27,.83,age)*(.42+.76*(1-flux));
+  // Surface tension holds the core together. Pinching starts at the tail.
+  const neck=ease(.31,.94,age)*(.19+.93*(1-flux));
   const radius=(.003+.012*flux)*(1+neck*Math.sin(246*released+1.4*age))/Math.sqrt(1+3.4*age);
-  return {radius:Math.max(0,radius),flux,drift:.025*age*Math.sin(134*released+2.3*age)*Math.sin(Math.PI*age)};
+  return {radius:Math.max(0,radius),flux,drift:.012*age*Math.sin(134*released+2.3*age)*Math.sin(Math.PI*age)};
 }
 function pourJuice(t,x,y,floor,U){
   const head=clamp((t-.026)/.094)**2,tail=clamp((t-.146)/.094)**2;
@@ -45,16 +46,35 @@ function pourJuice(t,x,y,floor,U){
   trace(shineLine,.6+.0023*U,'#fff7bfbd');
   ctx.restore();
 }
+function ripples(x,y,t,U){
+  ctx.save();
+  ctx.beginPath();ctx.rect(0,y-U*.035,w,h);ctx.clip();
+  for(let j=0;j<3;j++){
+    const f=(t-.12-.029*j)/.211;
+    if(f<=0||f>=1)continue;
+    const r=U*(.012+.35*f**.73);
+    ctx.globalAlpha=ease(0,.083,f)*(1-f)**1.6;
+    for(let k=0;k<6;k++){
+      const a=k*TAU/6+j*.68+.21*f;
+      const arc=curve(v=>[x+r*Math.cos(v),y+r*(.107*Math.sin(v)+.006*Math.sin(19*v+f*8))],a,a+.92,17);
+      trace(arc,1.4+U*.002,'#643d2369');
+      ctx.save();ctx.translate(0,-U*.0017);
+      trace(arc,.65+U*.0016,'#fff7c2');ctx.restore();
+    }
+  }
+  ctx.restore();
+}
 function sunset(p,still){
   const U=unit(),exit=ease(.809,.968,p);
-  const {x,y,W,H}=photo('blue',still?1:1+.046*p,.485,.73);
+  const {x,y,W,H}=photo('blue',still?1:1+.046*p,still?.485:.485+.373*ease(.806,1,p),.73);
   const horizon=y+.73*H,cx=w*.482;
   let pressure=0,fill=0;
   for(const start of squeezes){
     const t=p-start;
-    pressure+=ease(0,.095,t)*(1-ease(.117,.218,t));
+    pressure+=ease(0,.086,t)*(1-ease(.112,.213,t))
+      +.083*ease(.18,.226,t)*(1-ease(.226,.286,t));
     // Each pulse reaches the horizon after the fruit starts to compress.
-    fill+=ease(.093,.32,t)/3;
+    fill+=ease(.12,.32,t)/3;
   }
   if(fill>0){
     twilight??=arrivalPlate(art.dusk,(a,b)=>{
@@ -84,19 +104,17 @@ function sunset(p,still){
   const angle=-.094+.13*pressure+.038*fill;
   for(const start of squeezes){
     const t=p-start;
+    const surface=horizon+.049*U;
+    if(!still)ripples(cx,surface,t,U);
     if(t<.026||t>.272)continue;
     const origin=outlet+h*.61*exit;
-    const fall=horizon-origin;
-    pourJuice(t,cx,origin,horizon,U);
+    const fall=surface-origin;
+    pourJuice(t,cx,origin,surface,U);
     // Light spreading across the horizon starts at the impact point.
     const hit=ease(.119,.15,t)*(1-ease(.151,.251,t));
     if(hit>0){
       ctx.save();ctx.globalCompositeOperation='screen';
-      ctx.translate(cx,horizon);ctx.scale(1,.132);
-      const age=clamp((t-.119)/.132);
-      ctx.globalAlpha=hit*(1-age);
-      ctx.strokeStyle='#ffeaba';ctx.lineWidth=U*.009;
-      ctx.beginPath();ctx.arc(0,0,U*.34*Math.sqrt(age),0,TAU);ctx.stroke();
+      ctx.translate(cx,surface);ctx.scale(1,.132);
       ctx.globalAlpha=.88*hit;
       glow(0,0,U*(.081+.39*ease(.113,.255,t)),'#ffac3b');
       for(let j=0;j<11;j++){
@@ -113,7 +131,7 @@ function sunset(p,still){
         const [a,b,c]=dust[j+82],u=(t-.12-a*.038)/.092;
         if(u<0||u>1)continue;
         ctx.save();ctx.globalAlpha=(1-u)*.92;
-        dot(cx+(b-.5)*U*.28*u,horizon-U*(.032+.18*c)*u*(1-u),U*(.00087+.002*b),'#ffe89e');
+        dot(cx+(b-.5)*U*.28*u,surface-U*(.032+.18*c)*u*(1-u),U*(.00087+.002*b),'#ffe89e');
         ctx.restore();
       }
     }

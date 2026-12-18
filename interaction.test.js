@@ -170,3 +170,32 @@ test('本編に操作用のレイヤーを置かず、目次・音・前後移�
   assert.doesNotMatch(scripts,/installHandles|targetSpot|touchmove|setPointerCapture/);
   assert.match(read('main'),/addEventListener\('scroll',queue,\{passive:true\}\)/);
 });
+test('車体の沈みと揺り戻しは往復で同じ。正面を横切るときも接地範囲内',()=>{
+  const {chassis}=vm.runInNewContext(src+'\n;({chassis})');
+  const samples=Array.from({length:1001},(_,i)=>chassis(i/1000));
+  assert.ok(Math.min(...samples)<-.3&&Math.max(...samples)>.3);
+  assert.equal(Math.abs(samples[0])+Math.abs(samples.at(-1)),0);
+  for(let i=1000;i>=0;i--){
+    assert.equal(samples[i],chassis(i/1000));
+    assert.ok(Math.abs(samples[i])<=1);
+    if(i)assert.ok(Math.abs(samples[i]-samples[i-1])<.1);
+  }
+});
+test('チーズの穴と灯台が縦横の表示領域内に残る',()=>{
+  const eye=vm.runInNewContext(read('voyage')+'\n;cheeseWindow');
+  for(const [w,h] of [[320,720],[390,844],[768,1024],[1440,820],[844,390]]){
+    const [x,y,r]=eye(w,h);
+    assert.ok(x-r>0&&x+r<w&&y-r>0&&y+r<h);
+    const W=Math.max(w,h*1672/941),lamp=(w-W)*.676+.6715*W;
+    assert.ok(lamp>0&&lamp<w);
+  }
+});
+test('削り片の展開は羽ばたきの中立姿勢に接続する',()=>{
+  const poses=[];
+  const {swallow}=vm.runInNewContext(src+'\n'+read('tides')+'\n;({swallow})',{
+    TAU:2*Math.PI,ctx:{save(){},translate(){},rotate(){},restore(){}},art:{},
+    figurine:(_,pos)=>poses.push(pos)
+  });
+  for(let i=0;i<=25;i++)swallow(0,0,40,0,0,i/25);
+  assert.deepEqual(poses,[...Array.from({length:25},(_,i)=>i+125),50]);
+});

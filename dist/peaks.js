@@ -1,6 +1,6 @@
 // A single shaft runs along X. All transverse offsets are projected from
 // the same rotating section. The four tines go behind the coils edge-on.
-function windFork(angle,length,sway,endX,tension){
+function windFork(angle,length,sway,endX,tension,p){
   const c=Math.cos(angle),s=Math.sin(angle),r=Math.hypot(101*c,14*s);
   const steel=(y,t)=>gradient(0,y-t,0,y+t,
     '#433e3c','#f6f2e8','#938d87','#4c4544','#272425','#6b6462','#e7ded9','#302b29');
@@ -21,7 +21,11 @@ function windFork(angle,length,sway,endX,tension){
   ctx.globalAlpha=1;ctx.fillRect(-185,-115,471,230);
   ctx.fillStyle=gradient(209,0,455,0,'#2c1a08a6','#fffcf996','#f6fbff00','#29252966','#29252900');
   ctx.fillRect(200,-115,261,230);
-  for(let i=0;i<480;i++){
+  // The bent neck catches the broad softbox and a warm reflection from the strand.
+  const glint=358+93*s+36*Math.cos(2*angle);
+  ctx.fillStyle=gradient(glint-156,-36,glint+137,36,'#63411c00','#4225104c','#f5ffffb8','#c2e8ff23','#22253450','#38373900');
+  ctx.fillRect(164,-112,endX,224);
+  for(let i=0;i<270;i++){
     const [a,b,d]=dust[i];
     ctx.fillStyle=i%2?'#ffffff49':'#120e0c4d';
     ctx.fillRect(170+470*a,2*r*(b-.5),1+d*39,1);
@@ -40,7 +44,7 @@ function windFork(angle,length,sway,endX,tension){
     // Use the same section-normal for the reflected strip and the steel edge.
     ctx.fillStyle=steel(y,t);ctx.fill(tine);trace(tine,1.7,'#322b27');ctx.restore();
   }
-  woundPasta(angle,length,sway,tension);
+  woundPasta(angle,length,sway,tension,p);
   ctx.restore();
 }
 function reachPose(p,still){
@@ -78,7 +82,7 @@ function rescue(p,still){
   const recoil=still?0:Math.sin(55*(p-.39))*Math.exp(-17*Math.max(0,p-.39))*tension;
   const ax=gripX+sway+U*(.018*recoil),ay=home+offset;
   ctx.save();ctx.translate(ax,ay);ctx.scale(scale,scale);
-  windFork(length/(154*scale),length/scale,(gripX-ax)/scale,(w-ax)/scale+570,tension);
+  windFork(length/(154*scale),length/scale,(gripX-ax)/scale,(w-ax)/scale+570,tension,p);
   ctx.restore();
   // Both surfaces share the same table. Fit the high side to the left
   // edge and let the far ends run past the crop on portrait screens.
@@ -97,7 +101,8 @@ function rescue(p,still){
   if(footX>w*.551||footX<ledge){
     ctx.save();ctx.globalAlpha=1-hang;
     const bank=footX>ledge?base:top;
-    shade(gripX-199*k,bank,146*k,22*k,0,.68);
+    ground(gripX-169*k,bank,132*k,-.025);
+    shade(gripX-37*k,bank+5*k,232*k,24*k,.035,.28);
     shade(gripX-207*k,bank,64*k,9*k,0,.9);
     shade(gripX-76*k,bank+2*k,112*k,14*k,-.035,.7*(1-leg));ctx.restore();
   }
@@ -116,6 +121,7 @@ function rescue(p,still){
   // Grip is the origin of the Cycles plate, with boots 568 units below.
   figurine(art.grip,63*clamp((p-.125)/.875),8,154,200,k*750*154/200,.67,.104);
   ctx.restore();ctx.restore();
+  lens(.13);
 }
 
 // Model space for the jar is 836 by 470.5. The neck, contents and lip
@@ -298,7 +304,9 @@ function ski(p,still,entry=1){
       path.push({x:j.x-distance*t-15*t*(1-t),
         y:j.y+(bottom-j.y)*(.29*t+.71*t*t),wide});
     }
-    for(let i=0;i<1540;i++){
+    // Thin only the fine spray on small screens. Preserve the opaque core.
+    const grains=unit()<480?896:1540;
+    for(let i=0;i<grains;i++){
       const [a,b,c,d]=dust[i],t=wrap(a+p/flightTime),u=t*96,k=Math.floor(u);
       const j=path[k],next=path[k+1],f=u-k;
       const wide=j.wide+f*(next.wide-j.wide);
@@ -316,7 +324,7 @@ function ski(p,still,entry=1){
       }else{
         const tx=x0+spread*(54+95*t)-25*c*Math.sin(Math.PI*t);
         const ty=y0-18*d*Math.sin(Math.PI*t)+22*(c-.5)-23*d*(1-t)*wide;
-        ctx.globalAlpha=taper*wide*(.28+.66*c)*ease(0,.145,t);
+        ctx.globalAlpha=taper*wide*(.28+.66*c)*(grains<1540?1.32:1)*ease(0,.145,t);
         dot(tx,ty,.19+d**3*1.55,b>.28?'#fafdff':'#e3eeff');
       }
     }

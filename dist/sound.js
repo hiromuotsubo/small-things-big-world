@@ -143,6 +143,19 @@ function soundStudio(){
     tone(0,.19,126,.32,5,-82);tap(0,.31,330,.7,1.8);tap(.032,.52,1340,.8,.56);
     for(let i=0;i<49;i++)tap(.046+i*.008,.024,2600+1100*noise(),1,.13*(1-i/50));
   });
+  // A boot on soft cheese: two short impacts and the crumbs settling.
+  clip('landing',.238,({tap,tone})=>{
+    tap(0,.102,289,.82,.81);tone(.002,.106,152,.21,6,-57);
+    tap(.04,.084,470,1,.32);
+    for(let j=0;j<13;j++)tap(.039+j*.012,.027,1740+720*noise(),1.3,.12*(1-j/14));
+  });
+  clip('pulp',.204,({tap,tone})=>{
+    for(let i=0;i<18;i++){
+      const t=.139*(i/18)**1.4,a=.42+.57*Math.sin(Math.PI*i/18);
+      tap(t,.019,1100+560*noise(),1.27,.42*a);
+      tone(t,.024,381+184*noise(),.094*a,4,154,.003);
+    }
+  });
   clip('step',.2,({tap,tone})=>{
     tap(0,.079,402,1.4,.72);tap(.023,.111,1370,.95,.13);
     tone(.003,.09,186,.31,5,-33);tone(.011,.115,341,.084,7,-66);
@@ -165,11 +178,13 @@ function soundStudio(){
   });
   clip('splash',.41,({tone,tap})=>{
     tap(0,.23,1100,1,.55);
-    tone(.002,.124,304,.34,4,479,.002);
+    // Several unequal drops break the surface before the bubbles rise.
+    tap(.012,.116,510,.7,.79);tap(.047,.198,2850,.83,.32);
+    tone(.002,.053,283,.138,5,152,.002);
     for(let i=0;i<17;i++){
       const t=.008+.31*((1+noise())*.5)**1.8;
-      tone(t,.043+.014*noise(),706+noise()*488,.13*(1-t*2),5,586+255*noise());
-      tap(t,.033,2080+noise()*1200,1.1,.28*(1-t*2.5));
+      tone(t,.027+.011*noise(),753+noise()*494,.084*(1-t*2),5,323+255*noise());
+      tap(t,.042,2080+noise()*1200,1.1,.42*(1-t*2.5));
     }
   });
   clip('snap',.19,({tone,tap})=>{
@@ -202,7 +217,7 @@ function foleyScore(){
   mark(1,.43,'skid',.099,-.18,1.07);
   mark(1,.646,'snow',.19,-.4);mark(1,.729,'powder',.081,-.54,1.29);
   mark(2,.184,'strand',.084,.29,.96);mark(2,.388,'grip',.139,.3);
-  mark(2,.514,'strand',.107,.19,1.18);mark(2,.904,'step',.169,-.34,.81);
+  mark(2,.514,'strand',.107,.19,1.18);mark(2,.901,'landing',.154,-.34,.94);
   mark(3,.115,'tear',.144,-.24);mark(3,.592,'tear',.135,.06,1.15);
   for(let i=1;i<=15;i++){
     let lo=.083,hi=1;
@@ -218,10 +233,15 @@ function foleyScore(){
   }
   for(let i=0;i<5;i++)mark(6,(i*Math.PI+.47)/26,'grate',.094,i%2?-.13:.13,1-.024*i);
   for(const p of [.12,.32,.58,.79])mark(5,p,'leaf',.082,.47-p,.87+p*.3);
-  for(const p of [.26,.45,.61,.83])mark(6,p,'wing',.17,p-.11,1+p*.32);
+  for(const p of [.242,.439,.594])mark(6,p,'wing',.085,p-.11,1+p*.32);
+  mark(6,.51+.49*.42,'wing',.156,.12,.87);
+  mark(6,.51+.49*.82,'wing',.115,.69,1.04);
   mark(6,.52,'call',.022,.34,.88);
   mark(7,.023,'pull',.138,0,.82);mark(7,.498,'splash',.073,0,.71);
-  for(const [i,start] of squeezes.entries())mark(8,start+.12,'splash',.168,-.12+.12*i,.83+.12*i);
+  for(const [i,start] of squeezes.entries()){
+    mark(8,start+.026,'pulp',.079,-.036,1.06-.074*i);
+    mark(8,start+.12,'splash',.136,-.036,.87+.08*i);
+  }
   const notes=[1,1.12246,1.25992,1.49831,1.68179,1.25992,1.49831,2];
   for(const [i,ratio] of notes.entries()){
     const when=(i+.22)/9.6,pan=orion[i][0]*2.5;
@@ -405,7 +425,7 @@ function installSound(button){
     const crossed=score[id].filter(e=>cross(e)&&(e.k!=='resolve'||delta>0));
     if(!crossed.length)return;
     // Avoid unwinding a queue of missed sounds after jumps or a fast flick.
-    const priority=e=>e.k==='resolve'?3:['snow','splash','snap','pull','grip','tear'].includes(e.k)?2:1;
+    const priority=e=>e.k==='resolve'?3:['snow','splash','snap','pull','grip','tear','landing'].includes(e.k)?2:1;
     const target=crossed.reduce((best,e)=>priority(e)>priority(best)||
       (priority(e)===priority(best)&&Math.abs(e.p-p)<Math.abs(best.p-p))?e:best);
     for(const e of crossed){

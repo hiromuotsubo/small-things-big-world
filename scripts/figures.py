@@ -223,11 +223,13 @@ def climber(p):
     look=e(.13,.28,p)*(1-e(.7,.839,p))
     hang=e(.415,.55,p)*(1-e(.79,.897,p))
     step=e(.29,.434,p)*(1-e(.837,.976,p))
-    fall=e(.86,.9,p)*(1-e(.9,.978,p))
+    # Feet stay pinned. Knees compress after contact, then recover.
+    fall=e(.887,.924,p)*(1-e(.924,.976,p))
+    recover=sin(pi*e(.953,1,p))
     load=e(.3,.42,p)*(1-e(.42,.53,p))
     kick=sin(19*p-8)*hang
-    hip=V((-159-38*hang,310+28*fall+16*load-19*grip,0))
-    shoulder=hip+V((29-14*hang,-156-10*grip,0))
+    hip=V((-159-38*hang,310+48*fall-8*recover+16*load-19*grip,0))
+    shoulder=hip+V((29-14*hang+17*fall,-156-10*grip+6*fall,0))
     for side in [-1,1]:
         start=hip+V((side*13,0,side*35))
         if side<0:
@@ -382,18 +384,32 @@ def snowboard(p):
 
 def bird(j):
     # The hand wing trails the arm wing at both stroke reversals.
+    # A pair of rolled cocoa ribbons unwinds at the shoulder. The
+    # outer primaries are the last to emerge. Last pose matches bird 50.
+    opening=j>=125
+    f=(j-125)/25 if opening else 1
+    if opening:j=50
     bank=(j//25-2)*.33
     phase=(j%25)*T/24
     glide=j%25==24
     upper=.05 if glide else .19+.92*sin(phase)
     tip=.01 if glide else .12+1.09*sin(phase-.76)
     def rot(x,y,z):return V((x,y*cos(bank)-z*sin(bank),z*cos(bank)+y*sin(bank)))
+    def pigment(original,base):
+        if not opening or f>=1:return original
+        t=smooth(.25,1,f)
+        return ''.join('%02x'%round((1-t)*int(base[i:i+2],16)+t*int(original[i:i+2],16)) for i in (0,2,4))
     def wing(side,d):
         u=min(1,d/.47)
         v=max(0,(d-.47)/.53)
-        return rot(2+5*sin(u*2)-26*v**1.7,
+        extended=rot(2+5*sin(u*2)-26*v**1.7,
           side*(31*cos(upper)*u+42*cos(tip)*v),
           31*sin(upper)*u+42*sin(tip)*v)
+        if not opening:return extended
+        lift=smooth(.02+.26*d,.81+.19*d,f)
+        theta=d*4.3
+        curl=V((10-31*d,side*(5+10*sin(theta)),8*(1-cos(theta))))
+        return mix(curl,extended,lift)+V((0,0,27*sin(pi*lift)*d))
     for side in [-1,1]:
         for i in range(12):
             t=i/12
@@ -401,26 +417,29 @@ def bird(j):
             b=wing(side,.41+.59*t)
             a.x-=10-5*t
             b.x-=17*(1-t)
-            tube(a,b,5.3,1.6,'28212a' if i%2 else '312331',.36,roundness=.55)
+            tube(a,b,5.3,1.6,pigment('28212a' if i%2 else '312331','60321e' if i%2 else '49251a'),.36,roundness=.55)
         def cover(x,t):
             a=wing(side,t)
             a.x+=cos(T*x)*(13-7*t)*(1-t**3)
             a.z+=sin(T*x)*(4-3.5*t)
             return a,t,x
-        stage.grid(12,22,cover,'29232a')
-        tube(rot(-11,side*2,0),rot(-47,side*(10+5*cos(phase)*int(not glide)),2),6,1,'211a21',.46)
-    tube(rot(-25,0,0),rot(21,0,0),6,9,'231c20',1.16,roundness=.86)
-    ball(rot(14,0,-3),(9,8,7),'aa3416')
-    ball(rot(19,0,3),(9,7,8),'1d1a20')
-    tube(rot(22,0,3),rot(34,0,3),4,.4,'362322')
-    ball(rot(22,3,9),(1.8,1.8,1.8),'c8ac8b')
+        stage.grid(12,22,cover,pigment('29232a','68321f'))
+        fork=smooth(.32,.96,f)
+        tube(rot(-11,side*2,0),rot(-23-24*fork,side*(10+5*cos(phase)*int(not glide))*fork,2),6,1,pigment('211a21','48231c'),.46)
+    tube(rot(-25,0,0),rot(21,0,0),6,9,pigment('231c20','562718'),1.16,roundness=.86)
+    head=smooth(.27,.87,f)
+    ball(rot(11+3*head,0,-3),(9,8,7),pigment('aa3416','512214'))
+    ball(rot(11+8*head,0,3),(9,7,8),pigment('1d1a20','612e1b'))
+    if head>.001:
+        tube(rot(22,0,3),rot(22+12*head,0,3),4,.4,'362322')
+        ball(rot(11+8*head,3,9),(1.8*head,)*3,'c8ac8b')
 
 def run():
     import json
     poses=json.loads((OUT/'poses.json').read_text())
     # The fall has finer spacing than the approach.
     jobs=[
-        ('flight',(108,184,13,10,174,.54,.5),range(125),bird,9),
+        ('flight',(108,184,13,12,174,.54,.5),range(151),bird,9),
         ('climb',(172,224,8,8,750,.67,.104),[.125+.875*i/63 for i in range(64)],climber,10),
         ('ride',(224,178,8,8,503,.5,.864),[.29+.26*i/18 if i<18 else .55+.3*(i-18)/45 for i in range(64)],snowboard,10)]
     # Bake a few rows per render so the full walk never occupies the scene.

@@ -32,22 +32,30 @@ function glow(x,y,size,colour){
   light.addColorStop(0,colour);light.addColorStop(1,'#fff0');
   dot(x,y,size,light);
 }
-function paperEdge(next,t,up){
+function paperEdge(next,t){
   const edge=curve(a=>{
     const grain=rand(Math.floor(a*280))*h*.009+.005*h*Math.sin(46*a);
-    return [a*w,h*(up?1.18-1.41*t-.146*a:1.43*t-.18-.174*a)+grain];
+    return [a*w,h*(1.43*t-.18-.174*a)+grain];
   },0,1,280);
-  edge.lineTo(w,up?h+16:-16);edge.lineTo(0,up?h+16:-16);
+  edge.lineTo(w,-16);edge.lineTo(0,-16);
   ctx.save();ctx.globalAlpha=ease(0,.07,t)*(1-ease(.93,1,t));ctx.shadowColor='#3928148c';ctx.shadowBlur=18*dpr;
   trace(edge,7,'#f5dfc2');ctx.restore();
   ctx.clip(edge);
-  showView(next,1+.21*(1-t),.54,up?.08:.93);
+  showView(next,1+.21*(1-t),.54,.93);
   // Fibres at the tear have a short shadow inside the newly exposed layer.
   const alpha=Math.sin(Math.PI*t);
   if(alpha>0){
     ctx.globalAlpha=.37*alpha;
     trace(edge,18,'#613a1680');trace(edge,6,'#fff3d8');
   }
+}
+// Push through the hole under the traveller. On narrow screens the
+// near edge of the cheese is cropped, so use the smaller right-hand eye.
+function cheeseWindow(width,height){
+  const size=Math.max(.45*width,.594*height);
+  const near=.42*width-.285*size;
+  return near>.115*width?[near,.515*height+.211*size,.122*size]:
+    [.42*width-.067*size,.515*height+.426*size,.058*size];
 }
 function passage(id,t){
   const amount=ease(0,1,t),peak=Math.sin(Math.PI*amount);
@@ -91,7 +99,7 @@ function passage(id,t){
         const [a,b,c,d]=dust[i];
         ctx.globalAlpha=peak*peak*(.12+.74*d);
         dot(a*w,h*(1.005+.106*amount*(1+Math.sin(5*a+1))-1.25*amount+.112*b*b*peak),
-          .4+U*.011*c*c,'#f6fbff');
+          .4+U*.011*c*c,amount>.32+.33*c?'#ffe9ad':'#f6fbff');
       }
       ctx.globalAlpha=1;
       ctx.translate(0,-1.25*h*amount);
@@ -105,12 +113,33 @@ function passage(id,t){
       ctx.globalAlpha=ease(0,.24,t);ctx.fillRect(0,h*.89,w,h*.11+1);
       break;
     }
-    case 2:case 3:
-      showView(from,1+.52*amount,id===2?.337:.515,id===2?.48:.14);
-      ctx.save();paperEdge(to,amount,id===2);ctx.restore();
+    case 2:{
+      const [cx,cy,r]=cheeseWindow(w,h);
+      const zoom=1+2.25*amount;
+      const x=cx+Math.min((w*.47-cx)*amount,cx*(zoom-1));
+      const y=cy+(h*.55-cy)*amount;
+      ctx.drawImage(from,x-zoom*cx,y-zoom*cy,w*zoom,h*zoom);
+      const birth=ease(.08,.41,t),open=ease(.32,1,t);
+      if(birth<=0)break;
+      const radius=r*zoom*birth+Math.hypot(w,h)*open**1.91;
+      const hole=curve(f=>{
+        const a=f*TAU,d=radius*(1+.034*Math.cos(3*a)+.019*Math.sin(5*a));
+        return [x+d*Math.cos(a),y+.924*d*Math.sin(a)];
+      },0,1,96);
+      hole.closePath();
+      ctx.clip(hole);
+      showView(to,1+.37*(1-amount),.47,.86);
+      const shade=ctx.createRadialGradient(x,y,0,x,y,radius);
+      shade.addColorStop(0,'#4c260000');shade.addColorStop(.61,'#54290019');shade.addColorStop(1,'#371200da');
+      ctx.globalAlpha=1-open;ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+      break;
+    }
+    case 3:
+      showView(from,1+.52*amount,.515,.14);
+      ctx.save();paperEdge(to,amount);ctx.restore();
       for(let j=0;j<81;j++){
-        const [a,b,c,d]=dust[j],up=id===2;
-        const y=h*(up?1.18-1.41*amount-.146*a:1.43*amount-.18-.174*a);
+        const [a,b,c,d]=dust[j];
+        const y=h*(1.43*amount-.18-.174*a);
         ctx.save();ctx.translate(w*a+U*(b-.5)*.054*peak,y+U*(c-.4)*peak*.195);
         ctx.rotate(j+amount*9);ctx.globalAlpha=peak*.88;
         ctx.fillStyle=d>.5?'#e7bd8b':'#ffe9c7';ctx.fillRect(0,0,U*.018*c,U*.005);
@@ -125,11 +154,15 @@ function passage(id,t){
       const path=curve(x=>[w*x,edge(x)+U*peak*(.019*Math.sin(x*55)+.009*Math.sin(x*122))],0,1,175);
       path.lineTo(w,0);path.lineTo(0,0);path.closePath();
       ctx.save();ctx.clip(path);showView(to);ctx.restore();
-      for(let i=0;i<51;i++){
+      for(let i=0;i<33;i++){
         const [a,b,c,d]=dust[i],x=a+.12*peak*Math.sin(t*4+b*6);
         const width=U*(.035+.115*c)*peak;
         prop('maple',w*x,edge(x)+U*(d-.5)*.31,width,b*6+t*(2+c*4),.5,.5,.68+.3*Math.sin(i+t*6));
       }
+      // A single leaf rises in the van's wake and leads the eye to the blade.
+      const lift=ease(0,.74,t);
+      prop('maple',w*(.32+.41*lift-.18*peak),h*(.795-.42*lift-.27*peak),
+        U*.158*peak,amount*5.6,.48,.52,.35+.65*Math.abs(Math.cos(6*t)));
       break;
     }
     case 5:{
@@ -138,16 +171,19 @@ function passage(id,t){
       const canopy=curve(x=>[w*x,h*(1.38*amount-.19+.12*Math.sin(4*x)+.031*Math.cos(x*12))]);
       canopy.lineTo(w,0);canopy.lineTo(0,0);canopy.closePath();ctx.clip(canopy);
       showView(to,1+.14*(1-amount),.45,.7);ctx.restore();
-      for(let i=0;i<38;i++){
-        const [a,b,c,d]=dust[i],f=clamp((t-a*.33)/.65);
-        const x=w*(.11+b*.58+.34*f),y=h*(.84+.19*c-f*(.55+.48*d));
-        const L=U*(.021+.125*c*c)*Math.sin(Math.PI*f);
-        if(L<.2)continue;
-        const wings=ease(.31,.68,f);
-        ctx.globalAlpha=1-wings;
-        prop('leaf',x,y,L,f*6+i);
-        ctx.globalAlpha=wings;
-        swallow(x,y,L,f*17+a*6,-.79+.54*f,1);
+      // Catch the colour of the chocolate as each curled leaf passes edge-on.
+      for(let i=0;i<31;i++){
+        const [a,b,c,d]=dust[i],f=clamp((t-a*.26)/.74);
+        if(f<=0||f>=1)continue;
+        const arc=Math.sin(Math.PI*f);
+        const x=w*(.08+b*.78+(.51-b)*.57*f+.15*arc*Math.sin(f*5+i));
+        const y=h*(.87+.17*c-f*(.59+.18*d)-.39*arc*d);
+        const L=U*(.038+.116*c*c)*arc;
+        const curl=ease(.34,.69,f);
+        ctx.globalAlpha=1-curl;
+        prop('leaf',x,y,L,f*6+i,.5,.5,1-.88*curl);
+        ctx.globalAlpha=1;
+        if(curl>0)shaving(x,y,L*(.95-.36*curl),f*6+i,curl);
       }
       break;
     }
@@ -173,28 +209,41 @@ function passage(id,t){
       }
       break;
     case 7:{
-      showView(from,1+amount*2,.5,.57);
+      // The opening starts at the stern, then spreads up the waterway.
+      showView(from,1+amount*1.23,.5,.76);
       const span=amount*(w*.53+h*.064);
-      const ribbon=curve(a=>[w/2+span+peak*h*.034*Math.sin(6*a+6*t),h*a]);
+      const half=a=>span*(1-.62*(1-ease(.05,.81,t))*Math.abs(a-.79));
+      const centre=a=>w/2+peak*U*.042*Math.sin(6*a+6*t);
+      const ribbon=curve(a=>[centre(a)+half(a),h*a]);
       for(let i=60;i>=0;i--){
-        ribbon.lineTo(w/2-span+peak*h*.032*Math.sin(7*i/60-8*t),h*i/60);
+        ribbon.lineTo(centre(i/60)-half(i/60),h*i/60);
       }
       ribbon.closePath();
       trace(ribbon,1+U*.012*peak,'rgba(208,255,247,'+peak+')');
       ctx.clip(ribbon);showView(to,1+.12*(1-amount),.5,.38);
       break;
     }
-    case 8:
-      showView(from,1+.18*amount,.85,.74);
+    case 8:{
+      // Pan along the headland, matching the day and night beacons before dusk.
+      const W=Math.max(w,h*1672/941),H=W*941/1672;
+      const lamp=(w-W)*.676+.6715*W,level=(h-H)*.75+H*.658;
+      const dayX=w*.858,dayY=h*.73-.095*H*1.046;
+      const pan=ease(0,.505,t);
+      // Move the day lamp onto the night one, leaving enough bleed on all sides.
+      const dx=lamp-dayX,dy=level-dayY;
+      const zoom=1+pan*Math.max(.45,-dx/(w-dayX),dy/Math.max(1,dayY),-dy/(h-dayY));
+      ctx.drawImage(from,dayX*(1-zoom)+pan*dx,dayY*(1-zoom)+pan*dy,w*zoom,h*zoom);
       ctx.fillStyle=gradient(0,0,0,h,'#0b1346','#322668b0','#561042');
       ctx.globalAlpha=.89*peak;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1;
-      cross(.26,.89,1+.11*(1-amount),.66,.76);
+      cross(.445,.905);
+      ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=peak*ease(.41,.77,t);
+      glow(lamp,level,U*.064,'#ffbf65');ctx.restore();
       // Keep the horizon legible while its warm reflection cools.
-      const W=Math.max(w,h*1672/941),H=W*941/1672;
       const y=(h-H)*.75+H*.86;
       ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=peak**2*.44;
-      ctx.translate(w*.67,y);ctx.scale(1,.055);glow(0,0,w*.79,'#ff9759');ctx.restore();
+      ctx.translate(lamp,y);ctx.scale(1,.055);glow(0,0,w*.79,'#ff9759');ctx.restore();
       break;
+    }
     case 9:{
       const [x,y]=starPosition(7,w,h);
       showView(from,1+amount*3,x/w,y/h);

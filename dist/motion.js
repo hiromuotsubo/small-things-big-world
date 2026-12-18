@@ -38,7 +38,7 @@ function stage(name,focus=.5,zoom=1,track=0){
   const limit={slope:2.47,carton:2.53,brass:2.24,bare:2.16}[name];
   const W=Math.max(w,Math.min(h*1.776,w*limit))*zoom,H=W*941/1672;
   const x=(w-W)*focus;
-  const foreground=(name==='bare'||name==='brass')?Math.min(h*.173,Math.max(0,(h-H)*.51)):0;
+  const foreground=name==='carton'?Math.min(h*.133,Math.max(0,(h-H)*.51)):(name==='bare'||name==='brass')?Math.min(h*.173,Math.max(0,(h-H)*.51)):0;
   const y=(name==='slope'?Math.min(0,h-H):
     name==='bare'?Math.max(h*.074,h-H)+track*Math.min(0,.80*h-.84*H):
     Math.min(h-H,0)*(name==='carton'?1-.94*track:.33)+Math.max(0,h-H))-foreground;
@@ -80,8 +80,26 @@ function extendGround(paint){
   ctx.fillStyle=gradient(0,height*.35,0,-height,paint+'00',paint+'b5',paint);
   ctx.fillRect(0,-height-1,w,height*1.35+1);ctx.restore();
 }
+// Focus falloff on the two outer strips only. Reuse one low-resolution
+// surface instead of filtering the full viewport or reading pixels back.
+let lensTile;
+function lens(near,far=0){
+  lensTile??=document.createElement('canvas');
+  const g=lensTile.getContext('2d'),W=Math.ceil(w/3.4),H=Math.ceil(h*Math.max(near,far)/3.4);
+  if(lensTile.width!==W||lensTile.height!==H){lensTile.width=W;lensTile.height=H}
+  function band(depth,bottom){
+    if(!depth)return;
+    const y=bottom?h*(1-depth):0,height=h*depth;
+    g.drawImage(canvas,0,y*dpr,canvas.width,height*dpr,0,0,W,H);
+    for(let i=0;i<10;i++){
+      ctx.globalAlpha=.64*ease(0,1,(bottom?i:9-i)/9);
+      ctx.drawImage(lensTile,0,i*H/10,W,H/10,0,y+i*height/10,w,height/10+.3);
+    }
+  }
+  ctx.save();band(near,true);band(far,false);ctx.restore();
+}
 function ground(x,y,r,tilt=0){
-  shade(x+ r*.27,y,r*1.25,r*.24,tilt,.58);
+  shade(x+r*.35,y+r*.053,r*1.42,r*.242,tilt,.48);
   shade(x,y,r*.76,r*.105,tilt,.84);
 }
 
@@ -89,13 +107,19 @@ function ground(x,y,r,tilt=0){
 function arrivalPlate(image,arrival,softness){
   const plate=document.createElement('canvas'),mask=document.createElement('canvas');
   plate.width=1672;plate.height=941;
-  const W=mask.width=640,H=mask.height=360;
+  const W=mask.width=384,H=mask.height=216;
   const g=plate.getContext('2d'),m=mask.getContext('2d');
   const alpha=m.createImageData(W,H),times=new Float32Array(W*H);
   for(let i=0;i<times.length;i++)times[i]=arrival((i%W)/W,Math.floor(i/W)/H,i);
+  const inv=1/(2*softness),data=alpha.data;
+  let previous;
   return progress=>{
+    if(progress===previous)return plate;
+    previous=progress;
+    const head=progress+softness;
     for(let i=0;i<times.length;i++){
-      alpha.data[4*i+3]=255*ease(-softness,softness,progress-times[i]);
+      const f=(head-times[i])*inv;
+      data[4*i+3]=f<=0?0:f>=1?255:255*f*f*(3-2*f);
     }
     m.putImageData(alpha,0,0);
     g.globalCompositeOperation='copy';g.drawImage(image,0,0,1672,941);

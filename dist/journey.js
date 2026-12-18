@@ -46,6 +46,17 @@ function stairs(p,still){
   const y=813-846*open;
   const edge=Y=>Math.max(332,878-Y*.558);
 
+  // Occlusion follows the measured tread noses. Narrow in the distance.
+  for(const level of steps){
+    if(level<y+6)continue;
+    const left=edge(level)+9,right=1002,depth=3+level*.009;
+    ctx.save();ctx.globalAlpha=ease(8,47,level-y);
+    ctx.fillStyle=gradient(0,level-2,0,level+depth,'#fff4c754','#6b330438','#40160208');
+    ctx.fillRect(left,level-2,right-left,depth+2);
+    ctx.fillStyle=gradient(left,0,right,0,'#371a1050','#44270600','#491d0000','#46220044');
+    ctx.fillRect(left,level,right-left,depth*2);
+    ctx.restore();
+  }
   if(open<1){
     ctx.save();
     // Leave the fixed liner alone beyond the right seam. Its shadow
@@ -86,7 +97,14 @@ function stairs(p,still){
       const wind=(813-y)/(curl*.46);
       // Show the spiral at the free end and a contact shadow under the roll.
       shade((a+b)/2,y+11,(b-a)*.58,curl*.39,-.01,.58);
-      const flap=curve(t=>[a+(b-a)*t,y+5+9*Math.sin(5*t)+5*rand(~~(90*t))]);
+      const lip=t=>[a+(b-a)*t,y+5+9*Math.sin(5*t)+5*rand(~~(90*t))];
+      const rim=curve(lip,0,1,120);
+      trace(rim,8,'#60300fab');trace(rim,5.6,'#f6cb8c');
+      for(let j=0;j<156;j++){
+        const [m,n,r]=dust[j+41], [x,v]=lip(m);
+        trace(curve(t=>[x+(n-.4)*t*12,v+t*(2+7*r*r)],0,1,2),.47+n,j%3?'#ffe2abc9':'#68330d98');
+      }
+      const flap=curve(lip,0,1,120);
       flap.lineTo(b+4,y-curl*.63);
       flap.quadraticCurveTo((a+b)*.5,y-curl*1.25,a+9,y-curl*.58);flap.closePath();
       ctx.shadowOffsetY=7;ctx.shadowBlur=11;ctx.shadowColor='#391606b0';
@@ -113,11 +131,14 @@ function stairs(p,still){
       ctx.scale(.39,1);ctx.fillStyle=gradient(0,-curl*.36,0,curl*.36,'#553419','#a46936','#66340e');
       ctx.beginPath();ctx.ellipse(0,0,curl*.36,curl*.36,0,0,TAU);ctx.fill();
       ctx.rotate(-wind);
-      trace(curve(t=>[Math.cos(t*14)*curl*t*.33,Math.sin(t*14)*curl*t*.33]),3,'#edc58d');
+      const spiral=curve(t=>[Math.cos(t*14)*curl*t*.33,Math.sin(t*14)*curl*t*.33]);
+      trace(spiral,5,'#371b0d');trace(spiral,3,'#edc58d');trace(spiral,1,'#fff0b8');
       ctx.restore();
       ctx.restore();
     }
   }
+  // Reserve room underneath the lowest boot for the portrait caption.
+  extendGround('#c28a55');
   // The summit pennant unfurls as the first boot reaches the last tread.
   if(p>.78){
     const lift=ease(.78,.92,p),unfold=ease(.852,.98,p);
@@ -152,7 +173,7 @@ function stairs(p,still){
     ctx.globalAlpha=ease(0,.27,enter);
     // A broad cast shadow on the tread, then the two sharper sole contacts.
     for(const {fx,level,knee} of feet){
-      shade(fx+B*.1,level-2,B*.33,B*.086,-.055,.34-.16*knee);
+      shade(fx+B*.19,level-2,B*.45,B*.091,-.055,.44-.19*knee);
       shade(fx,level,B*.18,B*.047,0,.83*(1-knee));
     }
     const summit=Math.min(.998,.946+delay*.17);
@@ -170,6 +191,7 @@ function stairs(p,still){
     }
   }
   ctx.restore();
+  lens(.098,.086);
 }
 
 const routePoints=[[1260,416],[1212,450],[1110,464],[944,470],[825,480],[745,504],[725,529],
@@ -276,8 +298,9 @@ function wheelPhase(u){
 }
 function chassis(p){
   // Sample the recent curve in road coordinates, also when scrubbing back.
-  const roll=.24*drivePose(p).steer+.48*drivePose(p-.012).steer+.28*drivePose(p-.025).steer;
-  return ease(.175,.32,p)*(1-ease(.84,1,p))*roll;
+  const load=t=>drivePose(p-t).steer;
+  const roll=.19*load(0)+.41*load(.011)+.34*load(.022)+.18*load(.033)-.12*load(.056);
+  return ease(.175,.32,p)*(1-ease(.84,1,p))*Math.max(-1,Math.min(1,roll));
 }
 function road(p,still){
   const laid=ease(0,.836,p);
@@ -320,6 +343,7 @@ function road(p,still){
     ctx.restore();
   }
   ctx.restore();
+  lens(.124);
 }
 
 let carpet;
@@ -371,6 +395,7 @@ function autumn(p,still){
     ctx.restore();
   }
   ctx.restore();
+  lens(.127);
 }
 
 // Orthographic miniature. Resolve the same 3-D wheelbase into the road,
@@ -392,7 +417,8 @@ function projectVan(x,y,B,dx,dy,steer,phase){
   shade(x,y-B*.015,B*(.53-.22*s),B*(.075+.07*s),depth*c*s,.8);
   ctx.save();ctx.translate(x,y);ctx.scale(B,B);
   for(const a of axles)for(const b of [-.18,.18]){
-    shade(c*a-s*b,depth*(s*a+c*b),.125,.035,c*s*.28,.85);
+    shade(c*a-s*b,depth*(s*a+c*b),.121,.035,c*s*.28,.76+.19*Math.sign(b)*steer);
+    shade(c*a-s*b,depth*(s*a+c*b),.067,.018,c*s*.28,.93);
   }
   const W=1.24,H=W*144/176;
   function yaw(row){

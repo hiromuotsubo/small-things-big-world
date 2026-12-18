@@ -168,9 +168,12 @@ test('操作するまで無音。音源はオフラインで生成でき、全10
   }
   assert.deepEqual(Array.from(score[1],e=>e.k),['powder','powder','skid','snow','powder']);
   assert.ok(score[1][0].p>.131&&score[1][0].p<.3);
-  assert.deepEqual(Array.from(score[2],e=>e.k),['strand','grip','strand','step']);
+  assert.deepEqual(Array.from(score[2],e=>e.k),['strand','grip','strand','landing']);
   assert.ok(score[2][0].p>.1&&score[2][0].p<.383);
-  assert.equal(score[8].length,3);assert.equal(score[9].length,17);
+  assert.deepEqual(Array.from(score[8],e=>e.k),['pulp','splash','pulp','splash','pulp','splash']);
+  for(let i=0;i<6;i+=2)assert.ok(Math.abs(score[8][i+1].p-score[8][i].p-.094)<1e-6);
+  assert.ok(score[6].some(e=>e.k==='wing'&&e.p===.51+.49*.42));
+  assert.equal(score[9].length,17);
   assert.equal(score[9].filter(e=>e.k==='snap').length,8);
   assert.equal(score[9].filter(e=>e.k==='star').length,8);
   assert.equal(score[9].at(-1).k,'resolve');

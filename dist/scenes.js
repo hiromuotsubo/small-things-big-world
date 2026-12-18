@@ -4,9 +4,12 @@ const art={};
 const TAU=2*Math.PI;
 let w,h,dpr;
 function size(){
+  const mobile=matchMedia('(pointer:coarse)').matches;
+  const limit=mobile?2100000:3400000;
   w=canvas.clientWidth; h=canvas.clientHeight;
-  dpr=Math.min(devicePixelRatio,2,Math.sqrt(3400000/(w*h)));
-  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  dpr=Math.min(devicePixelRatio,2,Math.sqrt(limit/(w*h)));
+  if(canvas.width!==Math.round(w*dpr))canvas.width=Math.round(w*dpr);
+  if(canvas.height!==Math.round(h*dpr))canvas.height=Math.round(h*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
 }
 function dot(x,y,r,col){

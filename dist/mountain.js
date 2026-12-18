@@ -14,7 +14,8 @@ function ridgeY(x){
 function makeSnow(){
   const layer=document.createElement('canvas'), mask=document.createElement('canvas');
   layer.width=art.winter.width;layer.height=art.winter.height;
-  const width=mask.width=640,height=mask.height=360;
+  const width=mask.width=400,height=mask.height=225;
+  const {sin,cos,min,sqrt}=Math;
   const image=layer.getContext('2d'),alpha=mask.getContext('2d');
   const pixels=alpha.createImageData(width,height);
   const onset=new Float32Array(width*height);
@@ -23,16 +24,22 @@ function makeSnow(){
     const u=x/width,top=ridgeY(u);
     for(let y=0;y<height;y++){
       const i=x+y*width,v=y/height;
-      weight[i]=ease(top-.044,top+.018,v);
-      // Multiple spatial scales break up the thaw line and feather the valleys.
-      const drift=.047*Math.sin(x*.074+Math.sin(y*.09)*2)*Math.cos(y*.138)
-        +.028*Math.sin((x+y)*.28)*Math.sin(y*.37)+.035*(rand(i)-.5);
-      onset[i]=.022+Math.min(.70,Math.hypot((u-.778)*.93,(v-.335)*.95)+drift);
+      if(v<top-.044)continue;
+      const f=min(1,(v-top+.044)/.062);
+      weight[i]=255*f*f*(3-2*f);
+      const drift=.047*sin(u*47+sin(v*32)*2)*cos(v*50)
+        +.028*sin(u*179+v*101)*sin(v*133)+.035*(rand(i)-.5);
+      onset[i]=.022+min(.70,sqrt(((u-.778)*.93)**2+((v-.335)*.95)**2)+drift);
     }
   }
+  let previous;
+  const data=pixels.data;
   return p=>{
+    if(p===previous)return layer;
+    previous=p;
     for(let i=0;i<weight.length;i++){
-      if(weight[i])pixels.data[4*i+3]=255*weight[i]*ease(0,.265,p-onset[i]);
+      const f=(p-onset[i])/.265;
+      data[4*i+3]=f<=0?0:f>=1?weight[i]:weight[i]*f*f*(3-2*f);
     }
     alpha.putImageData(pixels,0,0);
     image.globalCompositeOperation='copy';
@@ -62,7 +69,7 @@ function mountain(p,still){
     ctx.drawImage(ridge,0,0,ridge.width,ridge.height*.25,0,0,W,Y+2);ctx.restore();
   }
   ctx.drawImage(ridge,X,Y,W,H);
-  if(p>0){
+  if(p>.018){
     snowLayer??=makeSnow();
     ctx.drawImage(snowLayer(p),X,Y,W,H);
   }

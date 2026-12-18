@@ -24,7 +24,7 @@ async function pack(key,name,W,H,n,m,w,h,columns,count){
   fs.writeFileSync('dist/art/'+name+'.webp',dest.toBuffer('image/webp',85));
 }
 (async()=>{
-  await pack("flight","swallow",108,184,13,10,96,164,13,125);
+  await pack("flight","swallow",108,184,13,12,96,164,13,151);
   await pack('climb','grip',172,224,8,8,154,200,8,64);
   await pack('ride','carve',224,178,8,8,204,162,8,64);
   await pack('walk','stride',98,180,10,6,72,132,23,483);

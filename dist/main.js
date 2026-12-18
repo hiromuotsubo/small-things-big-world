@@ -22,7 +22,7 @@ const intro=$('#intro'),startTime=performance.now();
 const title=$('#coverTitle'),mark=$('#intro .emblem'),meter=$('.meter');
 title.innerHTML=$('h1').innerHTML=wordmark();
 $('#heading').innerHTML=caption('Scene Index');
-title.querySelectorAll('path').forEach((path,i)=>path.style.setProperty('--delay',i*24+'ms'));
+title.querySelectorAll('path').forEach((path,i)=>path.style.setProperty('--delay',i*17+'ms'));
 
 let revealed=false,painted=false,skip=false;
 const entryEvents=new AbortController();
@@ -37,14 +37,14 @@ function completeEntry(){
 function reveal(){
   if(revealed)return;
   if(skip||reduced.matches||!intro.animate||current!==0)return completeEntry();
-  const timing={duration:1070,easing:'cubic-bezier(.68,0,.25,1)',fill:'forwards'};
+  const timing={duration:880,easing:'cubic-bezier(.68,0,.25,1)',fill:'forwards'};
   // The period is a small window. Its centre stays fixed while the type
   // and the spoon travel to the positions they occupy in the first scene.
   const dot=title.querySelector('.seed').getBoundingClientRect();
   const x=dot.left+dot.width/2,y=dot.top+dot.height/2;
   const r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
   const circle=size=>'circle('+size+'px at '+x+'px '+y+'px)';
-  const windowIn=$('main').animate([{clipPath:circle(0)},{clipPath:circle(r+1)}],timing);
+  const windowIn=$('main').animate([{clipPath:circle(dot.width*.47)},{clipPath:circle(r+1)}],timing);
   for(const [source,destination] of [[title,$('h1')],[mark,$('#home .emblem')]]){
     const a=source.getBoundingClientRect(),b=destination.getBoundingClientRect();
     source.style.transformOrigin='0 0';
@@ -63,7 +63,11 @@ function finishIntro(){
   meter.setAttribute('aria-valuenow','100');
   intro.style.setProperty('--loaded',1);
   if(skip||reduced.matches)return completeEntry();
-  setTimeout(reveal,Math.max(0,1450-(performance.now()-startTime)));
+  // The cover is already painted. Warm the snow field off the first scroll.
+  if(window.requestIdleCallback)window.requestIdleCallback(()=>{
+    if(current===0&&ready(0)&&!snowLayer)snowLayer=makeSnow();
+  });
+  setTimeout(reveal,Math.max(0,960-(performance.now()-startTime)));
 }
 function skipEntry(event){
   if(event.type==='keydown'&&!['Tab','Enter',' ','Escape','Home','End','PageDown','PageUp','ArrowDown','ArrowUp','ArrowRight','ArrowLeft'].includes(event.key))return;
@@ -140,16 +144,21 @@ function render(now){
   previousTick=now;
   const delta=wrap(position-(lastPosition??position)+.5)-.5;
   if(!steering&&!reduced.matches&&!touch.matches&&Math.abs(delta)<.065&&Math.abs(delta)*length>1){
-    lastPosition=wrap(position-Math.sign(delta)*Math.min(.009,Math.abs(delta)*Math.exp(-dt/43)));
+    lastPosition=wrap(position-Math.sign(delta)*Math.min(.0065,Math.abs(delta)*Math.exp(-dt/36)));
     queue();
   }else lastPosition=wrap(position);
   previousRange=length;
   const {id,p,fade,neighbor,fraction}=locate(lastPosition,reduced.matches);
   keepNearby(id);
   loadScene(id);
-  if(!ready(id))return;
-  if(fraction>.08)loadScene(id+1);
-  if(fraction<.4)loadScene(id-1);
+  // Fetch in the direction of travel even if the current scene is still decoding.
+  if(!ready(id)){
+    if(fade>0)loadScene(neighbor);
+    else if(delta&&painted)loadScene(id+Math.sign(delta));
+    return;
+  }
+  if(fraction>.08||delta>0)loadScene(id+1);
+  if(fraction<.4||delta<0)loadScene(id-1);
   if(selecting&&id!==selecting.id)selecting=null;
   if($('#status').textContent)$('#status').textContent='';
   if(id!==current){
@@ -164,6 +173,10 @@ function render(now){
   $('main').classList.toggle('light',!nightWindow&&[0,3,4,5,6].includes(id));
   $('main').classList.toggle('dark',id!==0||nightWindow);
   sceneTitle.style.opacity=fadeText;
+  // Rise through the baseline on arrival and lift out on departure.
+  const drift=(1-fadeText)*(fraction<.5?1:-1);
+  sceneTitle.style.transform=drift?'translateY('+(drift*.37)+'em)':'';
+  sceneTitle.style.clipPath=drift?'inset('+Math.max(0,-drift*64)+'% -12% '+Math.max(0,drift*64)+'% -12%)':'';
   $('h1').style.opacity=id?0:(1-ease(.025,.29,p))*(mix&&fraction<seam?ease(.81,1,t):fadeText);
   hint.hidden=!(id===0&&p<.21&&fadeText>.7&&!nightWindow);
   if(mix)passage(fraction<.5?neighbor:id,t);
@@ -218,7 +231,7 @@ function travel(dir){
     const b=dir>0?Math.min(end,points[i+1]):Math.max(end,points[i+1]);
     if((b-a)*dir<=0)continue;
     const join=dir>0?id:target;
-    const span=join===0?1060:740;
+    const span=join===0?1060:[2,5,8].includes(join)?920:740;
     const ms=i===1?span*Math.sqrt(Math.abs(b-a)/(2*half)):
       (join===9?1570:870)*Math.sqrt(Math.abs(b-a)*total);
     steps.push({a,b,ms});

@@ -12,7 +12,7 @@ const collection=[
 ];
 const label=n=>String(n).padStart(2,'0');
 function assetUrl(name){return window.embeddedArt?.[name]??('art/'+name+'.webp')}
-const postcards=[.42,.362,.596,.398,.638,.51,.49,.265,.355,.974];
+const postcards=[.42,.362,.596,.398,.638,.51,.698,.265,.454,.974];
 const descriptions=[
   'A silver sieve dusts the mountain and a tiny red cabin with sugar.',
   'A glass jar tips. A tiny snowboarder tumbles in the falling powder.',

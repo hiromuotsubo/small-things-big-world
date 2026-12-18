@@ -3,7 +3,7 @@ function coilFrames(angle){
   const position=wrap(angle/TAU)*96;
   return {first:Math.floor(position)%96,next:(Math.floor(position)+1)%96,mix:position%1};
 }
-function woundPasta(angle,length,sway,tension){
+function woundPasta(angle,length,sway,tension,p){
   const {first,next,mix}=coilFrames(angle);
   function tile(i){
     ctx.drawImage(art.coils,i%12*288,Math.floor(i/12)*243,288,243,-256,-216,512,432);
@@ -14,9 +14,13 @@ function woundPasta(angle,length,sway,tension){
   const L=length+167;
   // As the strand takes the load, the free end stops wavering.
   const loose=(1-tension)*ease(170,410,L);
+  // Damped transverse waves travel from the hand towards the tines.
+  const kick=(age,t)=>age>0?Math.sin(98*age)*Math.exp(-26*age)*Math.sin(Math.PI*t):0;
   const at=t=>{
     const ripple=loose*(13*Math.sin(angle*1.25-4*t)+sway*.48);
-    const bow=(ripple+.036*sway)*Math.sin(Math.PI*t);
+    const delay=.056*(1-t);
+    const wave=39*kick(p-.397-delay,t)-53*kick(p-.898-delay,t);
+    const bow=(ripple+.036*sway)*Math.sin(Math.PI*t)+wave;
     return [(sway*t+bow)*ease(30,150,L*t),L*t];
   };
   const pieces=Math.ceil((L-38)/19);

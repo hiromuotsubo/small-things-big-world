@@ -51,7 +51,7 @@ dialog::backdrop{background:#081724a8;backdrop-filter:blur(9px)}
  #home svg{width:56px}
  #scroll{bottom:68px;letter-spacing:.1em;font-size:10px}
  footer{bottom:calc(env(safe-area-inset-bottom) + 3vh)}
- h2{font-size:22px}.shade{background:linear-gradient(transparent 65%,#08141ca8 90%,#08141cca)}
+ h2{font-size:22px}.shade{background:linear-gradient(transparent 73%,#08141c83 90%,#08141cd1)}
 }
 @media(max-height:480px){header{padding-top:max(6px,env(safe-area-inset-top))}footer{bottom:max(12px,env(safe-area-inset-bottom))}h2{font-size:20px}#home svg{width:40px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -126,7 +126,7 @@ main.light header{color:var(--ink);background:none}
 main header{transition:color .24s}
 main header::before{content:"";position:absolute;inset:0 0 auto;height:calc(100% + 7vh);z-index:-1;pointer-events:none;background:linear-gradient(#081218aa,transparent);opacity:0;transition:opacity .26s}
 main.dark:not(.light) header::before{opacity:1}
-@media(pointer:coarse){button{touch-action:manipulation}body{height:7870svh}}
+@media(pointer:coarse){button{touch-action:manipulation}body{height:7950svh}}
 
 
 dialog[open] .choices button{animation:mount .4s calc(.023s * var(--order)) backwards}
