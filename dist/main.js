@@ -36,25 +36,46 @@ function completeEntry(){
 }
 function reveal(){
   if(revealed)return;
-  if(skip||reduced.matches||!intro.animate||current!==0)return completeEntry();
-  const timing={duration:880,easing:'cubic-bezier(.68,0,.25,1)',fill:'forwards'};
-  // The period is a small window. Its centre stays fixed while the type
-  // and the spoon travel to the positions they occupy in the first scene.
-  const dot=title.querySelector('.seed').getBoundingClientRect();
-  const x=dot.left+dot.width/2,y=dot.top+dot.height/2;
-  const r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
-  const circle=size=>'circle('+size+'px at '+x+'px '+y+'px)';
-  const windowIn=$('main').animate([{clipPath:circle(dot.width*.47)},{clipPath:circle(r+1)}],timing);
-  for(const [source,destination] of [[title,$('h1')],[mark,$('#home .emblem')]]){
-    const a=source.getBoundingClientRect(),b=destination.getBoundingClientRect();
-    source.style.transformOrigin='0 0';
-    const offset='translate('+(b.left-a.left)+'px,'+(b.top-a.top)+'px)';
-    source.animate([{transform:'none'},{transform:offset+' scale('+b.width/a.width+')'}],
-      {...timing,easing:'cubic-bezier(.34,.03,.1,1)'});
+  if(skip||reduced.matches||current!==0)return completeEntry();
+  // Keep the bowl centred on the sieve rim as the handle levels out.
+  // The same canvas then releases the first grains above the ridge.
+  const p=locate(lastPosition).p,frame=mountainFrame(p,false);
+  const [x,y,angle]=sievePose(p,false,frame);
+  const bowl=mark.getBoundingClientRect(),a=title.getBoundingClientRect(),b=$('h1').getBoundingClientRect();
+  const dx=x+.14*frame.width*Math.sin(angle)-bowl.left-bowl.width*31/110;
+  const dy=y-.14*frame.width*Math.cos(angle)-bowl.top-bowl.height*45/70;
+  // The pennant extends further above the rim than the sugar does.
+  const clearance=bowl.top+bowl.height*45/70+dy-(frame.tall?b.bottom+8:8);
+  const scale=Math.min(.71*frame.width,clearance*2.46)/bowl.width;
+  mark.style.transformOrigin='28.182% 64.286%';
+  title.style.transformOrigin='0 0';
+  const main=$('main');
+  intro.dataset.developing='true';
+  main.style.clipPath='none';
+  const start=performance.now();
+  let tick;
+  function develop(now){
+    const t=clamp((now-start)/1280),move=ease(0,.44,t);
+    const type=frame.tall?ease(0,.35,t):ease(.025,.57,t);
+    if(t>=1||reduced.matches||current!==0)return completeEntry();
+    main.style.opacity=ease(.12,.51,t);
+    main.style.setProperty('--controls',ease(.53,.82,t));
+    mark.style.transform='translate('+dx*move+'px,'+dy*move+'px) rotate('+
+      (.31+angle)*move+'rad) scale('+(1+(scale-1)*move)+')';
+    mark.style.opacity=1-ease(.34,.51,t);
+    title.style.transform='translate('+(b.left-a.left)*type+'px,'+(b.top-a.top)*type+
+      'px) scale('+(1+(b.width/a.width-1)*type)+')';
+    meter.style.opacity=1-ease(0,.18,t);
+    if(t>.16)mountain(p,false,t);
+    tick=requestAnimationFrame(develop);
   }
-  meter.animate([{opacity:1},{opacity:0,transform:'translateY(6px)'}],{duration:255,fill:'forwards'});
-  entryEvents.signal.addEventListener('abort',()=>windowIn.cancel(),{once:true});
-  windowIn.onfinish=completeEntry;
+  main.style.opacity=0;
+  tick=requestAnimationFrame(develop);
+  entryEvents.signal.addEventListener('abort',()=>{
+    cancelAnimationFrame(tick);
+    for(const key of ['opacity','clip-path','--controls'])main.style.removeProperty(key);
+    queue();
+  },{once:true});
   addEventListener('resize',completeEntry,{once:true,signal:entryEvents.signal});
 }
 function finishIntro(){
@@ -179,6 +200,7 @@ function render(now){
   sceneTitle.style.clipPath=drift?'inset('+Math.max(0,-drift*64)+'% -12% '+Math.max(0,drift*64)+'% -12%)':'';
   $('h1').style.opacity=id?0:(1-ease(.025,.29,p))*(mix&&fraction<seam?ease(.81,1,t):fadeText);
   hint.hidden=!(id===0&&p<.21&&fadeText>.7&&!nightWindow);
+  if(!revealed&&intro.dataset.developing&&id===0&&!mix)return;
   if(mix)passage(fraction<.5?neighbor:id,t);
   else drawScene(id,p,reduced.matches);
   ambience.update(id,p,fraction,reduced.matches);

@@ -51,19 +51,29 @@ function makeSnow(){
 }
 
 function mountainFrame(p,still){
-  const tall=w/h<.8;
+  const tall=w/h<=.8;
   const base=Math.max(w*941/1672,h*(tall?.66:1));
   const H=base*(still?1:1+.22*ease(.15,1,p)), W=H*1672/941;
   const X=Math.max(w-W,Math.min(0,w*(tall?.68:.744)-W*.778));
   const Y=h-H+(H-base)*.53+Math.max(0,base-h)*.68;
   const peakX=X+.778*W,peakY=Y+H*.34;
-  const width=tall?Math.min(w*.96,h*.53):Math.min(h*.78,w*.65);
+  // Clear the title on tall phones and the sound switch on short screens.
+  const width=tall?Math.min(w*.96,h*.53,(.18*h-.116*w)/.279):
+    Math.min(h*.78,w*.65,Math.max(.48*h,(peakY-.073*h-61)/.28));
   return {tall,base,X,Y,W,H,peakX,peakY,width};
 }
 let snowLayer;
-function mountain(p,still){
+function sievePose(t,still,{peakX,peakY,width,tall}){
+  const swing=still?0:Math.sin(t*38),lift=still?0:ease(.72,.95,t);
+  const sweep=still?0:ease(.04,.63,t);
+  const x=peakX+width*(swing*.044-.17*sweep)-Math.max(0,peakX+.168*width-w)*(1-lift)+(w-peakX+width*.46)*lift;
+  const offset=tall?.118:.049+.039*ease(360,780,h);
+  const y=peakY-h*offset+width*(.018*Math.cos(76*t)+.08*sweep-.17*lift);
+  return [x,y,-.035+.02*swing];
+}
+function mountain(p,still,entry=1,frame=mountainFrame(p,still)){
   const {ridge,spoon}=art;
-  const {tall,X,Y,W,H,peakX,peakY,width}=mountainFrame(p,still);
+  const {X,Y,W,H,width}=frame;
   if(Y>0){
     ctx.save();ctx.translate(X,Y+1);ctx.scale(1,-1);
     ctx.drawImage(ridge,0,0,ridge.width,ridge.height*.25,0,0,W,Y+2);ctx.restore();
@@ -87,19 +97,15 @@ function mountain(p,still){
     ctx.restore();
   }
   if(p>=.98)return;
-  function pose(t){
-    const swing=still?0:Math.sin(t*38),lift=still?0:ease(.72,.95,t);
-    const sweep=still?0:ease(.04,.63,t);
-    const x=peakX+width*(swing*.044-.17*sweep)-Math.max(0,peakX+.168*width-w)*(1-lift)+(w-peakX+width*.46)*lift;
-    const y=peakY-h*(tall?.118:.088)+width*(.018*Math.cos(76*t)+.08*sweep-.17*lift);
-    return [x,y,-.035+.02*swing];
-  }
+  const pose=t=>sievePose(t,still,frame);
   const t=still?.23:p;
   const grain=Math.max(.52,width/590);
   ctx.save();
   // Each grain keeps its own release point even after the spoon moves away.
+  const fall=ease(.43,1,entry);
   for(const [a,b,c,d] of dust){
-    const age=(a+t*5)%1, born=t-age*.2;
+    const age=(a+t*5+fall)%1, born=t-age*.2;
+    if(age>fall)continue;
     if(born>.78)continue;
     const [cx,cy,angle]=pose(born);
     const offset=(b-.5)*.202*width;
@@ -114,6 +120,7 @@ function mountain(p,still){
   ctx.restore();
   const [x,y,angle]=pose(t);
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+  ctx.globalAlpha=ease(.28,.51,entry);
   ctx.drawImage(spoon,-.198*width,-.296*width,width,width*spoon.height/spoon.width);
   ctx.restore();
 }

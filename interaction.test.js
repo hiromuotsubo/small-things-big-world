@@ -208,3 +208,40 @@ test('紅葉前後の空を同じ緑にそろえ、金属、枝、鉛筆と透�
   assert.deepEqual(Array.from(pixels),[...background.flatMap(()=>[173,182,126,191]),...details]);
   assert.equal(preparePlate('chocolate',pixels),pixels);
 });
+test('段ボールとテープの背景は撮影差を吸収し、繊維とタイヤを変えない',()=>{
+  const {studioKey,backdrops}=vm.runInNewContext(src+'\n;({studioKey,backdrops})');
+  for(const [name,a,b,detail] of [
+    ['carton',[149,216,223],[139,202,206],[239,185,126]],
+    ['bare',[253,214,106],[250,203,88],[54,44,40]]
+  ]){
+    const data=new Uint8ClampedArray([...a,253,...b,255,...detail,245]);
+    studioKey(data,backdrops[name]);
+    assert.deepEqual([...data],[...backdrops[name],253,...backdrops[name],255,...detail,245]);
+  }
+});
+test('各削り片は刃の動く間に離れ、切削量は逆再生でも同じ',()=>{
+  const {releaseTime,chocolateWear,pencilFeed}=vm.runInNewContext(src+'\n'+read('tides')+
+    '\n;({releaseTime,chocolateWear,pencilFeed})');
+  const births=Array.from({length:30},(_,i)=>releaseTime(i));
+  assert.equal(new Set(births).size,30);
+  for(const t of births){
+    assert.ok(Math.abs(Math.sin(t*26))>.3);
+    assert.ok(chocolateWear(t+.004)>chocolateWear(t-.004));
+  }
+  for(const wear of [chocolateWear,pencilFeed]){
+    const cuts=Array.from({length:1001},(_,i)=>wear(i/1000));
+    assert.equal(cuts[0],0);assert.equal(cuts.at(-1),1);
+    for(let i=1000;i>0;i--){
+      assert.equal(wear(i/1000),cuts[i]);
+      assert.ok(cuts[i]>=cuts[i-1]);
+    }
+  }
+});
+test('スプーンと粉糖の落下口は縦長・横長ともに山頂上に収まる',()=>{
+  for(const [w,h] of [[375,738],[430,932],[1440,810],[844,390]]){
+    const {mountainFrame,sievePose}=vm.runInNewContext(src+'\n'+read('mountain')+'\n;({mountainFrame,sievePose})',{w,h});
+    const frame=mountainFrame(.002,false),[x,y]=sievePose(.002,false,frame);
+    assert.ok(y>frame.width*.24&&y<frame.peakY);
+    assert.ok(x>0&&x<w&&Math.abs(x-frame.peakX)<frame.width*.01);
+  }
+});

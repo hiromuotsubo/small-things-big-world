@@ -105,13 +105,18 @@ dialog[open]{animation:openCase .33s ease-out}
 @media(max-width:340px){h2{font-size:18px}nav{gap:5px}nav button{width:44px;height:44px}}
 
 #status:not(:empty){position:fixed;inset:0;transform:none;display:grid;place-content:center;text-align:center;font:normal clamp(30px,5vw,76px)/1 Georgia,serif;letter-spacing:-.05em;background:#eeeade;color:var(--ink)}
-/* The opening paper lies underneath the expanding window into the sky. */
+/* The title and spoon stay in front of the developing mountain plate. */
 body.opening{background:#faf5e8}
 .opening main{clip-path:circle(0 at 50% 50%)}
-.opening h1,.opening #home .emblem{visibility:hidden}
-#intro{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.opening h1{visibility:hidden}
+#intro{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;pointer-events:none}
 #intro .emblem{width:min(26vw,15svh,122px);margin:0 0 min(3.6svh,36px) min(4vw,4svh,32px)}
 #coverTitle{width:min(84vw,76svh,760px)}
+@media(max-aspect-ratio:4/5){
+  #coverTitle{order:-1;margin-bottom:min(4svh,36px)}
+  #intro .emblem{margin-bottom:0}
+}
+.opening header{opacity:var(--controls,0)}
 #coverTitle path{animation:stamp .56s cubic-bezier(.16,.88,.3,1.2) backwards;transform-box:fill-box;transform-origin:center;animation-delay:var(--delay)}
 #intro .emblem use{transform-origin:60% 65%;animation:tip .95s cubic-bezier(.28,.55,.26,1.35) both}
 .meter{margin-top:min(6svh,56px);width:clamp(110px,13vw,192px);background:#14263326;height:2px;position:relative}
