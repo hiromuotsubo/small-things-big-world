@@ -6,7 +6,7 @@ async function pack(key,name,W,H,n,m,w,h,columns,count){
   g.imageSmoothingQuality='high';
   let src;
   for(let j=0;j<count;j++){
-    if(j%(n*m)===0)src=await loadImage('../bake11/'+key+(key==='walk'?Math.floor(j/(n*m)):'')+'.png');
+    if(j%(n*m)===0)src=await loadImage('../bake13/'+key+(key==='walk'?Math.floor(j/(n*m)):'')+'.png');
     g.drawImage(src,j%n*W,Math.floor(j/n)%m*H,W,H,j%columns*w,Math.floor(j/columns)*h,w,h);
   }
   const pixels=g.getImageData(0,0,dest.width,dest.height).data;

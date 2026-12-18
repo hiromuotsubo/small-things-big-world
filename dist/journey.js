@@ -155,7 +155,6 @@ function stairs(p,still){
       shade(fx+B*.1,level-2,B*.33,B*.086,-.055,.34-.16*knee);
       shade(fx,level,B*.18,B*.047,0,.83*(1-knee));
     }
-    if(side>.5)ctx.filter='hue-rotate(172deg) saturate(.65)';
     const summit=Math.min(.998,.946+delay*.17);
     const frame=base+12*(i+f)+8*clamp((p-summit)/(1-summit));
     ctx.translate(x,hip);

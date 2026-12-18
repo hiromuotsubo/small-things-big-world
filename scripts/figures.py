@@ -6,7 +6,7 @@ from mathutils import Vector as V
 from math import sin,cos,sqrt,pi,atan2
 
 ROOT=Path(bpy.context.space_data.text.filepath if getattr(bpy.context.space_data,"text",None) else __file__).resolve().parents[1]
-OUT=ROOT.parent/'bake11'
+OUT=ROOT.parent/'bake13'
 OUT.mkdir(exist_ok=True)
 T=2*pi
 def smooth(a,b,p):
@@ -57,13 +57,24 @@ class Stage:
                 self.images[key]=bpy.data.images.load(str(path),check_existing=False)
             img=self.images[key]
             node=nodes.new('ShaderNodeTexImage');node.image=img
-            m.node_tree.links.new(node.outputs['Color'],bs.inputs['Base Color'])
+            # Lift the dark side of the photographed cloth. Keep its weave.
+            tint=nodes.new('ShaderNodeMixRGB')
+            tint.inputs[0].default_value=.22
+            jacket=(key,paint[1]) in [('climber',161),('climber',303),
+                ('rider',180),('rider',295),('hiker',34),('hiker',65)]
+            tint.inputs[2].default_value=(.94,.045,.012,1) if jacket else (.068,.108,.17,1)
+            if key=='hiker' and len(paint)>5:
+                # The middle hiker wears teal. Change pigment, not skin or hair.
+                tint.inputs[0].default_value=.78
+                tint.inputs[2].default_value=(.008,.39,.52,1)
+            m.node_tree.links.new(node.outputs['Color'],tint.inputs[1])
+            m.node_tree.links.new(tint.outputs[0],bs.inputs['Base Color'])
         idx=len(self.mat);self.textures[paint]=idx;self.mat.append(m)
         return idx
     def grid(self,n,m,fn,paint):
         i0=len(self.verts);idx=self.material(paint)
         if not isinstance(paint,str):
-            key,x,y,w,h=paint
+            key,x,y,w,h=paint[:5]
             W,H=self.images[key].size
         for j in range(m+1):
             for i in range(n+1):
@@ -94,11 +105,11 @@ class Stage:
         cam=self.add(bpy.data.cameras.new('Print camera'));cam.data.type='ORTHO'
         cam.data.ortho_scale=max(self.cols*self.w,self.rows*self.h)*self.scale*.005
         cam.location=(0,-35,0);cam.rotation_euler=(pi/2,0,0);s.camera=cam
-        world=bpy.data.worlds.new('Diffuse skylight');s.world=world;world.color=(.74,.78,.86)
+        world=bpy.data.worlds.new('Diffuse skylight');s.world=world;world.color=(.74,.78,.86) if self.name=="flight" else (1.12,1.16,1.22)
         for direction,energy in [((-.54,-.72,1),2.3),((.44,.7,.58),1.65),((.8,-1,.56),1.45)]:
             sun=self.add(bpy.data.lights.new('Daylight','SUN'))
             sun.rotation_euler=V(direction).to_track_quat('Z','Y').to_euler()
-            sun.data.energy=energy;sun.data.angle=.34
+            sun.data.energy=energy*(1 if self.name=="flight" else 1.25);sun.data.angle=.34
         s.render.engine='CYCLES';s.cycles.device='CPU';s.cycles.samples=samples
         s.cycles.use_denoising=False;s.cycles.max_bounces=1
         s.cycles.use_adaptive_sampling=False
@@ -141,7 +152,7 @@ def limb(a,b,r,R,mat,fold=.085):
 red=('climber',161,179,45,38)
 trouser=('climber',260,280,55,57)
 leather=('climber',265,408,42,39)
-skin='c27a51'
+skin='eba167'
 black='261f1d'
 def boot(a,angle=0):
     def place(x,y):
@@ -151,38 +162,59 @@ def boot(a,angle=0):
     tube(place(-23,-7),place(69,-7),7,6,black,3.4,roundness=.18)
     for j in range(3):
         limb(place(15+6*j,-47+7*j)+V((0,0,12)),place(24+6*j,-43+7*j)+V((0,0,20)),3,3,'cc9762',0)
-# Sculpt the silhouette in coordinates of the original miniature. Each row
-# specifies height, left and right profiles, and half-depth. Project the
-# colour straight onto the rounded surface to keep the eye, lip and jaw
-# in register as the head pitches. Narrow ridges at the nose and chin.
-def portrait(key,origin,pivot,angle,scale,rows):
-    ex=V((cos(angle),sin(angle),0))*scale
-    ey=V((-sin(angle),cos(angle),0))*scale
-    def section(u,v):
-        i=min(len(rows)-2,int(v*(len(rows)-1)))
-        t=v*(len(rows)-1)-i
-        y,l,r,depth=[a+(b-a)*t for a,b in zip(rows[i],rows[i+1])]
-        x=(l+r+(r-l)*cos(u*T))*.5
-        z=depth*sin(u*T)
-        pt=origin+ex*(x-pivot[0])+ey*(y-pivot[1])+V((0,0,z*scale))
-        return (pt,x,y)
-    stage.grid(36,len(rows)-1,section,(key,0,0,1,1))
-
-hood=[(62,163,164,0),(65,151,172,14),(70,137,177,22),(77,122,179,32),
-      (83,112,181,37),(85,109,201,37),(87,106,204,39),(90,102,204,41),
-      (94,98,201,43),(99,94,204,44),(103,91,207,45),(106,90,205,45),
-      (109,88,210,45),(112,87,210,44),(114,87,214,43),(118,87,218,42),
-      (121,88,219,41),(125,89,217,40),(129,91,210,38),(134,94,199,36),
-      (137,96,185,33),(142,101,169,31),(148,108,165,24),(153,118,154,14),(156,130,131,0)]
-helmet=[(14,151,152,0),(17,136,167,15),(21,126,177,25),(27,119,183,33),
-        (36,112,189,41),(46,108,193,44),(52,106,194,46),(56,105,196,47),
-        (60,106,196,48),(66,107,195,48),(72,109,194,46),(79,111,192,44),
-        (84,109,191,42),(86,109,190,42),(88,115,189,41),(91,116,188,40),
-        (93,118,187,39),(95,117,186,38),(98,120,185,36),(103,121,183,33),
-        (108,122,174,28),(110,125,149,19),(111,129,130,0)]
-cap=[(11,143,144,0),(14,132,153,16),(20,122,164,24),(30,113,174,35),
-     (42,107,181,40),(55,104,185,43),(65,105,186,43),(71,107,185,39),
-     (78,113,178,34),(85,125,166,23),(89,143,144,0)]
+# Coordinates follow the gaze, with +x towards the nose. Rotate the whole
+# head, including the ears and hairline. Project the nose only at the midline.
+def head_model(origin,angle,yaw=0,gear=False):
+    ex=V((cos(angle)*cos(yaw),sin(angle)*cos(yaw),sin(yaw)))
+    ey=V((-sin(angle),cos(angle),0))
+    ez=V((-cos(angle)*sin(yaw),-sin(angle)*sin(yaw),cos(yaw)))
+    def pt(x,y,z):return origin+x*ex+y*ey+z*ez
+    def form(rows,paint):
+        def section(u,v):
+            n=v*(len(rows)-1)
+            i=min(len(rows)-2,int(n))
+            y,x,r,d,nose=[a+(b-a)*(n-i) for a,b in zip(rows[i],rows[i+1])]
+            c=cos(T*u)
+            return (pt(x+r*c+nose*max(0,c)**25,y,d*sin(T*u)),u,v)
+        stage.grid(40,len(rows)-1,section,paint)
+    def mark(a,b,r,R,col):
+        tube(pt(*a),pt(*b),r,R,col,roundness=.65)
+    skin='f4ad79'
+    hair='46281d'
+    form([(-44,-5,1,1,0),(-40,-6,21,19,0),(-29,-4,34,30,0),
+          (-16,-3,39,34,0),(-5,-2,39,35,1),(0,-2,37,34,2),
+          (7,-1,37,33,6),(12,1,35,32,10),(15,2,33,31,3),
+          (20,5,31,29,1),(23,6,30,28,2),(27,9,25,25,0),
+          (33,12,23,22,0),(39,16,16,15,0),(41,18,9,8,0),(42,19,1,1,0)],skin)
+    for side in [-1,1]:
+        z=side*18
+        mark((30,-6,z),(35,-8,side*10),2.5,1.8,'562c22')
+        mark((31,1,z),(34,1,side*13),2.2,1.7,'261b19')
+        mark((33,23,side*12),(38,23,0),1.3,1.3,'9b4631')
+        mark((-4,0,side*33),(0,18,side*32),6,5,'f5a475')
+        mark((-4,4,side*38),(-1,11,side*38),2,1,'b66044')
+    if gear:
+        form([(-53,-5,3,3,0),(-49,-5,23,22,0),(-40,-5,35,33,0),
+              (-27,-5,44,40,0),(-12,-4,48,43,0),(-8,-4,50,45,0),(-5,-4,48,43,0)],'ffefcd')
+        mark((-40,-8,0),(-30,13,0),15,12,'283546')
+        for side in [-1,1]:
+            mark((-39,-7,side*25),(24,-4,side*36),6,6,'223247')
+            mark((-6,-4,side*38),(-5,18,side*35),11,9,'273649')
+            mark((28,34,side*9),(-3,12,side*37),3,4,'3b3131')
+        for offset,size,material in [(33,14,'31252a'),(39,11,'e18018')]:
+            mark((offset,-1,-31),(offset,-1,31),size,size,material)
+        return
+    # Parted fringe, temples and short nape, leaving the lower ear visible.
+    form([(-51,-4,1,1,0),(-46,-5,25,23,0),(-37,-6,37,32,0),
+          (-26,-6,43,37,0),(-19,-7,44,39,0),(-13,-12,37,38,0),
+          (-6,-19,28,36,0),(7,-22,23,32,0),(20,-24,16,26,0),
+          (27,-26,8,16,0),(28,-26,1,1,0)],hair)
+    for sign in [-1,1]:
+        mark((8,-26,sign*29),(6,5,sign*34),10,3,hair)
+        for i in range(4):
+            mark((34-i*4,-24-i*5,sign*(5+i*5)),(-18,-25+i*3,sign*(28+i*3)),9,6,'603621' if i%2 else '4e2c20')
+    mark((29,-38,4),(40,-18,13),9,3,hair)
+    mark((19,-43,-21),(37,-24,-4),11,6,'593320')
 
 def climber(p):
     e=smooth
@@ -213,10 +245,10 @@ def climber(p):
     for k in [0,1]:
         limb(shoulder+V((-92,35+k*58,66)),hip+V((39,-106+k*72,42)),7,7,'352821',0)
     tube(hip+V((0,-32,0)),hip+V((0,-16,0)),60,62,'302721',1.21)
-    neck=shoulder+V((17,-58,8))
-    limb(shoulder,neck,33,28,'a82917')
-    ball(shoulder+V((0,-22,0)),(59,24,56),red,-.13)
-    portrait('climber',neck,(153,133),.52*(1-look)-.045,.88,hood)
+    neck=shoulder+V((21,-81,9))
+    limb(shoulder+V((9,-20,6)),neck,24,21,'e89966',0)
+    ball(shoulder+V((7,-31,0)),(45,15,48),'fbd48d',-.11)
+    head_model(neck,.09-.49*look,.31)
     for side,w in [(-1,grip),(1,near)]:
         a=shoulder+V((-side*15,0,side*52))
         hand=mix((-17-side*24,287+side*22,side*70),(-3+side*7,42+side*37,side*20),w)
@@ -226,10 +258,10 @@ def climber(p):
         limb(elbow,hand,27,19,('climber',303,144,25,35))
         d=unit(hand-elbow)
         limb(hand-d*22,hand-d*14,21,21,'812618',0)
-        ball(hand,(20,22,19),('climber',315,85,27,34),-.41)
+        ball(hand,(20,22,19),'f1a267',-.41)
         for j in range(4):
             tip=hand+V((10,8*j-14,19))
-            limb(tip-V((9,0,0)),tip+V((7,-4,0)),5,4,'d49160',0)
+            limb(tip-V((9,0,0)),tip+V((7,-4,0)),5,4,'ffbb82',0)
         ball(hand+V((-17,-9,16)),(8,14,7),skin,.42)
 
 def sheet(name,shape,times,fn,samples):
@@ -243,8 +275,9 @@ def sheet(name,shape,times,fn,samples):
 
 def walker(args):
     # Inputs are screen-plane foot pins sampled from the actual treads.
-    (feet,stride,twist,lean)=args
-    coat=('hiker',65,293,124,38)
+    (feet,stride,twist,lean,teal)=args
+    dye=('teal',) if teal else ()
+    coat=('hiker',65,293,124,38)+dye
     pants=('hiker',156,357,45,108)
     for i,(x,y,lift) in enumerate(feet):
         side=2*i-1
@@ -261,17 +294,17 @@ def walker(args):
             limb(band-V((17,0,0)),band+V((17,0,0)),2,2,'624636',0)
     shoulder=V((-stride*17+lean*7,-166+18*abs(stride),-33-21*abs(stride)))
     tube(shoulder+V((0,-40,0)),V((0,27,0)),75,86,coat,.81,.047)
-    limb(shoulder,shoulder+V((0,-64,0)),36,32,'302527')
-    portrait('hiker',shoulder+V((6*lean,-81,2)),(144,55),stride*.1,1.16,cap)
-    ball(shoulder+V((0,-34,19)),(65,29,74),('hiker',88,83,93,29),.12*stride)
+    limb(shoulder,shoulder+V((0,-75,0)),26,23,'ec9967',0)
+    head_model(shoulder+V((6*lean,-92,-6)),stride*.1,-pi/2+.24*stride+.38*lean)
+    ball(shoulder+V((0,-34,19)),(58,17,55),'ffc454',.12*stride)
     for side in [-1,1]:
         swing=side*stride
         a=shoulder+V((76*side,6-11*swing,-side*twist*34))
         hand=shoulder+V((side*(101+10*abs(swing)),158-54*abs(swing)-26*swing,-129*swing-6))
         elbow=bend(a,hand,91,89,(side*.69,.39,1))
-        limb(a,elbow,31,27,('hiker',34,193,31,70))
+        limb(a,elbow,31,27,('hiker',34,193,31,70)+dye)
         limb(elbow,hand,27,21,coat)
-        ball(hand,(21,29,27),black,side*.1)
+        ball(hand,(21,29,27),'d08a49',side*.1)
         limb(a+V((-17*side,-17,25)),V((side*37,-88,69)),11,9,leather)
     pack=shoulder+V((8*stride,66,86))
     tube(pack-V((0,69,0)),pack+V((0,69,0)),55,64,('hiker',93,157,92,123),.62,.026,roundness=.34)
@@ -342,10 +375,10 @@ def snowboard(p):
         limb(y-across*41,y+across*41,6,6,black,0)
         ball(y,(9,6,6),'827669')
     ball(shoulder+spine*23,(60,40,61),jacket,torso)
-    head=shoulder+spine*73+V((-6,0,33))
+    head=shoulder+spine*84+V((-6,0,33))
     limb(shoulder+spine*12,head,34,29,'29212a')
     face=torso*.59+.07*turn+.03
-    portrait('rider',head,(154,65),face,1.02,helmet)
+    head_model(head,face,pi-.67-.25*turn,gear=True)
 
 def bird(j):
     # The hand wing trails the arm wing at both stroke reversals.
