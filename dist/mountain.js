@@ -106,75 +106,7 @@ function mountain(p,still){
   }
   ctx.restore();
   const [x,y,angle]=pose(t);
-  // Follow the slow traverse, filtering out the rapid shaking of the sieve.
-  if(p<.76)spot(0,x-(still?0:.044*width*Math.sin(38*t)),
-    y-width*(.105+.018*Math.cos(76*t)),width*.38,width*.28);
-  const time=beat(0),tap=clamp(time*2.28);
-  const rattle=still?0:Math.sin(tap*31)*Math.exp(-7*tap)*(1-tap);
-  if(time<1){
-    const seat=Math.min(w-width*.089,peakX+.036*width);
-    snowFriend(time,seat,Y+H*ridgeY((seat-X)/W)+width*.086,width*.052);
-  }
-  if(tap<1){
-    ctx.save();
-    for(let j=0;j<460;j++){
-      const [a,b,c,d]=dust[j],age=(tap-.22*a)/(.51+.22*b);
-      if(age<0||age>1)continue;
-      const impact=.68+.14*c,land=clamp((age-impact)/(1-impact));
-      const offset=(b-.5)*(.21+.24*Math.min(impact,age))+.023*Math.sin(8*a);
-      const x0=x+width*offset;
-      const slope=ridgeY((x0-X)/W+.012)-ridgeY((x0-X)/W-.012);
-      const sx=x0+width*(slope*.61+.033*(b-.5))*(2-land)*land;
-      const floor=Y+H*ridgeY((sx-X)/W);
-      const sy=y+Math.max(0,floor-y)*Math.min(1,(age/impact)**2);
-      ctx.globalAlpha=.88*(1-ease(.48,1,land));
-      dot(sx,sy-width*.027*d*4*land*(1-land),grain*(.65+2*d*d),'#fff');
-    }
-    ctx.restore();
-  }
-  ctx.save();ctx.translate(x+.046*width*rattle,y);ctx.rotate(angle+.081*rattle);
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
   ctx.drawImage(spoon,-.198*width,-.296*width,width,width*spoon.height/spoon.width);
-  ctx.restore();
-}
-
-// A snowman takes shape on the ridge from the extra sieve load.
-function snowFriend(t,x,y,r){
-  const build=ease(.14,.35,t),head=ease(.31,.46,t),melt=ease(.79,1,t);
-  if(!build)return;
-  ctx.save();ctx.translate(x,y);ctx.scale(r,r);
-  ctx.globalAlpha=1-melt;
-  shade(.45,.04,1.65,.27,0,.72);
-  ctx.scale(1+.27*melt,1-.81*melt);
-  function snowball(cy,radius){
-    const ice=ctx.createRadialGradient(-radius*.46,cy-radius*.55,0,0,cy,radius);
-    ice.addColorStop(0,'#fffff8');ice.addColorStop(.53,'#edf5ff');
-    ice.addColorStop(.9,'#a7bedc');ice.addColorStop(1,'#849bb9');
-    dot(0,cy,radius,ice);
-    for(let j=0;j<90;j++){
-      const [a,b,c]=dust[j+96],d=Math.sqrt(b)*radius*.96;
-      dot(Math.cos(a*TAU)*d,cy+Math.sin(a*TAU)*d,.01+.032*c,'#fff9');
-    }
-  }
-  ctx.save();ctx.scale(build,build);
-  for(const s of [-1,1]){
-    trace(new Path2D('M'+s*.6+' -.94 l'+s*.98+' -.56 m'+(-s*.33)+' .19 l'+s*.04+' -.37'),.086,'#56301b');
-  }
-  snowball(-.89,1);
-  dot(-.29,-.68,.085,'#28222a');dot(-.29,-1.13,.095,'#28222a');
-  ctx.restore();
-  if(head){
-    ctx.save();ctx.translate(0,-1.52);ctx.scale(head,head);
-    const flutter=Math.sin(23*t)*.15;
-    trace(curve(u=>[.49+u,.05+u*(.38+flutter)+.11*Math.sin(6*u+22*t)],0,1,16),.26,'#c51b13');
-    snowball(-.61,.73);
-    trace(curve(u=>[1.25*u-.63,.07-.29*(u-.5)**2],0,1,16),.25,'#ed301c');
-    for(const X of [-.49,.03])dot(X,-.73,.078,'#21171a');
-    ctx.fillStyle='#fa7615';ctx.fill(new Path2D('M-.2 -.65 L-.99 -.49 L-.16 -.42Z'));
-    dot(.03,-1.86,.19,'#fff5df');
-    ctx.fillStyle=gradient(-.69,-1, .63,-1,'#fe5032','#ce2515','#781411');
-    ctx.fill(new Path2D('M-.68 -1 Q-.57 -1.94 .04 -1.8 Q.66 -1.72 .71 -1Z'));
-    trace(curve(u=>[1.3*u-.64,-1+.08*Math.sin(u*Math.PI)],0,1,16),.17,'#f63b22');
-    ctx.restore();
-  }
   ctx.restore();
 }

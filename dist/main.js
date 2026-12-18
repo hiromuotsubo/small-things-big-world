@@ -131,10 +131,8 @@ function expandSelection(){
 }
 let steering=null,previousTick=0;
 const touch=matchMedia('(pointer:coarse)');
-const handles=installHandles($('#handle'));
 function render(now){
   queued=false;
-  handles.update(now);
   const length=range(), position=scrollY/length;
   if(position<.34||position>2.66)window.scrollTo({top:length*(1+wrap(position)),behavior:'instant'});
   // Native scroll stays in charge. Smooth small wheel steps in display space only.
@@ -149,8 +147,7 @@ function render(now){
   const {id,p,fade,neighbor,fraction}=locate(lastPosition,reduced.matches);
   keepNearby(id);
   loadScene(id);
-  if(!ready(id)){$('#handle').hidden=true;return}
-  if(accent&&(accent.id!==id||fade>0))handles.cancel();
+  if(!ready(id))return;
   if(fraction>.08)loadScene(id+1);
   if(fraction<.4)loadScene(id-1);
   if(selecting&&id!==selecting.id)selecting=null;
@@ -169,10 +166,8 @@ function render(now){
   sceneTitle.style.opacity=fadeText;
   $('h1').style.opacity=id?0:(1-ease(.025,.29,p))*(mix&&fraction<seam?ease(.81,1,t):fadeText);
   hint.hidden=!(id===0&&p<.21&&fadeText>.7&&!nightWindow);
-  targetSpot=null;
   if(mix)passage(fraction<.5?neighbor:id,t);
   else drawScene(id,p,reduced.matches);
-  handles.sync(id,p,mix||!!steering);
   ambience.update(id,p,fraction,reduced.matches);
   expandSelection();
   finishIntro();
@@ -191,7 +186,6 @@ function stopTravel(){
   ambience.seek();
 }
 function jump(i,preview=false){
-  handles.cancel();
   stopTravel();ambience.seek();
   lastPosition=sceneAddress(i,preview?postcards[i]:.002);
   move(1+lastPosition);queue();
@@ -259,10 +253,6 @@ const choices=$('.choices');
 collection.forEach(([title],i)=>{
   const b=document.createElement('button');
   b.innerHTML='<i aria-hidden="true"></i><div><small>'+label(i+1)+'</small>'+caption(title)+'</div>';
-  if(gestures[i]){
-    b.querySelector('i').innerHTML='<svg class="mini-hand" aria-hidden="true" viewBox="0 0 24 24"><use href="#hand-icon"/></svg>';
-    b.setAttribute('aria-label',label(i+1)+' '+title+' · '+gestures[i][1]);
-  }
   // The contact sheet is five across, regardless of the viewport grid.
   b.style.setProperty('--order',i);
   b.style.setProperty('--x',(i%5)*25+'%');
@@ -275,7 +265,6 @@ collection.forEach(([title],i)=>{
   choices.append(b);
 });
 $('#index').onclick=()=>{
-  handles.cancel();
   choices.style.setProperty('--photos','url("'+assetUrl('previews')+'")');
   const items=choices.querySelectorAll('button');
   items.forEach((b,i)=>b.setAttribute('aria-current',String(i===current)));
@@ -301,6 +290,6 @@ addEventListener('resize',()=>{
   if(previousRange&&range()!==previousRange)move(1+lastPosition);
   queue();
 });
-reduced.addEventListener('change',()=>{handles.cancel();stopTravel();queue()});
+reduced.addEventListener('change',()=>{stopTravel();queue()});
 history.scrollRestoration='manual';
 size();jump(0);queue();

@@ -43,9 +43,7 @@ function stairs(p,still){
   const focus=follow+.072*ease(1,.55,w/h)*(1-ease(.45,.74,p));
   stage('carton',still?.5:focus,still?1:1+.045*p,ease(.15,.91,p));
   // A continuous kraft liner recedes up the true corrugated cross-section.
-  const y=paperY(p);
-  const phase=beat(3),bendTab=releasePull(3);
-  if(y>176)spot(3,(Math.max(332,878-y*.558)+1008)/2,y-22,Math.min(350,1040-Math.max(332,878-y*.558)),92);
+  const y=813-846*open;
   const edge=Y=>Math.max(332,878-Y*.558);
 
   if(open<1){
@@ -84,7 +82,7 @@ function stairs(p,still){
     if(y>161){
       const a=edge(y)+rise*42,b=1008-97*rise*rise;
       ctx.save();ctx.globalAlpha=ease(161,206,y);
-      const curl=(34+Math.sqrt(open)*39+61*bendTab)*(1-.66*rise*rise);
+      const curl=(34+Math.sqrt(open)*39)*(1-.66*rise*rise);
       const wind=(813-y)/(curl*.46);
       // Show the spiral at the free end and a contact shadow under the roll.
       shade((a+b)/2,y+11,(b-a)*.58,curl*.39,-.01,.58);
@@ -117,14 +115,6 @@ function stairs(p,still){
       ctx.rotate(-wind);
       trace(curve(t=>[Math.cos(t*14)*curl*t*.33,Math.sin(t*14)*curl*t*.33]),3,'#edc58d');
       ctx.restore();
-      if(!still&&phase<1)for(let i=0;i<46;i++){
-        const [m,n,r,k]=dust[i],v=(phase-.31*k)/.69;
-        if(v<=0||v>=1)continue;
-        ctx.save();ctx.globalAlpha=Math.sin(v*Math.PI);
-        ctx.translate(a+(b-a)*m+70*(r-.5)*v,y+v*(70+180*n)-141*v*(1-v));
-        ctx.rotate(i+9*v);ctx.fillStyle=i%2?'#fcd9a1':'#b97943';
-        ctx.fillRect(-4,-2,2+10*n,1+3*k);ctx.restore();
-      }
       ctx.restore();
     }
   }
@@ -180,44 +170,6 @@ function stairs(p,still){
       ctx.restore();
     }
   }
-  if(phase<1)paperFlight((edge(y)+1008)/2,y-46,phase,strength(3));
-  ctx.restore();
-}
-
-// A scrap of the rolled liner folds up and glides out of the diorama.
-function paperFlight(x,y,t,power){
-  const m=ctx.getTransform(),X=(m.a*x+m.e)/dpr,Y=(m.d*y+m.f)/dpr;
-  const U=unit(),u=clamp((t-.06)/.94);
-  const fold=ease(.02,.17,t),bank=Math.sin(6*u+.42);
-  const ceiling=Math.min(.27*h,Math.max(66,.15*h));
-  const apex=Math.max(ceiling,Math.min(Y-U*.13,h*.41)-U*(.04+.11*power));
-  const path=q=>[
-    X+(w-X+U*.39)*(.24*q+.76*q*q),
-    Y+(apex-Y)*(1-(1-Math.min(1,q/.48))**2)+U*(.49-.17*power)*ease(.48,1,q)
-  ];
-  const [a,b]=path(u),[A,B]=path(u+.001);
-  const size=U*(.036+.091*fold+.15*u*u);
-  ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.translate(a,b);ctx.rotate(Math.atan2(B-b,A-a)+.13*bank);
-  ctx.scale(size,size);ctx.globalAlpha=ease(.014,.102,t)*(1-ease(.91,1,t));
-  const spread=(.24+.76*fold)*(.72+.37*bank);
-  function facet(points,colors){
-    const face=new Path2D();
-    for(const [x,y] of points)face.lineTo(x,y);
-    face.closePath();
-    ctx.save();ctx.clip(face);
-    ctx.fillStyle=gradient(-.56,-.45,.33,.24,...colors);
-    ctx.fillRect(-.8,-.9,1.6,1.8);
-    ctx.globalCompositeOperation='multiply';ctx.globalAlpha*=.43;
-    ctx.drawImage(art.plain,218,180,386,358,-.8,-.9,1.6,1.8);
-    ctx.restore();trace(face,.006,'#8d543d88');
-  }
-  const tip=[.72,0],keel=[-.42,.11],seam=[-.36,-.087];
-  facet([tip,[-.62,-.48*spread],seam],['#ffffeb','#ffe2ad','#fff9e0']);
-  facet([tip,seam,keel],['#6c3119','#b97a45']);
-  facet([tip,keel,[-.32,.31]],['#754321','#d89d59']);
-  facet([tip,keel,[-.55,.53*spread]],['#fccc82','#fffde5','#fff1d7']);
-  facet([[-.46,.189],[-.485,.294],[-.23,.195]],['#fc4514','#b91d12']);
   ctx.restore();
 }
 

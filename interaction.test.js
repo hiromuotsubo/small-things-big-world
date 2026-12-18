@@ -1,8 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const read=name=>fs.readFileSync(path.join(__dirname,'dist',name+'.js'),'utf8');
-const src=['timeline','touch','journey','pasta'].map(read).join('\n');
-const api=vm.runInNewContext(src+'\n;({pullAmount,zipPose,locate,sceneAddress,vanAxes,drivePose,stairPosition,gestures})');
+const src=['timeline','journey','pasta'].map(read).join('\n');
+const api=vm.runInNewContext(src+'\n;({locate,sceneAddress,vanAxes,drivePose,stairPosition})');
 test('all ten scenes in both directions without interacting',()=>{
   for(const dir of [1,-1])for(let i=0;i<10;i++)for(const p of [.002,.39,.65,.998]){
     const scene=dir>0?i:9-i;
@@ -14,15 +14,6 @@ test('all ten scenes in both directions without interacting',()=>{
       if(!reduce)assert.ok(Math.abs(f.p-(dir>0?p:1-p))<1e-6);
     }
   }
-  assert.deepEqual(Object.keys(api.gestures),['0','2','3','7','8']);
-});
-test('引く距離に応じて強くなり、逆方向や画面外で値が飛ばない',()=>{
-  for(const [w,h] of [[390,844],[844,390],[1363,936],[1440,820]])for(const id of [3,7]){
-    const dir=id===3?-1:1,amount=y=>api.pullAmount(id,y*dir,w,h);
-    assert.equal(amount(-90),0);
-    assert.ok(0<amount(20)&&amount(20)<amount(50));
-    assert.equal(amount(1e5),1);
-  }
 });
 test('the van turns continuously and all three walkers finish a step',()=>{
   let last;
@@ -33,67 +24,6 @@ test('the van turns continuously and all three walkers finish a step',()=>{
     last={s,c};
   }
   for(const delay of [0,.16,.33])assert.ok(Number.isInteger(api.stairPosition(1,delay)));
-});
-function harness(id,reduce=false,progress=.31){
-  const hooks={},moves=[];
-  const target=prefix=>({addEventListener:(event,cb)=>{hooks[prefix+event]=cb}});
-  const classes=new Set();
-  const button={...target(''),dataset:{},style:{setProperty(){}},querySelector:()=>({dataset:{}}),
-    classList:{remove(...names){names.forEach(n=>classes.delete(n))},toggle(n,on){if(on)classes.add(n);else classes.delete(n)},add(n){classes.add(n)}},
-    setAttribute(){}};
-  let timeout;
-  const scope={window:target('win'),document:target('doc'),ambience:{},button,steering:null,touch:{matches:true},w:390,h:844,
-    performance:{now:()=>0},reduced:{matches:reduce},queue(){},stopTravel(){},lastPosition:0,
-    setTimeout:cb=>{timeout=cb},clearTimeout:()=>{timeout=null},move:v=>moves.push(v)};
-  const context=vm.createContext(scope);
-  const handles=vm.runInContext(src+'\ntargetSpot={id:'+id+',x:190,y:255,width:100,height:95};installHandles(button)',context);
-  handles.sync(id,progress,false);
-  let stopped=false;
-  const fire=(type,y=255)=>hooks[type]({touches:[{clientX:191,clientY:y}],cancelable:true,preventDefault(){stopped=true}});
-  return {button,classes,hooks,fire,moves,scope,
-    effect:()=>vm.runInContext('accent',context),
-    sync:p=>handles.sync(id,p,false),hold:()=>timeout?.(),blocked:()=>stopped,advance:ms=>handles.update(ms)};
-}
-test('an ordinary vertical swipe remains native on every prop',()=>{
-  for(const id of [0,2,3,7,8]){
-    const a=harness(id);
-    a.fire('touchstart');a.fire('touchmove',170);a.hold();a.fire('touchend');a.advance(800);
-    assert.equal(a.blocked(),false);assert.equal(a.moves.length,0);
-  }
-});
-test('紙と引き手を離すと、本編の位置を変えずに専用演出が始まる',()=>{
-  for(const id of [3,7]){
-    const a=harness(id);
-    a.fire('touchstart');a.hold();a.fire('touchmove',id===7?355:155);a.fire('touchend');
-    assert.equal(a.blocked(),true);assert.equal(a.moves.length,0);
-    assert.equal(a.effect().id,id);assert.ok(a.effect().drawn>.5);
-    a.advance(5000);assert.equal(a.effect(),null);assert.equal(a.moves.length,0);
-  }
-});
-test('全5景でタップ・キーボード・繰り返し操作はスクロール位置を変えない',()=>{
-  for(const id of [0,2,3,7,8])for(const reduce of [false,true]){
-    const a=harness(id,reduce);
-    a.scope.lastPosition=api.sceneAddress(id,.31);
-    for(const trigger of [()=>{a.fire('touchstart');a.fire('touchend')},()=>a.hooks.click({detail:0})]){
-      trigger();const start=a.effect().phase;
-      assert.equal(a.effect().id,id);
-      a.advance(350);
-      if(reduce)assert.equal(a.effect().phase,start);
-      else assert.ok(a.effect().phase>start);
-      a.advance(4800);
-      assert.equal(a.effect(),null);assert.equal(a.moves.length,0);
-      assert.equal(a.scope.lastPosition,api.sceneAddress(id,.31));
-    }
-  }
-});
-test('ホイール、スワイプによる位置変更、画面離脱は専用演出を中断する',()=>{
-  for(const id of [0,2,3,7,8])for(const stop of ['winwheel','winblur','winresize','docvisibilitychange','scroll']){
-    const a=harness(id);
-    a.fire('touchstart');a.fire('touchend');a.advance(100);
-    assert.ok(a.effect());
-    if(stop==='scroll')a.sync(.32);else a.fire(stop);
-    assert.equal(a.effect(),null);assert.equal(a.moves.length,0);
-  }
 });
 test('段の切り替わりで靴を滑らせず、少なくとも片足を接地する',()=>{
   const {footfall,steps}=vm.runInNewContext(src+'\n;({footfall,steps})');
@@ -107,22 +37,6 @@ test('段の切り替わりで靴を滑らせず、少なくとも片足を接�
     }
   }
 });
-test('縦長と横長の画面でスクロール中にも案内が表示領域に残る',()=>{
-  const position=vm.runInNewContext(src+'\n;cuePosition');
-  for(const [w,h] of [[320,568],[390,844],[844,390],[1280,720],[1920,1080]]){
-    for(const id of [0,2,3,7,8])for(const y of [1,h/2,h-1]){
-      const x=w*.7;
-      const [dx,dy]=position({x,y,id,width:w*.3,height:h*.28},w,h);
-      assert.ok(x+dx>70&&x+dx<w-70&&y+dy>=60&&y+dy<=h-60);
-    }
-  }
-  for(const id of [0,2,3,7,8]){
-    const a=harness(id);
-    assert.equal(a.button.hidden,false);
-    assert.ok(a.button.dataset.verb);
-    assert.equal(a.hooks.winscroll,undefined);
-  }
-});
 test('車は両側面から正面を通る81枚の範囲内で補間する',()=>{
   const tile=vm.runInNewContext(src+'\n;turnFrame');
   for(let j=0;j<=800;j++){
@@ -130,13 +44,6 @@ test('車は両側面から正面を通る81枚の範囲内で補間する',()=>
     const {i,mix}=tile(Math.cos(theta),Math.sin(theta));
     assert.ok(i>=0&&i+1<=80&&mix>=0&&mix<=1);
     assert.ok(Math.abs(i+mix-j/10)<1e-9);
-  }
-});
-test('果汁の落ちる位置を縦画面でも旗が遮らない',()=>{
-  const pos=vm.runInNewContext(src+'\n;cuePosition');
-  for(const w of [320,360,375,390,430,540]){
-    const x=w*.482,[dx]=pos({id:8,x,y:310,width:144,height:112},w,812);
-    assert.ok(dx-52>w*.064&&x+dx+52<w);
   }
 });
 test('船が止まると航跡が収まり、戻した位置の船首が一致する',()=>{
@@ -189,15 +96,6 @@ test('パスタは空中で両手を固定し、スクロールで着地して�
   for(const p of [.45,.65,.85])assert.equal(pose(p).hold*pose(p).front,1);
   assert.ok(pose(.92).hold>pose(.92).front);
   assert.equal(pose(.993).front+pose(.993).hold+pose(.993).leg,0);
-  const powers=[];
-  for(const ms of [180,800]){
-    const a=harness(2,false,.596);
-    a.fire('touchstart');a.hold();a.advance(ms);
-    assert.equal(a.effect(),null);
-    a.fire('touchend');powers.push(a.effect().power);
-    a.advance(5000);assert.equal(a.moves.length,0);
-  }
-  assert.ok(powers[1]>powers[0]);
 });
 test('魚群は船首の前で左右に分かれ、同じスクロール位置で同じ位置に戻る',()=>{
   const poses=vm.runInNewContext(src+'\n'+read('scenes')+'\n'+read('canal')+'\n;({fishPose,boatPose})',
@@ -218,23 +116,6 @@ test('魚群は船首の前で左右に分かれ、同じスクロール位置�
       poses.fishPose(.41,j,gap,height,r);
       assert.deepEqual(poses.fishPose(.61,j,gap,height,r),after);
     }
-  }
-});
-
-test('長押しの合図は操作開始と中断で消え、視差低減時には出さない',()=>{
-  for(const id of [3,7]){
-    const a=harness(id);
-    assert.ok(a.button.dataset.verb.endsWith(id===3?'↑':'↓'));
-    a.fire('touchstart');assert.ok(a.classes.has('pressing'));
-    a.hold();assert.ok(a.classes.has('gripped'));
-    a.fire('touchmove',id===3?154:355);
-    assert.ok(!a.classes.has('pressing')&&!a.classes.has('gripped'));
-    a.fire('touchcancel');
-    a.fire('touchstart');a.fire('touchcancel');a.hold();
-    assert.ok(!a.classes.has('pressing')&&!a.classes.has('gripped'));
-    const b=harness(id,true);
-    b.fire('touchstart');b.hold();
-    assert.ok(!b.classes.has('pressing')&&!b.classes.has('gripped'));
   }
 });
 
@@ -273,8 +154,19 @@ test('果汁の流れ始めと終わりは落下距離に応じて遅れる',()=
 });
 test('視差低減時には引き手を揺らさず、持ち上げない',()=>{
   for(let i=0;i<=100;i++){
-    const {swing,lift,depth}=motion.pullPose(i/100,.35,true);
+    const {swing,lift,depth}=motion.pullPose(i/100,true);
     assert.deepEqual([swing,lift,depth],[0,0,1]);
   }
-  assert.ok(motion.pullPose(.3,.35,false).depth<1);
+  assert.ok(motion.pullPose(.3,false).depth<1);
+});
+
+test('本編に操作用のレイヤーを置かず、目次・音・前後移動を残す',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'dist','index.html'),'utf8');
+  assert.doesNotMatch(html,/hand-icon|touch\.js|id="handle"|Interactive/);
+  for(const id of ['index','sound','home','prev','next','scroll']){
+    assert.ok(html.includes('id="'+id+'"'));
+  }
+  const scripts=[...html.matchAll(/defer src="(.+?)\.js"/g)].map(m=>read(m[1])).join('\n');
+  assert.doesNotMatch(scripts,/installHandles|targetSpot|touchmove|setPointerCapture/);
+  assert.match(read('main'),/addEventListener\('scroll',queue,\{passive:true\}\)/);
 });

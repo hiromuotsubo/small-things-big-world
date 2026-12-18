@@ -77,14 +77,11 @@ function sunset(p,still){
     }
     ctx.restore();
   }
-  const sun=beat(8),fruit=clamp(sun*2.34),tension=ease(0,.183,fruit)*(1-ease(.24,.52,fruit));
-  pressure+=tension*(1-.83*pressure);
   const width=U*(.473-.045*fill);
   // Let drops outlive the squeeze without following the fruit offscreen.
   const Y=h*.358+U*.018*pressure-h*.61*exit;
   const outlet=Y-width*.053;
   const angle=-.094+.13*pressure+.038*fill;
-  if(sun<1)citrusSun(sun,cx,horizon,U);
   for(const start of squeezes){
     const t=p-start;
     if(t<.026||t>.272)continue;
@@ -129,32 +126,9 @@ function sunset(p,still){
       ctx.drawImage(art.juice,276,1998,139,148,X-r/2,dropY,r,r*(1+.71*age));
     }
   }
-  if(fruit<1){
-    ctx.save();
-    pourJuice(fruit*.294,cx,outlet,horizon,U);
-    for(let i=0;i<100;i++){
-      const [a,b,c,d]=dust[i+15],q=(fruit-.047-.268*a)/(.364+.09*b);
-      if(q<=0||q>=1)continue;
-      const dx=(b-.5)*(.027+.19*q);
-      const X=cx+dx*U,Z=outlet+(horizon-outlet)*q*q;
-      ctx.globalAlpha=.9*ease(0,.12,q);
-      ctx.beginPath();ctx.ellipse(X,Z,U*(.001+.004*c),U*(.003+.012*d)*(.75+q),-dx,0,TAU);
-      ctx.fillStyle=i%3?'#ffb019':'#fff19e';ctx.fill();
-    }
-    ctx.globalCompositeOperation='screen';
-    for(let i=0;i<4;i++){
-      const age=(fruit-.394-.066*i)/.402;
-      if(age<=0||age>=1)continue;
-      ctx.globalAlpha=.93*Math.sin(Math.PI*age);
-      ctx.lineWidth=U*.004*(1-age)+.5;ctx.strokeStyle='#ffae39';
-      ctx.beginPath();ctx.ellipse(cx,horizon+U*.009*i,U*.405*age,U*.046*age,0,0,TAU);ctx.stroke();
-    }
-    ctx.restore();
-  }
   ctx.save();ctx.translate(cx,Y);ctx.rotate(angle);
   figurine(art.squeeze,clamp(pressure)*15,4,448,324,width,.5,.916);
   ctx.restore();
-  if(p<.814)spot(8,cx,Y-width*.254,width*(.93-.18*pressure),width*.59);
 }
 // Both handles pivot around the same rivet, closing opposite jaws.
 function pressPunch(x,y,L,pressure){
@@ -308,36 +282,6 @@ function constellation(p,still,position,frame,U){
     ctx.globalAlpha=light*(1-a)*(.17+.48*c);
     ctx.fillStyle='#ffdb96';
     ctx.fillRect(lamp+U*((b-.5)*(.035+.115*a)-.016*c),z,U*.034*c,1.3);
-  }
-  ctx.restore();
-}
-
-// Turn the cut face of the fruit into a backlit sun. The horizon
-// occludes the lower limb and the reflected light breaks up on the waves.
-function citrusSun(t,x,y,U){
-  if(t<=.17)return;
-  const lift=ease(.17,.51,t)*(1-ease(.64,.985,t));
-  const r=.135*U,cy=y+r*(1.08-2.36*lift);
-  ctx.save();
-  ctx.beginPath();ctx.rect(0,0,w,y);ctx.clip();
-  ctx.globalAlpha=lift;ctx.globalCompositeOperation='screen';
-  glow(x,cy,3.28*r,'#ffb40b');
-  ctx.globalCompositeOperation='source-over';
-  ctx.beginPath();ctx.arc(x,cy,r,0,TAU);ctx.clip();
-  ctx.fillStyle=gradient(x,cy-r,x,cy+r,'#fff9bf','#ffae14','#fe5611');ctx.fill();
-  ctx.globalCompositeOperation='screen';
-  ctx.drawImage(art.squeeze,13,163,420,125,x-r,cy-r,r*2,r*2);
-  ctx.globalCompositeOperation='source-over';
-  ctx.lineWidth=r*.062;ctx.strokeStyle='#fff6b3';ctx.stroke();
-  ctx.restore();
-  ctx.save();ctx.globalCompositeOperation='screen';
-  for(let j=0;j<290;j++){
-    const [a,b,c,d]=dust[900+j],depth=a*a;
-    const width=r*(.07+d*.46)*(.36+depth);
-    const X=x+r*((b-.5)*(1.4+depth)+.12*Math.sin(41*t+26*a));
-    ctx.globalAlpha=lift*(.33+.52*Math.sin(29*t+509*c)**2)*(1-depth*.72);
-    ctx.fillStyle=j%2?'#ff9123':'#ffed80';
-    ctx.fillRect(X-width*.5,y+depth*(h-y),width,.6+depth*U*.006);
   }
   ctx.restore();
 }
