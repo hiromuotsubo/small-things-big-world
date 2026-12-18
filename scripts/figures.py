@@ -47,6 +47,9 @@ class Stage:
         if isinstance(paint,str):
             rgb=[int(paint[k:k+2],16)/255 for k in (0,2,4)]
             bs.inputs['Base Color'].default_value=[x**2.2 for x in rgb]+[1]
+            if self.name=='flight':
+                bs.inputs['Roughness'].default_value=.39
+                bs.inputs['IOR'].default_value=1.44
             if paint in ['bcb2a2','e18018','272730','383337']:
                 bs.inputs['Metallic'].default_value=.4
                 bs.inputs['Roughness'].default_value=.31
@@ -395,10 +398,8 @@ def bird(j):
     upper=.05 if glide else .19+.92*sin(phase)
     tip=.01 if glide else .12+1.09*sin(phase-.76)
     def rot(x,y,z):return V((x,y*cos(bank)-z*sin(bank),z*cos(bank)+y*sin(bank)))
-    def pigment(original,base):
-        if not opening or f>=1:return original
-        t=smooth(.25,1,f)
-        return ''.join('%02x'%round((1-t)*int(base[i:i+2],16)+t*int(original[i:i+2],16)) for i in (0,2,4))
+    # Keep the same moulded chocolate throughout the curl, stroke and glide.
+    # Warm cut faces catch the key light above dark cocoa in the grooves.
     def wing(side,d):
         u=min(1,d/.47)
         v=max(0,(d-.47)/.53)
@@ -417,21 +418,21 @@ def bird(j):
             b=wing(side,.41+.59*t)
             a.x-=10-5*t
             b.x-=17*(1-t)
-            tube(a,b,5.3,1.6,pigment('28212a' if i%2 else '312331','60321e' if i%2 else '49251a'),.36,roundness=.55)
+            tube(a,b,5.3,1.6,'754632' if i%2 else '603928',.36,roundness=.55)
         def cover(x,t):
             a=wing(side,t)
             a.x+=cos(T*x)*(13-7*t)*(1-t**3)
             a.z+=sin(T*x)*(4-3.5*t)
             return a,t,x
-        stage.grid(12,22,cover,pigment('29232a','68321f'))
+        stage.grid(12,22,cover,'734330')
         fork=smooth(.32,.96,f)
-        tube(rot(-11,side*2,0),rot(-23-24*fork,side*(10+5*cos(phase)*int(not glide))*fork,2),6,1,pigment('211a21','48231c'),.46)
-    tube(rot(-25,0,0),rot(21,0,0),6,9,pigment('231c20','562718'),1.16,roundness=.86)
+        tube(rot(-11,side*2,0),rot(-23-24*fork,side*(10+5*cos(phase)*int(not glide))*fork,2),6,1,'583120',.46)
+    tube(rot(-25,0,0),rot(21,0,0),6,9,'663c2a',1.16,roundness=.86)
     head=smooth(.27,.87,f)
-    ball(rot(11+3*head,0,-3),(9,8,7),pigment('aa3416','512214'))
-    ball(rot(11+8*head,0,3),(9,7,8),pigment('1d1a20','612e1b'))
+    ball(rot(11+3*head,0,-3),(9,8,7),'7a4832')
+    ball(rot(11+8*head,0,3),(9,7,8),'693d2a')
     if head>.001:
-        tube(rot(22,0,3),rot(22+12*head,0,3),4,.4,'362322')
+        tube(rot(22,0,3),rot(22+12*head,0,3),4,.4,'532b1b')
         ball(rot(11+8*head,3,9),(1.8*head,)*3,'c8ac8b')
 
 def run():
