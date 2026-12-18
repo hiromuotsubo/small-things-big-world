@@ -134,7 +134,7 @@ function pressPunch(x,y,L,pressure){
 const orion=[[-.182,-.20],[.029,-.286],[.15,-.16],[.06,-.015],
   [.171,.236],[-.141,.286],[-.042,.051],[.01,.018]];
 // At intermediate aspect ratios Rigel would fall directly on the lamp.
-// Move the whole figure, including the punch and the departing grain.
+// Move the whole figure, including the punch and the expanding star.
 function starPosition(i,width,height){
   const aspect=width/height;
   const lift=ease(.46,.69,aspect)*(1-ease(.95,1.49,aspect));

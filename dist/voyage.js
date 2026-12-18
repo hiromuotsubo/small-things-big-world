@@ -196,30 +196,12 @@ function passage(id,t){
       ctx.translate(w*.67,y);ctx.scale(1,.055);glow(0,0,w*.79,'#ff9759');ctx.restore();
       break;
     case 9:{
-      // A single belt star falls to the sieve. Keep both ends registered
-      // to their props even when the mountain is cropped on a narrow phone.
       const [x,y]=starPosition(7,w,h);
-      const {tall,peakX,peakY,width}=mountainFrame(0,false);
-      const sx=Math.min(peakX,w-.168*width),sy=peakY-h*(tall?.118:.088)+width*.018;
-      const point=k=>[x+(sx-x)*k,y+(sy-y)*k-U*.174*4*k*(1-k)];
-      const travel=ease(.035,.84,t),[X,Y]=point(travel);
-      showView(from,1+.31*amount,x/w,y/h);
-      cross(.27,.79,1+.14*(1-amount),sx/w,sy/h);
-      const flare=Math.sin(Math.PI*ease(0,.88,t));
-      ctx.globalCompositeOperation='screen';
-      glow(X,Y,U*(.025+.28*flare),'rgba(255,187,92,'+flare+')');
-      diffraction(X,Y,.118*U*flare,-.14+travel*.85,'#fffcec');
-      ctx.globalCompositeOperation='source-over';
-      for(let j=0;j<380;j++){
-        const [a,b,c,d]=dust[j],age=clamp((t-.61-.14*a)/.25);
-        const k=Math.max(0,travel-(1-age)*.49*b*b);
-        const [u,v]=point(k);
-        ctx.globalAlpha=peak*(.37+.62*c);
-        dot(u+(d-.5)*U*(.075*b+.22*age),v+U*(.114*b*b*(c-.52)+.23*age*age),
-          U*(.0008+.0031*c**4),'#fffdf3');
-      }
-      ctx.globalAlpha=peak;
-      dot(X,Y,.012*U*peak,'#fffef2');
+      showView(from,1+amount*3,x/w,y/h);
+      const r=Math.hypot(w,h)*.85*ease(.28,1,t)**2;
+      glow(x,y,1+U*.62*peak,'rgba(255,251,222,'+peak+')');
+      dot(x,y,r+.032*U*peak,'#fff9e8');
+      ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.clip();showView(to);
       break;
     }
   }

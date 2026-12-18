@@ -23,5 +23,5 @@ const descriptions=[
   'Chocolate shavings spread their wings and fly out over the harbour.',
   'A brass zipper parts the town. A tiny boat sails down the canal.',
   'Three squeezes of an orange stain the sea and sky at dusk.',
-  'A hole punch lights Orion above the lighthouse. The belt lights up and a star dissolves into sugar over the mountain.'
+  'A hole punch lights Orion above the lighthouse. The central belt star expands to reveal the mountain.'
 ];
