@@ -256,7 +256,13 @@ function travel(dir){
     const span=join===0?1060:[2,5,8].includes(join)?920:740;
     const ms=i===1?span*Math.sqrt(Math.abs(b-a)/(2*half)):
       (join===9?1570:870)*Math.sqrt(Math.abs(b-a)*total);
-    steps.push({a,b,ms});
+    // Give the leader time for two breaths even on a single Next press.
+    // Wheel and touch still interrupt immediately, including mid-breath.
+    if(id===3&&dir===1&&i===0){
+      const top=sceneAddress(3,summitStart),rest=Math.max(a,top);
+      if(a<rest)steps.push({a,b:rest,ms:ms*(rest-a)/(b-a)});
+      if(rest<b)steps.push({a:rest,b,ms:1540*(b-rest)/(b-top)});
+    }else steps.push({a,b,ms});
   }
   if(!steps.length)return jump(target);
   ambience.seek();

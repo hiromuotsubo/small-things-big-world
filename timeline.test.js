@@ -140,8 +140,8 @@ test('操作するまで無音。音源はオフラインで生成でき、全10
   assert.match(html,/id="sound"[^>]*aria-pressed="false"/);
   const files=['timeline','scenes','journey','peaks','twilight','sound'];
   const source=files.map(n=>readFileSync('dist/'+n+'.js','utf8')).join('\n');
-  const {bank,score,installSound}=vm.runInNewContext(source+
-    '\n;({bank:soundStudio(),score:foleyScore(),installSound})',
+  const {bank,score,installSound,stairPosition,climbTime,summitStart}=vm.runInNewContext(source+
+    '\n;({bank:soundStudio(),score:foleyScore(),installSound,stairPosition,climbTime,summitStart})',
     {document:{querySelector:()=>({getContext:()=>({})}),addEventListener(){}},
       window:{AudioContext:class{constructor(){throw Error('autoplay')}},addEventListener(){}}});
   const button={};
@@ -170,6 +170,12 @@ test('操作するまで無音。音源はオフラインで生成でき、全10
   assert.ok(score[1][0].p>.131&&score[1][0].p<.3);
   assert.deepEqual(Array.from(score[2],e=>e.k),['strand','grip','strand','landing']);
   assert.ok(score[2][0].p>.1&&score[2][0].p<.383);
+  const footsteps=score[3].filter(e=>e.k==='step');
+  assert.equal(footsteps.length,15);
+  footsteps.forEach(({p},i)=>{
+    assert.ok(p<summitStart);
+    assert.ok(Math.abs(stairPosition(climbTime(p,0),0)-i-1)<.001);
+  });
   assert.deepEqual(Array.from(score[8],e=>e.k),['pulp','splash','pulp','splash','pulp','splash']);
   for(let i=0;i<6;i+=2)assert.ok(Math.abs(score[8][i+1].p-score[8][i].p-.094)<1e-6);
   assert.ok(score[6].some(e=>e.k==='wing'&&e.p===.51+.49*.42));

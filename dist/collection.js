@@ -17,7 +17,7 @@ const descriptions=[
   'A silver sieve dusts the mountain and a tiny red cabin with sugar.',
   'A glass jar tips. A tiny snowboarder tumbles in the falling powder.',
   'A fork reels in a strand of spaghetti to lift the traveller from a stack of garlic toast onto a block of Swiss cheese.',
-  'Three hikers climb the flutes inside a torn sheet of cardboard.',
+  'Three hikers climb the flutes inside a torn sheet of cardboard. The leader catches his breath by the red flag.',
   'Tape unrolls into a road. A red van follows the bends as maple leaves drift over the hill.',
   'A sharpener turns a red pencil into a carpet of maple leaves.',
   'Chocolate shavings spread their wings and fly out over the harbour.',

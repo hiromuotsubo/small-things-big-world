@@ -17,6 +17,9 @@ for(const [delay,side,scale] of [[0,.36,1],[.16,.69,.84],[.33,.44,.94]]){
       Math.cos(Math.PI*u)*(1-rest),rest,side>.5]);
   }
 }
+// Two breaths, with both soles pinned to the summit.
+const planted=poses[188];
+for(let i=1;i<=46;i++)poses.push([...planted,i/46]);
 fs.mkdirSync('../bake13',{recursive:true});
 fs.writeFileSync('../bake13/poses.json',JSON.stringify(poses));
 console.log(poses.length)

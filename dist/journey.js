@@ -1,5 +1,15 @@
 // Measured upper edges of the exposed corrugations, in the 1672px plate.
 const steps=[894,825,760,699,639,583,530,481,436,393,352,312,274,238,203,174];
+// Only the leader reaches the pennant. The others keep climbing below.
+const summitStart=.78;
+function climbTime(p,delay){
+  return delay===0?clamp(p/summitStart):p;
+}
+function summitPose(p){
+  // Frames 189–482 belong to the other two walkers, never blend across them.
+  const t=clamp((p-summitStart)/(1-summitStart));
+  return t===0||t===1?188:Math.max(483,482+46*t);
+}
 function stairPosition(p,delay){
   return ease(.156+delay,Math.min(.998,.946+delay*.17),p)*Math.round(15-delay*14);
 }
@@ -49,11 +59,14 @@ function pennant(p,unfold){
   ctx.drawImage(art.plain,503,600,65,36,-64,-5,65,36);
 }
 function stairs(p,still,showFlag=true){
+  const lead=climbTime(p,0);
   const open=ease(0,.76,p);
-  const follow=.307+.223*ease(.19,.97,p);
+  // Settle the camera when both feet land, including the tall phone crop.
+  const camera=p+(1-summitStart)*ease(.48,summitStart,p);
+  const follow=.307+.223*ease(.19,.97,camera);
   // Keep the free end just inside the portrait crop during the peel.
   const focus=follow+.072*ease(1,.55,w/h)*(1-ease(.45,.74,p));
-  stage('carton',still?.5:focus,still?1:1+.045*p,ease(.15,.91,p));
+  stage('carton',still?.5:focus,still?1:1+.045*Math.min(1,camera),ease(.15,.91,camera));
   // A continuous kraft liner recedes up the true corrugated cross-section.
   const y=813-846*open;
   const edge=Y=>Math.max(332,878-Y*.558);
@@ -161,8 +174,8 @@ function stairs(p,still,showFlag=true){
     ctx.restore();
   }else extendGround('#c28a55');
   // The summit pennant unfurls as the first boot reaches the last tread.
-  if(p>.78){
-    const lift=ease(.78,.92,p),unfold=ease(.852,.98,p);
+  if(lead>.78){
+    const lift=ease(.78,.92,lead),unfold=ease(.852,.98,lead);
     ctx.save();ctx.translate(809,174);
     shade(11,0,22,3,0,.66*lift);
     ctx.rotate(-.1*lift);
@@ -175,12 +188,13 @@ function stairs(p,still,showFlag=true){
     ctx.restore();
   }
   for(const [delay,side,scale,base] of [[0,.36,1,0],[.16,.69,.84,189],[.33,.44,.94,354]]){
-    if(p<delay+.156)continue;
-    const {feet,hip,x,B,i,f}=stairGait(p,delay,side,scale,false);
+    const walk=climbTime(p,delay);
+    if(walk<delay+.156)continue;
+    const {feet,hip,x,B,i,f}=stairGait(walk,delay,side,scale,false);
     const k=B/290;
     ctx.save();
     // Enter over the lower edge, already carrying weight on the first step.
-    const enter=ease(delay+.156,delay+.203,p);
+    const enter=ease(delay+.156,delay+.203,walk);
     if(!still)ctx.translate(-11*(1-enter),86*(1-enter));
     ctx.globalAlpha=ease(0,.27,enter);
     // A broad cast shadow on the tread, then the two sharper sole contacts.
@@ -189,7 +203,8 @@ function stairs(p,still,showFlag=true){
       shade(fx,level,B*.18,B*.047,0,.83*(1-knee));
     }
     const summit=Math.min(.998,.946+delay*.17);
-    const frame=base+12*(i+f)+8*clamp((p-summit)/(1-summit));
+    const frame=delay===0&&walk===1?summitPose(still?1:p):
+      base+12*(i+f)+8*clamp((walk-summit)/(1-summit));
     ctx.translate(x,hip);
     figurine(art.stride,frame,23,72,132,745*k*72/132,.5,.45);
     ctx.restore();

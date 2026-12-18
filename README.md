@@ -45,6 +45,6 @@ GitHub リポジトリは Private。Vercel の GitHub 連携で main の更新�
 1. 以前の作業用ディレクトリ `../bake13` があれば別名に退避する。中断から再開する場合に限り、既存の PNG を再利用する。
 2. `node scripts/poses.cjs` で階段の接地点から姿勢データを作る。
 3. Blender 5.2 のテキストエディターで `scripts/figures.py` を開き、スクリプトを実行する。Cycles の CPU で描画し、`../bake13/progress.txt` が done になったら次へ進む。
-4. `node scripts/figures.cjs` で枠のはみ出しを検査し、雪山64コマ、パスタ64コマ、階段483コマ、ツバメ151コマ（開翼26コマを含む）を4枚にまとめる。
+4. `node scripts/figures.cjs` で枠のはみ出しを検査し、雪山64コマ、パスタ64コマ、階段529コマ（登頂後の呼吸46コマを含む）、ツバメ151コマ（開翼26コマを含む）を4枚にまとめる。
 
 オレンジだけを作り直す場合は `node scripts/press.cjs` を使う。各変換には @napi-rs/canvas を使用。素材更新後は目次と単体版を更新し、`node --test` を実行する。

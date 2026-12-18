@@ -90,6 +90,23 @@ test('階段では支持脚の靴底を固定し、最後に両足をそろえ�
     assert.equal(prev.feet[0].fy,prev.feet[1].fy);
   }
 });
+test('先頭は旗の横で両足を固定して呼吸し、後続は歩き続ける',()=>{
+  const {climbTime,summitStart,summitPose,stairGait,steps}=vm.runInNewContext(src+
+    '\n;({climbTime,summitStart,summitPose,stairGait,steps})');
+  const top=p=>stairGait(climbTime(p,0),0,.36,1,false);
+  const planted=top(summitStart);
+  assert.ok(planted.feet.every(foot=>foot.fy===steps.at(-1)));
+  assert.equal(summitPose(1),summitPose(summitStart));
+  assert.equal(summitPose(1),188);
+  for(let i=1;i<460;i++){
+    const p=summitStart+(1-summitStart)*i/460;
+    assert.deepEqual(top(p),planted);
+    for(const delay of [.16,.33])assert.equal(climbTime(p,delay),p);
+    const frame=summitPose(p);
+    assert.ok(frame>=483&&Math.ceil(frame)<529);
+    assert.ok(frame>=summitPose(p-.0001));
+  }
+});
 test('パスタは空中で両手を固定し、スクロールで着地して手を放す',()=>{
   const pose=vm.runInNewContext(src+'\n'+read('peaks')+'\n;reachPose');
   assert.ok(pose(.28).hold>pose(.28).front);

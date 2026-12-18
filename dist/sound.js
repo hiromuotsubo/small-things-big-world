@@ -221,7 +221,7 @@ function foleyScore(){
   mark(3,.115,'tear',.144,-.24);mark(3,.592,'tear',.135,.06,1.15);
   for(let i=1;i<=15;i++){
     let lo=.083,hi=1;
-    for(let j=0;j<16;j++){const mid=(lo+hi)/2;if(stairPosition(mid,0)<i)lo=mid;else hi=mid}
+    for(let j=0;j<16;j++){const mid=(lo+hi)/2;if(stairPosition(climbTime(mid,0),0)<i)lo=mid;else hi=mid}
     mark(3,hi,'step',.113-.0038*i,-.31+.022*i,.91+.065*(i%2)+.007*i);
   }
   mark(4,.062,'tape',.128,.54,.87);mark(4,.151,'tape',.096,.41,1.12);

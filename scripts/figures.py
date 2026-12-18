@@ -280,7 +280,18 @@ def sheet(name,shape,times,fn,samples):
 
 def walker(args):
     # Inputs are screen-plane foot pins sampled from the actual treads.
-    (feet,stride,twist,lean,teal)=args
+    feet,stride,twist,lean,teal,*recovery=args
+    # After the trailing foot lands the legs stay in the same IK solution.
+    # Bend into the pack, inhale briskly and let the second breath subside.
+    t=recovery[0] if recovery else 0
+    def pulse(a,b,c):
+        return smooth(a,b,t)*(1-smooth(b,c,t))
+    bow=smooth(0,.145,t)*(1-.17*smooth(.25,.51,t))*(1-smooth(.82,1,t))
+    def breath(lag):
+        return pulse(.12+lag,.255+lag,.47+lag)+.76*pulse(.46+lag,.60+lag,.804+lag)
+    air=breath(0)
+    fatigue=bow-.49*air
+    droop=smooth(.01,.16,t)*(1-smooth(.78,1,t))-.56*breath(.04)
     dye=('teal',) if teal else ()
     coat=('hiker',65,293,124,38)+dye
     pants=('hiker',156,357,45,108)
@@ -298,24 +309,29 @@ def walker(args):
             band=shoe+V((0,10+j*6,65))
             limb(band-V((17,0,0)),band+V((17,0,0)),2,2,'624636',0)
     shoulder=V((-stride*17+lean*7,-166+18*abs(stride),-33-21*abs(stride)))
-    tube(shoulder+V((0,-40,0)),V((0,27,0)),75,86,coat,.81,.047)
+    shoulder+=V((7*fatigue,32*bow-25*air,-64*fatigue))
+    tube(shoulder+V((0,-40,0)),V((0,27,0)),75+6*air,86,coat,.81+.06*air,.047)
     limb(shoulder,shoulder+V((0,-75,0)),26,23,'ec9967',0)
-    head_model(shoulder+V((6*lean,-92,-6)),stride*.1,-pi/2+.24*stride+.38*lean)
+    head_model(shoulder+V((6*lean+8*droop,-92+23*droop,-6-40*droop)),stride*.1+.16*droop,-pi/2+.24*stride+.38*lean+.23*droop)
     ball(shoulder+V((0,-34,19)),(58,17,55),'ffc454',.12*stride)
     for side in [-1,1]:
         swing=side*stride
         a=shoulder+V((76*side,6-11*swing,-side*twist*34))
         hand=shoulder+V((side*(101+10*abs(swing)),158-54*abs(swing)-26*swing,-129*swing-6))
-        elbow=bend(a,hand,91,89,(side*.69,.39,1))
+        a+=V((side*(7*air+3*bow),6*bow-14*air,0))
+        hand+=V((side*(5*bow+4*air),-24*bow+16*air,-45*bow+27*air))
+        elbow=bend(a,hand,91,89,(side*(.69+1.2*bow+.6*air),.39,1))
         limb(a,elbow,31,27,('hiker',34,193,31,70)+dye)
         limb(elbow,hand,27,21,coat)
         ball(hand,(21,29,27),'d08a49',side*.1)
         limb(a+V((-17*side,-17,25)),V((side*37,-88,69)),11,9,leather)
-    pack=shoulder+V((8*stride,66,86))
-    tube(pack-V((0,69,0)),pack+V((0,69,0)),55,64,('hiker',93,157,92,123),.62,.026,roundness=.34)
+    # The straps take up the weight a beat after the shoulders rise.
+    pack=shoulder+V((8*stride,66-23*fatigue+12*(air-breath(.031)),86+20*fatigue))
+    axis=V((0,cos(.39*fatigue),sin(.39*fatigue)))
+    tube(pack-axis*69,pack+axis*69,55,64,('hiker',93,157,92,123),.62,.026,roundness=.34)
     for side in [-1,1]:
-        anchor=pack+V((34*side,0,35))
-        limb(anchor-V((0,52,0)),anchor+V((0,55,0)),6,6,'452918',0)
+        anchor=pack+V((34*side,-14*fatigue,35))
+        limb(anchor-axis*52,anchor+axis*55,6,6,'452918',0)
         ball(anchor+V((0,-15,5)),(8,7,4),'c99761')
 
 def snowboard(p):
