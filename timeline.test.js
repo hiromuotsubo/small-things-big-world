@@ -177,17 +177,18 @@ test('操作するまで無音。音源はオフラインで生成でき、全10
   assert.ok(score[9].at(-1).p>score[9].at(-2).p);
 });
 test('巻き取り中に麺が伸びず、握った位置に端が追従する',()=>{
-  const {winch,ease,coilFrames}=vm.runInNewContext(
-    readFileSync('dist/timeline.js','utf8')+'\nconst TAU=2*Math.PI;\n'+
-    readFileSync('dist/pasta.js','utf8')+'\n;({winch,ease,coilFrames})');
-  for(const ratio of [1,.42,.32]){
+  const {winch,crossing,coilFrames}=vm.runInNewContext(
+    ['timeline','pasta','peaks'].map(n=>readFileSync('dist/'+n+'.js','utf8')).join('\n')+
+    '\nconst TAU=2*Math.PI;({winch,crossing,coilFrames})');
+  for(const ratio of [2.3,1.78,1,.42,.32]){
+    const U=Math.min(1,.92*ratio);
     let prev=Infinity;
     for(let i=450;i<=898;i++){
-      const p=i/1000,pull=ease(.45,.83,p),size=.167*ratio;
-      const hand=.803-.288*pull-.063*ratio*Math.sin(Math.PI*ease(.45,.903,p))-size*.94;
-      const {length,offset}=winch(p,1,pull,.803,.515,size,.337,hand);
+      const p=i/1000,{pull,footY,base,top,size,home}=crossing(p,ratio,1,U);
+      const hand=footY-size*.94;
+      const {length,offset}=winch(p,1,pull,base,top,size,home,hand);
       assert.ok(length>0&&length<=prev);
-      assert.ok(Math.abs(.337+offset+length-hand-.15*size)<1e-9);
+      assert.ok(Math.abs(home+offset+length-hand-.15*size)<1e-9);
       prev=length;
     }
   }
@@ -402,4 +403,19 @@ test('カーブで車の左右が変わるときは正面を向き、巻き戻�
     assert.ok(a.y<=b.y+.01);
   }
   assert.equal(turns,2);
+});
+
+test('トーストから浮き上がりチーズの角を越えてから着地する',()=>{
+  const cross=vm.runInNewContext(['timeline','peaks'].map(n=>
+    readFileSync('dist/'+n+'.js','utf8')).join('\n')+'\n;crossing');
+  for(const [w,h] of [[320,694],[390,844],[744,1133],[1440,900],[844,390]]){
+    const at=p=>cross(p,w,h,Math.min(h,.92*w));
+    assert.equal(at(.45).footY,at(0).base);
+    for(let i=450;i<=903;i++){
+      const {footX,footY,ledge,size,top}=at(i/1000);
+      if(Math.abs(footX-ledge)<size*.23)assert.ok(footY<top-size*.17);
+    }
+    assert.ok(at(.903).footX<at(1).ledge);
+    assert.ok(Math.abs(at(.903).footY-at(1).top)<1e-6);
+  }
 });

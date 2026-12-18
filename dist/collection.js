@@ -1,7 +1,7 @@
 const collection=[
   ['Sugar Peaks',mountain,['ridge','winter','spoon']],
   ['A Grain of Snow',ski,['drift','empty','slope','bank','carve']],
-  ['Pasta Patrol',rescue,['noodle','coils','grip','ledge']],
+  ['Pasta Patrol',rescue,['noodle','coils','grip','cheese','toast']],
   ['Paper Steps',stairs,['carton','plain','stride']],
   ['Roll Out the Road',road,['ribbon','bare','turn','maple']],
   ['A Twist of Autumn',autumn,['brass','leaf','carpet']],
@@ -16,7 +16,7 @@ const postcards=[.42,.362,.596,.398,.638,.51,.49,.265,.355,.974];
 const descriptions=[
   'A silver sieve dusts the mountain and a tiny red cabin with sugar.',
   'A glass jar tips. A tiny snowboarder tumbles in the falling powder.',
-  'A fork reels in a strand of spaghetti to lift the traveller to the cliff.',
+  'A fork reels in a strand of spaghetti to lift the traveller from a stack of garlic toast onto a block of Swiss cheese.',
   'Three hikers climb the flutes inside a torn sheet of cardboard.',
   'Tape unrolls into a road. A red van follows the bends as maple leaves drift over the hill.',
   'A sharpener turns a red pencil into a carpet of maple leaves.',

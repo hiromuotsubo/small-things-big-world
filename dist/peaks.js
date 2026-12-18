@@ -49,21 +49,29 @@ function reachPose(p,still){
   const lift=still?0:ease(.13,.28,p)*(1-ease(.7,.839,p));
   return {hold,front,look:lift,leg:ease(.29,.434,p)*(1-ease(.837,.976,p))};
 }
+// Lift before crossing the corner, especially on tall displays where the
+// block is several body lengths high. Lower the boots only over the top.
+function crossing(p,w,h,U){
+  const pull=ease(.45,.749,p),travel=ease(.582,.865,p);
+  const ledge=w*.42,top=h*.515,base=h*.803;
+  const footX=w*(.64-.306*travel),size=U*(.176+.035*ease(1,1.9,h/w));
+  const clearance=ease(.45,.716,p)*(1-ease(.779,.903,p));
+  const footY=base-(base-top)*pull-U*.083*clearance;
+  return {pull,travel,ledge,top,base,footX,size,footY,home:h*.362};
+}
 function rescue(p,still){
-  const U=unit(),drop=ease(.035,.394,p),pull=ease(.45,.83,p);
+  const U=unit(),drop=ease(.035,.394,p);
+  const {pull,travel,ledge,top,base,footX,size,footY,home}=crossing(p,w,h,U);
   ctx.fillStyle=gradient(0,0,0,h,'#8fb9bf','#bad0c8','#e4ccaa');
   ctx.fillRect(0,0,w,h);
-  const ledge=w*.42,top=h*.515,base=h*.803,travel=ease(.582,.865,p);
-  const footX=w*(.64-.306*travel),size=U*.167;
-  const footY=base-(base-top)*pull-U*.063*Math.sin(Math.PI*ease(.45,.903,p));
   const gripX=footX+size*.17,gripY=footY-size*.94;
   ctx.save();
   const track=still?0:ease(.16,.478,p)*(1-ease(.627,.922,p));
   const focus=footX*.73+w*.135;
   ctx.translate(focus,h*.177);ctx.scale(1+.154*track,1+.154*track);ctx.translate(-focus,-h*.177);
-  const scale=Math.min(U*.815,w*.79)/1254;
+  // Keep the fork clear of the face as the strand winds up.
+  const scale=Math.min(U*.751,w*.76)/1254;
   const sway=U*(.044*Math.sin(p*10)*(1-ease(.19,.45,p))-.054*Math.sin(TAU*travel));
-  const home=h*.337;
   const {length,offset}=winch(p,drop,pull,base,top,size,home,gripY);
   const tension=ease(.37,.468,p)*(1-ease(.871,.943,p));
   // A short recoil takes up slack, with the grip remaining at the strand tip.
@@ -72,9 +80,12 @@ function rescue(p,still){
   ctx.save();ctx.translate(ax,ay);ctx.scale(scale,scale);
   windFork(length/(154*scale),length/scale,(gripX-ax)/scale,(w-ax)/scale+570,tension);
   ctx.restore();
-  const rockW=Math.max(w*.47,h*.71);
-  prop('ledge',ledge,top,rockW,0,.978,.087);
-  prop('ledge',w*.551,base,Math.max(w*.56,h*.44),0,.06,.128);
+  // Both surfaces share the same table. Fit the high side to the left
+  // edge and let the far ends run past the crop on portrait screens.
+  const cheeseW=Math.max(w*.45,h*.594);
+  const toastW=Math.max(w*.64,h*1.18);
+  prop('cheese',ledge,top,cheeseW,0,.989,.099);
+  prop('toast',w*.53,base,toastW,0,.009,.119,1.08);
   // Use the same climber throughout. Reach up, load the rope, let the
   // boots trail behind, then put the weight back on the rear boot.
   const hang=ease(.45,.54,p)*(1-ease(.817,.9,p));
@@ -86,7 +97,8 @@ function rescue(p,still){
   if(footX>w*.551||footX<ledge){
     ctx.save();ctx.globalAlpha=1-hang;
     const bank=footX>ledge?base:top;
-    ground(gripX-164*k,bank,U*.042);
+    shade(gripX-199*k,bank,146*k,22*k,0,.68);
+    shade(gripX-207*k,bank,64*k,9*k,0,.9);
     shade(gripX-76*k,bank+2*k,112*k,14*k,-.035,.7*(1-leg));ctx.restore();
   }
   if(!still&&p>.899){
@@ -95,7 +107,7 @@ function rescue(p,still){
       const [a,b,c,d]=dust[320+j],f=(p-.899-.016*a)/(.045+.038*d);
       if(f<=0||f>=1)continue;
       ctx.globalAlpha=.73*(1-f);
-      dot(gripX-164*k+(b-.5)*size*.7*f,top-size*.35*c*f*(1-f),
+      dot(gripX-204*k+(b-.5)*size*.7*f,top-size*.35*c*f*(1-f),
         size*(.004+.009*d),j%3?'#d5aa71':'#ffde94');
     }
     ctx.restore();
