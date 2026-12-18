@@ -198,7 +198,7 @@ function passage(id,t){
     case 9:{
       // A single belt star falls to the sieve. Keep both ends registered
       // to their props even when the mountain is cropped on a narrow phone.
-      const L=Math.min(.98*h,w*1.38),x=w*.484+L*orion[7][0],y=h*.419+L*orion[7][1];
+      const [x,y]=starPosition(7,w,h);
       const {tall,peakX,peakY,width}=mountainFrame(0,false);
       const sx=Math.min(peakX,w-.168*width),sy=peakY-h*(tall?.118:.088)+width*.018;
       const point=k=>[x+(sx-x)*k,y+(sy-y)*k-U*.174*4*k*(1-k)];

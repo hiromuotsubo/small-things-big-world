@@ -131,3 +131,16 @@ test('船が止まると航跡が収まり、戻した位置の船首が一致�
   }
   assert.equal(pose(1,170,844,false).sail,0);
 });
+test('縦横比が変わっても右下の星と灯台の光が重ならない',()=>{
+  const position=vm.runInNewContext(src+'\n'+read('twilight')+'\n;starPosition');
+  for(let w=320;w<=2400;w+=4){
+    const h=800,W=Math.max(w,h*1672/941),H=W*941/1672;
+    const lampX=(w-W)*.676+.6715*W,lampY=(h-H)*.75+.66*H;
+    const [x,y]=position(4,w,h);
+    assert.ok(Math.hypot(x-lampX,y-lampY)>.086*Math.min(h,.92*w),String(w));
+    for(let i=0;i<8;i++){
+      const [x,y]=position(i,w,h);
+      assert.ok(x>w*.11&&x<w*.89&&y>h*.08&&y<h*.75);
+    }
+  }
+});

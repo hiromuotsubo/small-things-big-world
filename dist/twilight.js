@@ -133,11 +133,20 @@ function pressPunch(x,y,L,pressure){
 // Walk around Orion, crossing the three belt stars from west to east.
 const orion=[[-.182,-.20],[.029,-.286],[.15,-.16],[.06,-.015],
   [.171,.236],[-.141,.286],[-.042,.051],[.01,.018]];
+// At intermediate aspect ratios Rigel would fall directly on the lamp.
+// Move the whole figure, including the punch and the departing grain.
+function starPosition(i,width,height){
+  const aspect=width/height;
+  const lift=ease(.46,.69,aspect)*(1-ease(.95,1.49,aspect));
+  const scale=Math.min(.98*height,width*1.38)*(1-.063*lift);
+  const x=width*(.484-.078*lift),y=height*(.419-.052*lift);
+  return [x+scale*orion[i][0],y+scale*orion[i][1]];
+}
 function stars(p,still){
-  const U=unit(),scale=Math.min(.98*h,w*1.38);
+  const U=unit();
   const nightFrame=photo('night',1,.676,.75);
   const cycle=Math.min(orion.length,p*9.6),exit=ease(.781,.872,p);
-  const position=i=>[w*.484+scale*orion[i][0],h*.419+scale*orion[i][1]];
+  const position=i=>starPosition(i,w,h);
   const step=Math.min(orion.length-1,Math.floor(cycle)),f=cycle-step;
   const [A,B]=position(step),[C,D]=position(Math.min(step+1,orion.length-1));
   const travel=ease(.45,1,f),x=A+(C-A)*travel,y=B+(D-B)*travel;
