@@ -247,20 +247,18 @@ function passage(id,t){
       }
       break;
     case 7:{
-      // The boat's wake breaks the canal banks first at the waterline.
-      // The circles carry into the same surface that receives the juice.
-      const zoom=1+amount*1.23;
-      showView(from,zoom,.5,.8);
-      const phase=ease(.06,.95,t);
-      const x=w*(.5-.018*phase),y=.8*h+(.049*U-.07*h)*phase;
-      const rx=amount*w*.78,ry=amount*h*(.26+.93*phase);
-      const ring=curve(a=>[x+rx*Math.cos(a)*(1+peak*.013*Math.sin(29*a+t*18)),
-        y+ry*Math.sin(a)+peak*U*.008*Math.cos(19*a-t*13)],0,TAU,240);
-      ring.closePath();
-      trace(ring,.7+U*.007*peak,'rgba(220,255,252,'+peak+')');
-      ctx.clip(ring);
-      showView(to,1+.12*(1-amount),.482,.78);
-      ripples(x,y,.102+.304*t,U);
+      // The opening starts at the stern, then spreads up the waterway.
+      showView(from,1+amount*1.23,.5,.76);
+      const span=amount*(w*.53+h*.064);
+      const half=a=>span*(1-.62*(1-ease(.05,.81,t))*Math.abs(a-.79));
+      const centre=a=>w/2+peak*U*.042*Math.sin(6*a+6*t);
+      const ribbon=curve(a=>[centre(a)+half(a),h*a]);
+      for(let i=60;i>=0;i--){
+        ribbon.lineTo(centre(i/60)-half(i/60),h*i/60);
+      }
+      ribbon.closePath();
+      trace(ribbon,1+U*.012*peak,'rgba(208,255,247,'+peak+')');
+      ctx.clip(ribbon);showView(to,1+.12*(1-amount),.5,.38);
       break;
     }
     case 8:{
