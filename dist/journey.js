@@ -151,9 +151,9 @@ function stairs(p,still){
     }
     ctx.restore();
   }
-  for(const [delay,side,scale] of [[0,.36,1],[.16,.69,.84],[.33,.44,.94]]){
+  for(const [delay,side,scale,base] of [[0,.36,1,0],[.16,.69,.84,189],[.33,.44,.94,354]]){
     if(p<delay+.156)continue;
-    const {feet,hip,x,B,stride,i,f,rest}=stairGait(p,delay,side,scale,still);
+    const {feet,hip,x,B,i,f}=stairGait(p,delay,side,scale,false);
     const k=B/290;
     ctx.save();
     // Enter over the lower edge, already carrying weight on the first step.
@@ -166,51 +166,11 @@ function stairs(p,still){
       shade(fx,level,B*.18,B*.047,0,.83*(1-knee));
     }
     if(side>.5)ctx.filter='hue-rotate(172deg) saturate(.65)';
-    for(const {fx,fy,sign,knee} of feet){
-      // Pivot the two leg segments separately, ending exactly at the sole.
-      const left=sign<0,src=left?52:143,sw=left?94:91,sole=left?592:573;
-      const hx=x+sign*.123*B;
-      const bent=clamp(1-(fy-hip)/B);
-      const kneeX=(hx+fx)*.5+sign*B*(.096*bent+.095*knee);
-      const kneeY=hip+(fy-hip)*.43-B*.067*knee;
-      function limb(x0,y0,x1,y1,row,last){
-        ctx.save();ctx.translate(x0,y0);
-        ctx.transform(k,0,(x1-x0)/(last-row),(y1-y0)/(last-row),0,0);
-        ctx.drawImage(art.hiker,src,row,sw,last-row+8,-sw/2,0,sw,last-row+8);ctx.restore();
-      }
-      limb(hx,hip,kneeX,kneeY,316,426);
-      // Keep the boot rigid while the knee flexes over the next tread.
-      const boot=left?494:501;
-      // The lower leg turns away from the viewer on the high tread.
-      const length=Math.min((sole-boot)*k,(fy-kneeY)*.75);
-      const ankle=fx-sign*knee*B*.037;
-      limb(kneeX,kneeY,ankle,fy-length,426,boot);
-      ctx.save();ctx.translate(ankle,fy-length);
-      ctx.rotate(-sign*knee*.22);ctx.scale(k,length/(sole-boot));
-      ctx.drawImage(art.hiker,src,boot,sw,sole-boot+7,-sw/2,0,sw,sole-boot+7);
-      ctx.restore();
-    }
-    ctx.translate(x,hip+15*k);ctx.rotate(stride*.066);
-    ctx.scale(k,k);ctx.translate(-145,-334);
-    const arm=(left,angle)=>{
-      const pivot=left?70:220,elbow=left?46:244;
-      ctx.save();ctx.translate(pivot,172);ctx.rotate(angle);ctx.translate(-pivot,-172);
-      ctx.clip(new Path2D(left?'M0 107H91L77 239L65 340H0Z':'M200 110H290V340H222L219 252Z'));
-      ctx.drawImage(art.hiker,0,0,290,242,0,0,290,242);
-      ctx.translate(elbow,227);ctx.rotate(-angle*.56);ctx.translate(-elbow,-227);
-      ctx.drawImage(art.hiker,0,226,290,110,0,226,290,110);ctx.restore();
-    };
-    const look=still?0:ease(.80,.94,p)*(1-rest*.56);
-    arm(true,-.238*stride+.068);arm(false,-.238*stride-.068-.26*look);
-    ctx.save();
-    ctx.clip(new Path2D('M47 106H238V180L222 234L226 336L58 343L62 250L45 198Z'));
-    ctx.drawImage(art.hiker,0,0);ctx.restore();
-    // Rotate the hood against shoulder roll. Pack straps stay above the coat.
-    ctx.save();ctx.translate(146,110);ctx.rotate(-stride*.127+look*.163);
-    ctx.drawImage(art.hiker,74,0,141,122,-72,-110,141,122);ctx.restore();
-    ctx.translate(145,144);ctx.rotate(-.061*stride);ctx.translate(-145,-144);
-    ctx.clip(new Path2D('M90 143Q133 130 194 145L214 278Q145 303 83 281Z'));
-    ctx.drawImage(art.hiker,0,0);ctx.restore();
+    const summit=Math.min(.998,.946+delay*.17);
+    const frame=base+12*(i+f)+8*clamp((p-summit)/(1-summit));
+    ctx.translate(x,hip);
+    figurine(art.stride,frame,23,72,132,745*k*72/132,.5,.45);
+    ctx.restore();
     if(!still&&i>0&&f<.48){
       ctx.save();ctx.globalAlpha=.46*(1-f/.48);
       for(let j=0;j<6;j++){
@@ -313,9 +273,26 @@ function drivePose(p){
   const steer=Math.tanh(1.7*turn);
   return {x,y,u,drive,facing,steer,dx,dy};
 }
+// Integrate ground travel in tyre radii. The van grows as it approaches
+// the camera, so distance on the screen alone cannot set wheel phase.
+const wheelTravel=[0];
+for(let i=1;i<=720;i++){
+  const u=i/720,[x,y]=bend(u),[a,b]=bend(u-1/720);
+  const radius=.09*(58+112*(u-1/1440)**2);
+  wheelTravel.push(wheelTravel[i-1]+Math.hypot(x-a,3.7*(y-b))/radius);
+}
+function wheelPhase(u){
+  const v=clamp(u)*720,i=Math.min(719,Math.floor(v));
+  return wheelTravel[i]+(wheelTravel[i+1]-wheelTravel[i])*(v-i);
+}
+function chassis(p){
+  // Sample the recent curve in road coordinates, also when scrubbing back.
+  const roll=.24*drivePose(p).steer+.48*drivePose(p-.012).steer+.28*drivePose(p-.025).steer;
+  return ease(.175,.32,p)*(1-ease(.84,1,p))*roll;
+}
 function road(p,still){
   const laid=ease(0,.836,p);
-  const {drive,u,x:carX,y:carY,steer,dx,dy}=drivePose(p);
+  const {drive,u,x:carX,y:carY,dx,dy}=drivePose(p);
   const follow=clamp((carX/1672-.5)*1.78+.5);
   const lead=ease(.156,.336,p);
   stage('bare',still?.71:.99+(clamp(.252+.682*follow)-.99)*lead,still?1:1+.021*drive,ease(.16,.77,u));
@@ -350,7 +327,7 @@ function road(p,still){
   if(p>.173){
     const x=carX,y=carY,B=58+112*u**2;
     ctx.save();ctx.globalAlpha=ease(.173,.254,p);
-    projectVan(x,y,B,dx,dy,still?0:steer,payout(u).length);
+    projectVan(x,y,B,dx,dy,still?0:chassis(p),wheelPhase(u));
     ctx.restore();
   }
   ctx.restore();
@@ -419,7 +396,7 @@ function turnFrame(c,s){
   const i=Math.min(79,Math.max(0,Math.floor(f)));
   return {i,mix:clamp(f-i)};
 }
-function projectVan(x,y,B,dx,dy,steer,travel){
+function projectVan(x,y,B,dx,dy,steer,phase){
   const {c,s,depth}=vanAxes(dx,dy),{i,mix}=turnFrame(c,s);
   const axles=[-.267,.252];
   shade(x+B*.134,y,B*(.68-.25*s),B*(.12+.12*s),depth*c*s,.44);
@@ -428,19 +405,29 @@ function projectVan(x,y,B,dx,dy,steer,travel){
   for(const a of axles)for(const b of [-.18,.18]){
     shade(c*a-s*b,depth*(s*a+c*b),.125,.035,c*s*.28,.85);
   }
-  // Roll around the tyre contact plane, leaving the four patches planted.
-  ctx.transform(1,0,steer*s*.065,1,0,0);
   const W=1.24,H=W*144/176;
-  const tile=n=>ctx.drawImage(art.turn,n%9*176,Math.floor(n/9)*144,176,144,-W/2,-H*.707,W,H);
-  if(mix<1)tile(i);
-  if(mix>0){ctx.save();ctx.globalAlpha*=mix;tile(i+1);ctx.restore()}
-  const side=Math.sign(c);
-  if(Math.abs(c)>.38){
-    const theta=travel/5.2;
-    ctx.globalAlpha*=ease(.38,.8,Math.abs(c));
+  function yaw(row){
+    const tile=n=>ctx.drawImage(art.turn,n%9*176,(row*9+Math.floor(n/9))*144,176,144,-W/2,-H*.707,W,H);
+    if(mix<1)tile(i);
+    if(mix>0){ctx.save();ctx.globalAlpha*=mix;tile(i+1);ctx.restore()}
+  }
+  if(Math.abs(steer)<1)yaw(0);
+  if(steer){
+    ctx.save();ctx.globalAlpha*=Math.abs(steer);yaw(steer<0?1:2);ctx.restore();
+  }
+  if(Math.abs(c)>.23){
+    ctx.globalAlpha*=ease(.23,.63,Math.abs(c));
     for(const a of axles){
-      const u=a+.032*Math.sin(theta),b=side*.224;
-      dot(c*u-s*b,depth*(s*u+c*b)-.09+.031*Math.cos(theta),.008,'#fff6cdda');
+      const b=Math.sign(c)*.223;
+      ctx.save();ctx.translate(c*a-s*b,depth*(s*a+c*b)-.088);
+      // Rotate in the wheel plane before projecting the sidewall into view.
+      ctx.transform(c,depth*s,0,.963,0,0);ctx.rotate(phase);
+      for(let j=0;j<9;j++){
+        dot(.044,0,.0066,'#443529');
+        ctx.rotate(TAU/9);ctx.fillStyle='#cbbea673';ctx.fillRect(.066,-.003,.014,.006);
+      }
+      dot(.024,0,.009,'#fff3cf');
+      ctx.restore();
     }
   }
   ctx.restore();

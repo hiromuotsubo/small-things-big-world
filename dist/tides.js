@@ -1,46 +1,20 @@
-function swallow(x,y,L,phase,angle,spread,glide=0){
-  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(L,L);
-  // Project the downstroke, with the wrist trailing the shoulder.
-  const flap=(1-glide)*Math.sin(phase+.18*Math.sin(2*phase));
-  const tip=(1-glide)*Math.sin(phase-.84),bank=.33*Math.sin(1.9*angle);
-  for(const sign of [-1,1]){
-    const reach=.34*Math.cos(.84*flap+bank*sign)+.078*flap;
-    const wing=.39*Math.cos(.97*tip+bank*sign);
-    const sweep=.28+.092*(flap-tip)-.12*glide;
-    ctx.save();ctx.scale(spread,sign*spread);
-    ctx.fillStyle=gradient(0,0,0,-reach-wing,sign>0?'#583725':'#372424','#241b1c','#0e111b');
-    ctx.beginPath();ctx.moveTo(-.13,0);
-    ctx.quadraticCurveTo(-.14,-reach*.58,-.095,-reach);
-    ctx.quadraticCurveTo(-.14,-reach-wing*.29,-sweep,-reach-wing);
-    ctx.quadraticCurveTo(.071,-reach-wing*.55,.087,-reach);
-    ctx.quadraticCurveTo(.18,-reach*.42,.17,.04);
-    ctx.closePath();ctx.fill();
-    if(L>36){
-      ctx.clip();
-      ctx.fillStyle=gradient(0,0,0,-reach-wing,'#c8915f00','#eac9a557','#0c132730','#bfc8d650');
-      ctx.fillRect(-.6,-1,1,1);
-      for(let i=0;i<7;i++){
-        const s=i/6;
-        trace(curve(t=>[.07-.18*s-t*(s*.16+sweep*.52),
-          -reach*.73-t*(.25*reach+wing*(.4+.68*s))],0,1,6),.008,'#d5e5ef44');
-      }
-    }
-    ctx.restore();
-  }
-  ctx.fillStyle=gradient(0,-.07,0,.12,'#16131c','#412619','#a06f46');
-  ctx.beginPath();ctx.ellipse(0,0,.25,.082,0,0,TAU);ctx.fill();
-  if(L>36){
-    ctx.fillStyle=gradient(0,-.09,0,.086,'#0a1829','#344c5d','#182431','#392823');
-    ctx.beginPath();ctx.ellipse(0,0,.231,.083,0,0,TAU);ctx.fill();
-    dot(.163,.009,.061,'#b5421c');
-  }
-  dot(.175,-.034,.071,'#191c25');
-  ctx.beginPath();ctx.moveTo(.18,-.076);ctx.lineTo(.34,-.042);ctx.lineTo(.19,.01);ctx.fill();
-  ctx.beginPath();ctx.moveTo(-.1,0);ctx.lineTo(-.48,.113);ctx.lineTo(-.3,0);ctx.lineTo(-.48,-.09);ctx.fill();
-  if(L>36){
-    dot(.202,-.049,.021,'#0e0d10');dot(.208,-.057,.008,'#fff2ca');
-    trace(curve(t=>[-.21-.21*t,.026+.064*t]),.013,'#b7d2e188');
-  }
+// Five bank angles. Phase 24 of each row has fully extended primaries.
+function wingPose(phase,bank,glide){
+  const row=Math.round(2+2*Math.max(-1,Math.min(1,bank)));
+  const wave=wrap(phase,TAU)/TAU;
+  // Coast into an extended pose via the nearest level stroke.
+  const eased=wave-Math.round(wave);
+  const folded=wrap(Math.round(eased*(1-ease(.12,.81,glide))*24),24);
+  return 25*row+(glide>.82?24:folded);
+}
+function swallow(x,y,L,phase,angle,spread,glide=0,bank=.56*Math.sin(1.9*angle)){
+  if(spread<=0||L<.2)return;
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+  const t=wingPose(phase,bank,glide);
+  const length=L*(.76+.24*spread);
+  ctx.scale(1,spread);
+  ctx.globalAlpha*=ease(0,.21,spread);
+  figurine(art.swallow,t,13,96,164,1.02*length,.54,.5);
   ctx.restore();
 }
 // One curled shaving takes the long route under the flock and banks
@@ -89,7 +63,10 @@ function flight(p,still){
     if(spread>0){
       const glide=ease(.43,.59,age)*(1-ease(.67,.78,age));
       const wing=age*39+c*13;
-      swallow(x,y+size*.15*Math.sin(wing),size,wing,.81-1.35*ease(.18,.6,age)+.09*Math.sin(13*age+i),spread,glide);
+      const bank=(.68-.32*c)*Math.sin(8*age+.72*b);
+      // The outside birds bank later and stay a little nearer the viewer.
+      swallow(x,y+size*.074*Math.sin(wing)*(1-glide),size*(1+.2*d),wing,
+        .94-1.51*ease(.18,.6,age)+.09*Math.sin(13*age+i),spread,glide,bank);
     }
     ctx.restore();
   }
@@ -100,6 +77,7 @@ function flight(p,still){
     const open=ease(.16,.31,t),glide=ease(.47,.68,t)*(1-ease(.8,.93,t));
     const size=U*(.033+.128*ease(.18,.85,t));
     if(open<1)shaving(x,y,size,8*t,ease(0,.07,t)*(1-open));
-    if(open>0)swallow(x,y,size,t*32,angle,open,glide);
+    const bank=.97*Math.sin(5.5*t-.4);
+    if(open>0)swallow(x,y,size,t*32,angle,open,glide,bank);
   }
 }

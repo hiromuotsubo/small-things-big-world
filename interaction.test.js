@@ -221,3 +221,44 @@ test('長押しの合図は操作開始と中断で消え、視差低減時に�
     assert.ok(!b.classes.has('pressing')&&!b.classes.has('gripped'));
   }
 });
+
+const motion=vm.runInNewContext([src,read('tides'),read('canal'),read('twilight'),
+  ';({wheelPhase,chassis,wingPose,juiceSection,pullPose})'].join('\n'),{TAU:2*Math.PI});
+
+test('カーブの往復で車輪の位相と車体の傾きが同じ位置に戻る',()=>{
+  const samples=Array.from({length:721},(_,i)=>motion.wheelPhase(i/720));
+  for(let i=720;i>=0;i--){
+    assert.equal(motion.wheelPhase(i/720),samples[i]);
+    if(i)assert.ok(samples[i]>=samples[i-1]);
+    assert.ok(Math.abs(motion.chassis(i/720))<=1);
+  }
+  assert.ok(samples.at(-1)>2*Math.PI);
+  assert.equal(Math.abs(motion.chassis(1)),0);
+});
+test('各旋回角で翼が同じ行に収まり、滑空時は翼を伸ばす',()=>{
+  for(let row=0;row<5;row++)for(let i=-80;i<=80;i++){
+    const bank=(row-2)/2;
+    for(const glide of [0,.5,1]){
+      const frame=motion.wingPose(i*.15,bank,glide);
+      assert.equal(Math.floor(frame/25),row);
+      assert.equal(frame%25===24,glide===1);
+    }
+  }
+});
+test('果汁の流れ始めと終わりは落下距離に応じて遅れる',()=>{
+  for(let j=0;j<=50;j++){
+    const v=j/50,delay=.094*Math.sqrt(v);
+    for(const [time,flow] of [[.02,0],[.09,1],[.15,0]]){
+      const {radius,flux}=motion.juiceSection(time+delay,v);
+      assert.ok(radius>=0);
+      assert.equal(flux,flow);
+    }
+  }
+});
+test('視差低減時には引き手を揺らさず、持ち上げない',()=>{
+  for(let i=0;i<=100;i++){
+    const {swing,lift,depth}=motion.pullPose(i/100,.35,true);
+    assert.deepEqual([swing,lift,depth],[0,0,1]);
+  }
+  assert.ok(motion.pullPose(.3,.35,false).depth<1);
+});

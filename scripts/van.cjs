@@ -4,7 +4,7 @@ const {loadImage,createCanvas}=require('@napi-rs/canvas');
 const fs=require('node:fs');
 const T=2*Math.PI,clamp=x=>Math.max(0,Math.min(1,x));
 const dim=176,rows=144,aa=2,W=dim*aa,H=rows*aa,scale=W/1.24;
-const atlas=createCanvas(9*dim,9*rows),tile=createCanvas(W,H);
+const atlas=createCanvas(9*dim,27*rows),tile=createCanvas(W,H);
 const g=tile.getContext('2d'),frame=g.createImageData(W,H),out=frame.data;
 const depth=new Float32Array(W*H);
 async function surface(name){
@@ -18,10 +18,18 @@ async function surface(name){
 }
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const black=[39,31,27],cream=[239,212,172],steel=[184,167,142];
-function render(angle,side,face){
+function render(angle,side,face,bank){
   depth.fill(-1e3);out.fill(0);
   const c=Math.cos(angle),s=Math.sin(angle),z=.27,zc=Math.sqrt(1-z*z);
+  let fixed=false;
   function vertex(x,y,h,rgb,nx,ny,nz,gloss=0){
+    // Roll the sprung mass about its longitudinal axis. The running gear
+    // belongs to the ground plane, independent of suspension deflection.
+    if(!fixed){
+      const C=Math.cos(bank),S=Math.sin(bank);
+      [y,h]=[y*C-(h-.091)*S,.091+(h-.091)*C+y*S];
+      [ny,nz]=[ny*C-nz*S,ny*S+nz*C];
+    }
     const X=c*x-s*y,Y=s*x+c*y,B=c*nx-s*ny,D=s*nx+c*ny;
     const inv=1/Math.hypot(B,D,nz);
     const light=-.39*B+.49*D+.78*nz;
@@ -106,6 +114,7 @@ function render(angle,side,face){
       return vertex(dir*(.407+(.073+.012*Math.cos(b))*Math.cos(a)),.214*Math.sin(a),
         .107+.022*Math.sin(b),steel,dir*Math.cos(a)*Math.cos(b),Math.sin(a),Math.sin(b),1);
     });
+    fixed=true;
     for(const x of axles){
       // A tyre has two sidewalls, a curved tread, a stamped rim and hub.
       const sections=[[0,.223,steel],[.018,.228,cream],[.032,.219,steel],
@@ -118,6 +127,7 @@ function render(angle,side,face){
           light*Math.cos(a),dir*(metal?.89:.6),light*Math.sin(a),metal?.92:.1);
       });
     }
+    fixed=false;
   }
   grid(64,40,(u,v)=>{
     const x=u*2-1,y=v*2-1;
@@ -134,9 +144,9 @@ function render(angle,side,face){
 }
 (async()=>{
   const [a,b]=await Promise.all(['van','headon'].map(surface));
-  for(let i=0;i<=80;i++){
-    render(i*Math.PI/80,a,b);
-    atlas.getContext('2d').drawImage(tile,i%9*dim,Math.floor(i/9)*rows,dim,rows);
+  for(let j=0;j<3;j++)for(let i=0;i<=80;i++){
+    render(i*Math.PI/80,a,b,[0,-.088,.088][j]);
+    atlas.getContext('2d').drawImage(tile,i%9*dim,(j*9+Math.floor(i/9))*rows,dim,rows);
   }
-  fs.writeFileSync('dist/art/turn.webp',atlas.toBuffer('image/webp',94));
+  fs.writeFileSync('dist/art/turn.webp',atlas.toBuffer('image/webp',89));
 })()

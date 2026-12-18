@@ -43,15 +43,6 @@ function windFork(angle,length,sway,endX,tension){
   woundPasta(angle,length,sway,tension);
   ctx.restore();
 }
-// The upper arm rotates first. Pivot the forearm about the moving elbow
-// rather than rotating the sleeve and glove together about the shoulder.
-function sleeve(path,shoulder,elbow,upper,bend,artwork){
-  const [x,y]=shoulder,[a,b]=elbow;
-  ctx.save();
-  ctx.translate(x,y);ctx.rotate(upper);ctx.translate(-x,-y);
-  ctx.translate(a,b);ctx.rotate(bend);ctx.translate(-a,-b);
-  ctx.clip(new Path2D(path));ctx.drawImage(artwork,0,0);ctx.restore();
-}
 function reachPose(p,still){
   const hold=ease(.199,.369,p)*(1-ease(.906,.987,p));
   const front=ease(.246,.389,p)*(1-ease(.89,.968,p));
@@ -89,11 +80,10 @@ function rescue(p,still){
   // Use the same climber throughout. Reach up, load the rope, let the
   // boots trail behind, then put the weight back on the rear boot.
   const hang=ease(.45,.54,p)*(1-ease(.817,.9,p));
-  const {hold,front,look,leg}=reachPose(p,still);
+  const {leg}=reachPose(p,still);
   // The load trails the fork during acceleration and swings past it on braking.
   const lag=travel-ease(.63,.913,p);
   const swing=still?0:hang*(.185*Math.sin(travel*TAU)-.56*lag-.09*tug+.1*recoil);
-  const landing=still?0:ease(.856,.903,p)*(1-ease(.903,.98,p));
   const k=size/604;
   if(footX>w*.551||footX<ledge){
     ctx.save();ctx.globalAlpha=1-hang;
@@ -113,35 +103,9 @@ function rescue(p,still){
     ctx.restore();
   }
   ctx.save();ctx.translate(gripX,gripY);ctx.rotate(swing);
-  // The sole at y=630 is stationary while the knees absorb the landing.
-  const squash=.947-.036*landing-.026*(1-hold);
-  ctx.scale(k,k);ctx.translate(-304,-630+.94*604);
-  ctx.translate(0,630);ctx.scale(1,squash);ctx.translate(0,-630);
-  const kick=hang*Math.sin(6.7*pull+.5);
-  function part(path,x,y,angle){
-    ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.translate(-x,-y);
-    ctx.clip(new Path2D(path));ctx.drawImage(art.climber,0,0);ctx.restore();
-  }
-  const rest=1-leg;
-  const backAngle=1.53*(1-hold),frontAngle=1.46*(1-front);
-  const far=(path,bend)=>sleeve(path,[193,166],[261,129],backAngle,bend,art.climber);
-  const near=(path,bend)=>sleeve(path,[169,196],[283,200],frontAngle,bend,art.climber);
-  far('M191 149L224 137L264 105L288 128L251 170L193 167Z',0);
-  far('M228 106L268 18L263 0H346V65L275 148L244 135Z',-.49*(1-hold));
-  // Turn toward the landing before either hand lets go.
-  part('M0 148L94 148L161 138L190 151L207 180L198 302L190 351L201 393L169 410H0Z',0,0,0);
-  part('M69 63L183 42L232 105L198 138L167 159L99 162Z',151,145,.23*(1-look)-.041*hang);
-  near('M136 179L202 158L284 175L305 202L273 235L136 240Z',0);
-  near('M246 182L281 158L300 136L316 82L338 70H380V205L270 229L249 214Z',-.64*(1-front));
-  // Compose the thigh and shin rotations so the knee stays connected.
-  ctx.save();ctx.translate(161,387);ctx.rotate(.116*kick);ctx.translate(-161,-387);
-  part('M98 385H202L237 474L167 490Z',0,0,0);
-  part('M82 472L213 449L234 476L221 639H38Z',188,470,.33*kick+.105*tug*hang);
-  ctx.restore();
-  ctx.save();ctx.translate(166,370);ctx.rotate(1.21*rest-.088*kick);ctx.translate(-166,-370);
-  part('M117 367L175 323L278 250H322L313 322L217 393L148 410Z',0,0,0);
-  part('M245 286L287 251H355L394 480L242 477Z',298,303,-.973*rest-.285*hang+.119*kick);
-  ctx.restore();ctx.restore();ctx.restore();
+  // Grip is the origin of the Cycles plate, with boots 568 units below.
+  figurine(art.grip,63*clamp((p-.125)/.875),8,154,200,k*750*154/200,.67,.104);
+  ctx.restore();ctx.restore();
 }
 
 // Model space for the jar is 836 by 470.5. The neck, contents and lip
@@ -377,51 +341,32 @@ function ski(p,still,entry=1){
     ctx.restore();
   }
   const hop=still?0:Math.sin(Math.PI*ease(.665,.756,p))*size*.056;
-  ground(rx,ry,size*(.56+.13*fall)-hop,-.18+.13*edge);
-  ctx.save();
-  const pitch=ease(.644,.676,p);
-  if(pitch<1){
-    ctx.globalAlpha=1-pitch;
-    ctx.save();ctx.translate(rx,ry+4*fall);ctx.rotate(-.19+1.37*fall+.15*edge);
-    ctx.scale(size/440,size/440);ctx.translate(-242,-365);
-    // Separate edge, boots and jacket. Keep both bindings on the board.
-    const lean=still?0:edge*.152+.15*fall,flex=still?0:cut*.109;
-    ctx.save();ctx.clip(new Path2D('M0 319H440V393H0Z'));ctx.drawImage(art.rider,0,0);ctx.restore();
-    ctx.save();ctx.translate(264,342);ctx.transform(1,0,-lean,1-flex,0,0);ctx.translate(-264,-342);
-    ctx.clip(new Path2D('M128 182H291L413 343H201Z'));ctx.drawImage(art.rider,0,0);ctx.restore();
-    ctx.translate(216+lean*142,200+flex*142);ctx.rotate(lean*.68);ctx.translate(-216,-200);
-    const rider=art.rider,brace=still?0:ease(.545,.648,p);
-    const arm=lean*1.42,reach=arm-.42*brace;
-    sleeve('M221 44H330L315 151L225 115Z',[227,88],[305,105],arm,0,rider);
-    sleeve('M301 67H425V184L294 121Z',[227,88],[305,105],arm,.42*brace-.54*lean,rider);
-    sleeve('M53 146L116 85L169 138L99 196L68 203Z',[120,120],[78,171],-reach,0,rider);
-    sleeve('M0 168L64 141L106 172L66 284H0Z',[120,120],[78,171],-reach,.94*lean+.19*brace,rider);
-    sleeve('M113 101L203 61L242 85L271 196L165 205L135 232L119 179L146 157L99 108Z',
-      [0,0],[0,0],0,0,rider);
-    sleeve('M81 0H226L228 77L189 110L136 118L87 86Z',
-      [161,98],[0,0],-.87*lean+.098*brace,0,rider);
-    ctx.restore();
-  }
-  if(pitch>0){
-    ctx.globalAlpha=pitch;
-    prop('tumble',rx,ry+9*fall-hop,size*1.2,.79*(1-fall)-.084-hop*.012,.5,.91);
-  }
+  const impact=ease(.627,.711,p);
+  ground(rx-.13*size*impact,ry,size*(.56-.07*impact)-hop,-.18+.13*edge);
+  if(impact>0)shade(rx-size*.24,ry+size*.034,size*.33,size*.071,-.106,.62*impact);
+  // Slow into the edge, then use the dense part of the sheet through
+  // impact. The two bindings and the boots follow one rigid deck.
+  const frame=p<=.55?18*clamp((p-.29)/.26):18+45*clamp((p-.55)/.3);
+  ctx.save();ctx.translate(rx,ry-hop+size*.037*fall);
+  ctx.rotate(-.119+.06*edge);
+  figurine(art.carve,frame,8,204,162,size*503/440*204/162,.5,.864);
   ctx.restore();
+  const pitch=ease(.637,.709,p);
   if(!still&&pitch>0&&pitch<1){
     const veil=4*pitch*(1-pitch);
     for(let i=0;i<23;i++){
       const [a,b,c]=dust[i];
-      ctx.globalAlpha=.63*veil;
-      glow(rx+(a-.42)*size*.92,ry-(b*.37+.26*pitch)*size,
+      ctx.globalAlpha=.245*veil;
+      glow(rx+(a-.13)*size*.92,ry-(b*.23+.17*pitch)*size,
         size*(.13+.22*c),'#f2f9ff');
     }
     ctx.globalAlpha=1;
   }
-  const crash=.84*ease(.602,.667,p)*(1-ease(.709,.905,p));
-  for(let i=0;i<970&&crash;i++){
+  const crash=.71*ease(.602,.675,p)*(1-ease(.709,.905,p));
+  for(let i=0;i<580&&crash;i++){
     const [a,b,c,d]=dust[i],f=clamp((p-.602-a*.084)/(.149+.089*b));if(f<=0||f>=1)continue;
     ctx.globalAlpha=crash*(1-f)*(.34+d*.64);
-    dot(rx+161*(b-.4)*f,ry-214*c*f*(1-f)+6,.38+d*d*2.37,b>.23?'#ffffff':'#e3edff');
+    dot(rx+161*(b-.4)*f,ry-214*c*f*(1-f)+6,.35+d*d*1.74,b>.23?'#ffffff':'#e3edff');
   }
   ctx.restore();
 }

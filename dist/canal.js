@@ -101,6 +101,44 @@ function shoal(p,gap,r,span){
   }
 }
 
+// Split the original brass plate at the hinge. The bridge occludes the
+// moving shoulders. Mask the reflected strip to keep the eye transparent.
+let brassPlate;
+function pullSurface(){
+  if(brassPlate)return brassPlate;
+  const c=document.createElement('canvas');c.width=420;c.height=450;
+  brassPlate=c.getContext('2d');
+  return brassPlate;
+}
+function pullPose(p,pulse,still){
+  const travel=Math.sin(Math.PI*ease(0,.73,p));
+  const kick=Math.sin(pulse*16)*Math.exp(-4*pulse)*(1-pulse);
+  const swing=still?0:.064*Math.sin(17*p)*travel+.39*kick;
+  const lift=still?0:travel*(.31+.12*Math.sin(12*p))+.68*Math.sin(Math.PI*pulse)*(1-pulse);
+  return {swing,lift,depth:Math.cos(lift)};
+}
+function brassPull(r,p,pulse,still){
+  const g=pullSurface(),{swing,lift,depth}=pullPose(p,pulse,still);
+  g.clearRect(0,0,420,450);
+  g.save();g.clip(new Path2D('M151 0H269V102L325 412L271 450H146L94 412L151 102Z M179 0V108H241V0Z'),'evenodd');
+  g.drawImage(art.slider,0,-180);
+  g.globalCompositeOperation='source-atop';
+  const pos=58+328*ease(.018,.719,p)+79*Math.sin(7*lift);
+  const spec=g.createLinearGradient(0,pos-88,31,pos+76);
+  ['#f0780000','#ffba4618','#fff2b2ad','#ffce5235','#ffaf2000'].forEach((c,i)=>spec.addColorStop(i/4,c));
+  g.fillStyle=spec;g.fillRect(0,0,420,450);g.restore();
+  ctx.save();ctx.translate(0,-1.44*r);
+  ctx.scale(5.48*r/420,5.48*r/420);
+  ctx.drawImage(art.slider,0,0,420,186,-210,0,420,186);
+  ctx.save();ctx.clip(new Path2D('M-130 182H-58V282H-130Z M58 182H130V282H58Z M-33 182H33V290H-33Z'));
+  ctx.drawImage(art.slider,-210,0);ctx.restore();
+  ctx.translate(0,242);ctx.rotate(swing);ctx.scale(1,depth);
+  ctx.shadowColor='#241103bc';ctx.shadowOffsetY=(.23+lift)*r*dpr;ctx.shadowOffsetX=(.11+.41*lift)*r*dpr;
+  ctx.shadowBlur=r*(.23+.42*lift)*dpr;
+  ctx.drawImage(g.canvas,-210,-62+19*lift);
+  ctx.shadowColor='transparent';
+  ctx.drawImage(g.canvas,-210,-62);ctx.restore();
+}
 function canal(p,still){
   const photo=art.canal;
   // Keep houses at the same scale throughout. Extra bleed lets each bank slide.
@@ -151,14 +189,7 @@ function canal(p,still){
   ctx.save();ctx.translate(0,end);
   ctx.shadowColor='#231007bf';ctx.shadowBlur=r*.38*dpr;
   ctx.shadowOffsetX=r*.19*dpr;ctx.shadowOffsetY=r*.29*dpr;
-  const width=5.48*r;
-  // The eye is fixed in the carriage. Only the hanging pull swings.
-  const base=-1.44*r,len=width*1.5,pin=base+.348*len;
-  ctx.drawImage(art.slider,0,0,420,247,-width/2,base,width,len*247/630);
-  ctx.translate(0,pin);
-  const sway=still?0:.049*Math.sin(17*p)*Math.sin(Math.PI*p);
-  ctx.rotate(sway+.38*Math.sin(pulse*16)*Math.exp(-4*pulse)*(1-pulse));
-  ctx.drawImage(art.slider,0,220,420,410,-width/2,0,width,len*410/630);
+  brassPull(r,p,pulse,still);
   ctx.restore();
   if(pulse<1){
     ctx.save();

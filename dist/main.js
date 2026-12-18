@@ -14,6 +14,7 @@ function keepNearby(id){
   if(!retained.has('winter'))snowLayer=null;
   if(!retained.has('bank'))bankLayer=flecks=powderTile=null;
   if(!retained.has('carpet'))carpet=null;
+  if(!retained.has('slider'))brassPlate=null;
   if(!retained.has('dusk'))twilight=null;
 }
 let current=-1,queued=false;

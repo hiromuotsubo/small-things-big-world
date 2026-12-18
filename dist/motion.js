@@ -103,3 +103,17 @@ function arrivalPlate(image,arrival,softness){
     return plate;
   };
 }
+
+// Nudge only the fractional part of a frame. A full linear crossfade
+// makes two silhouettes visible on fast limbs, especially during a fall.
+function figurine(artwork,pos,cols,W,H,width,ax,ay){
+  const i=Math.floor(pos),f=ease(.28,.72,pos-i);
+  const height=width*H/W;
+  function paint(j,opacity){
+    ctx.save();ctx.globalAlpha*=opacity;
+    ctx.drawImage(artwork,j%cols*W,Math.floor(j/cols)*H,W,H,-width*ax,-height*ay,width,height);
+    ctx.restore();
+  }
+  if(f<=.5){paint(i,1);if(f>0)paint(i+1,f)}
+  else{paint(i+1,1);if(f<1)paint(i,1-f)}
+}

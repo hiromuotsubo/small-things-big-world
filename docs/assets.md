@@ -11,17 +11,18 @@ dist/art 内の36点のうち34点は本件用に画像生成ツールで新規�
 |canal.webp|運河と両岸を真上から見た原板。中央の水面と岸を分けて描画|
 |drift.webp、empty.webp|粉の入った瓶と空瓶。口と胴を共通の座標で傾け、流れには粉の部分を抽出して使う|
 |slope.webp、bank.webp|瓶のない雪面と積もった粉の山。旗や木が重ならないように着地点だけを抽出|
-|rider.webp、tumble.webp|スノーボーダーの滑走と転倒|
+|carve.webp|スノーボーダーの滑走と転倒|
 |noodle.webp|垂れた麺の表面と丸い先端|
 |coils.webp|自作の立体形状から scripts/coils.cjs で描画した一回転分の麺。12列8行、1コマ288×243。画像の書き出しにのみ @napi-rs/canvas 0.1.100（MIT）を使用。ライブラリ本体は配布物に含めない|
-|ledge.webp、climber.webp、hiker.webp|岩棚、救助される人、赤い旅人。階段でも旅人を使用|
+|ledge.webp、grip.webp、stride.webp|岩棚、麺につかまる人物、階段を上る3人|
 |carton.webp、plain.webp|階段になった段ボールと破れる前の紙面|
 |ribbon.webp、bare.webp|布テープが道になる丘、草地の差分|
-|turn.webp|赤いバンの立体モデルを81方向から描画したシート|
+|turn.webp|赤いバンの立体モデルを81方向から3段階の傾きで描画したシート|
 |brass.webp、leaf.webp、carpet.webp|鉛筆削りと木立、落ち葉、赤い絨毯|
 |port.webp、grater.webp、chocolate.webp|港、おろし器、チョコレート|
-|blue.webp、dusk.webp、mandarin.webp、juice.webp|昼と夕暮れの海、みかん、果汁と滴の透過素材|
+|blue.webp、dusk.webp、squeeze.webp、juice.webp|昼と夕暮れの海、みかん、果汁と滴の透過素材|
 |night.webp、punch.webp|灯台のある海と穴あけ器|
+|swallow.webp|ツバメの羽ばたき24姿勢と滑空を5方向の傾きで描画|
 |maple.webp|道路から鉛筆削りへ渡るモミジ|
 |previews.webp|本作のCanvas描画から作った目次用の10コマ|
 
@@ -36,7 +37,7 @@ dist/sound.js で全波形を新規作成。24 kHz のフィルターノイズ�
 
 ## 操作案内と人物・車体の再構成
 
-操作できる5景の手のマークは、作品用にパスを描いたインライン SVG。目次は同じパスを参照する。新しい外部素材は使っていない。人物の可動部には既存の rider、climber、hiker を使用。車体は scripts/van.cjs で立体形状・車輪・照明を組み、既存の van.webp と headon.webp を塗装や窓の質感に使う。原画2点は scripts/source に保管。小旗と縫い目は CSS、夜空の星間の光と粉糖は Canvas で描画。最後の和音は既存の音源合成処理で生成。目次画像は各景の描画関数で再生成する。
+操作できる5景の手のマークは、作品用にパスを描いたインライン SVG。目次は同じパスを参照する。新しい外部素材は使っていない。人物は既存の rider、climber、hiker を質感に使い、ツバメとともに scripts/figures.py で立体形状を作成。Blender の Cycles で透過背景に描画し、scripts/figures.cjs で WebP にまとめた。オレンジは既存の mandarin を scripts/press.cjs で半球に投影し、16段階の圧縮を描画。車体は scripts/van.cjs で立体形状・車輪・照明を組み、既存の van.webp と headon.webp を塗装や窓の質感に使う。原画と旧転倒素材は scripts/source に保管。小旗と縫い目は CSS、夜空の星間の光と粉糖は Canvas で描画。最後の和音は既存の音源合成処理で生成。目次画像は各景の描画関数で再生成する。
 
 ## 紙と水辺の質感
 

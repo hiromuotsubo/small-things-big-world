@@ -1,5 +1,50 @@
 let twilight;
 const squeezes=[.027,.291,.555];
+// A section at depth v left the fruit sqrt(v) flight times ago.
+// Flux at release sets its radius, and gravity stretches the stream.
+function juiceSection(t,v){
+  const age=Math.sqrt(v),released=t-.094*age;
+  const flux=ease(.026,.072,released)*(1-ease(.106,.146,released));
+  const neck=ease(.27,.83,age)*(.42+.76*(1-flux));
+  const radius=(.003+.012*flux)*(1+neck*Math.sin(246*released+1.4*age))/Math.sqrt(1+3.4*age);
+  return {radius:Math.max(0,radius),flux,drift:.025*age*Math.sin(134*released+2.3*age)*Math.sin(Math.PI*age)};
+}
+function pourJuice(t,x,y,floor,U){
+  const head=clamp((t-.026)/.094)**2,tail=clamp((t-.146)/.094)**2;
+  if(floor<=y)return;
+  // The last ligaments break into drops when the neck can no longer
+  // support a continuous jet. Advance each by its own time of release.
+  for(let j=0;j<12;j++){
+    const [a,b,c]=dust[150+j],release=.125+.042*(j+a)/12;
+    const age=(t-release)/.094;
+    if(age<=0||age>=1)continue;
+    const X=x+U*(.017*Math.sin(134*release)+.047*(b-.5))*age;
+    const Y=y+(floor-y)*age*age,r=U*(.002+.006*c);
+    ctx.save();ctx.globalAlpha=ease(0,.2,age);
+    ctx.beginPath();ctx.ellipse(X,Y,r,r*(1.7-.53*age),0,0,TAU);
+    ctx.fillStyle='#ff9c15';ctx.fill();dot(X-.23*r,Y-.45*r,.46*r,'#ffefa9');
+    ctx.restore();
+  }
+  if(head<=tail)return;
+  const left=[],right=[],shine=[];
+  for(let j=0;j<=38;j++){
+    const v=tail+(head-tail)*j/38;
+    const {radius,flux,drift}=juiceSection(t,v);
+    const r=U*radius*Math.sqrt(flux);
+    const a=x+drift*U,b=y+v*(floor-y);
+    left.push([a-r,b]);right.push([a+r,b]);shine.push([a-r*.55,b]);
+  }
+  const path=new Path2D();
+  for(const [a,b] of left.concat(right.reverse()))path.lineTo(a,b);
+  path.closePath();
+  ctx.save();ctx.globalAlpha=.91;
+  ctx.fillStyle=gradient(x-U*.012,0,x+U*.012,0,'#dc6817','#ffca3b','#ff9a06','#d15a0c');
+  ctx.fill(path);ctx.clip(path);
+  const shineLine=new Path2D();
+  for(const [a,b] of shine)shineLine.lineTo(a,b);
+  trace(shineLine,.6+.0023*U,'#fff7bfbd');
+  ctx.restore();
+}
 function sunset(p,still){
   const U=unit(),exit=ease(.809,.968,p);
   const {x,y,W,H}=photo('blue',still?1:1+.046*p,.485,.73);
@@ -34,24 +79,17 @@ function sunset(p,still){
   }
   const fruit=still?1:beat(8),tension=ease(0,.183,fruit)*(1-ease(.24,.52,fruit));
   pressure+=tension*(1-.83*pressure);
-  const width=U*(.464-.106*pressure-.048*fill);
-  const Y=h*.358+U*.039*pressure-h*.61*exit;
+  const width=U*(.473-.045*fill);
+  // Let drops outlive the squeeze without following the fruit offscreen.
+  const Y=h*.358+U*.018*pressure-h*.61*exit;
+  const outlet=Y-width*.053;
   const angle=-.094+.13*pressure+.038*fill;
   for(const start of squeezes){
     const t=p-start;
-    if(t<.026||t>.254)continue;
-    const head=clamp((t-.026)/.094)**1.78,tail=clamp((t-.127)/.095)**2;
-    const outlet=Y-.008*U,fall=horizon-outlet;
-    if(head>tail){
-      const B=U*(.15+.094*pressure)*(1-.46*tail);
-      ctx.save();ctx.globalAlpha=.94*ease(0,.031,t-.026)*(1-ease(.172,.222,t));
-      // Reveal the falling column in place, then detach the tail. The
-      // texture no longer compresses into a thin bar as the stream breaks.
-      const top=outlet+fall*tail,bottom=outlet+fall*head;
-      ctx.beginPath();ctx.rect(cx-B/2,top,B,bottom-top);ctx.clip();
-      ctx.drawImage(art.juice,cx-B/2,outlet,B,fall*1.015);
-      ctx.restore();
-    }
+    if(t<.026||t>.272)continue;
+    const origin=outlet+h*.61*exit;
+    const fall=horizon-origin;
+    pourJuice(t,cx,origin,horizon,U);
     // Light spreading across the horizon starts at the impact point.
     const hit=ease(.119,.15,t)*(1-ease(.151,.251,t));
     if(hit>0){
@@ -84,15 +122,15 @@ function sunset(p,still){
     for(let i=0;i<28;i++){
       const [a,b,c,d]=dust[i],age=(t-.021-a*.107)/(.095+.028*c);
       if(age<0||age>=1)continue;
-      const X=cx+U*(b-.5)*(.113+.112*age);
-      const r=U*(.005+.016*d)*ease(0,.08,age);
-      const dropY=outlet+fall*age**1.87;
+      const X=cx+U*((b-.5)*(.024+.173*age)+.021*age*Math.sin(7*d));
+      const r=U*(.004+.013*d)*ease(0,.08,age);
+      const dropY=origin+fall*age**1.87;
       ctx.drawImage(art.juice,276,1998,139,148,X-r/2,dropY,r,r*(1+.71*age));
     }
   }
   if(fruit<1){
     ctx.save();
-    const outlet=Y-U*.017;
+    pourJuice(fruit*.294,cx,outlet,horizon,U);
     for(let i=0;i<100;i++){
       const [a,b,c,d]=dust[i+15],q=(fruit-.047-.268*a)/(.364+.09*b);
       if(q<=0||q>=1)continue;
@@ -112,8 +150,10 @@ function sunset(p,still){
     }
     ctx.restore();
   }
-  prop('mandarin',cx,Y,width,angle,.5,.93,(1+.208*pressure));
-  if(p<.814)spot(8,cx,Y-width*.254,width*.93,width*.59);
+  ctx.save();ctx.translate(cx,Y);ctx.rotate(angle);
+  figurine(art.squeeze,clamp(pressure)*15,4,448,324,width,.5,.916);
+  ctx.restore();
+  if(p<.814)spot(8,cx,Y-width*.254,width*(.93-.18*pressure),width*.59);
 }
 // Both handles pivot around the same rivet, closing opposite jaws.
 function pressPunch(x,y,L,pressure){

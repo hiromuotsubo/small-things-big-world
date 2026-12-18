@@ -26,7 +26,7 @@ dist/collection.js が順序と読み込む素材、timeline.js が周回と進�
 [コンセプト](docs/concept.md) / [美術と調査](docs/art-direction.md) / [絵コンテ](docs/storyboard.md) / [素材台帳](docs/assets.md) / [実装計画](docs/implementation-plan.md)
 
 ### 赤いバンを作り直す場合
-@napi-rs/canvas が参照できる環境で node scripts/van.cjs を実行。scripts/source 内の原画を参照し、81方向の車体を dist/art/turn.webp に書き出す。1コマ176×144、9列で配置。寸法を変えたら dist/journey.js も合わせる。車と麺を再生成した場合は、その後に目次と単体版を更新する。
+@napi-rs/canvas が参照できる環境で node scripts/van.cjs を実行。scripts/source 内の原画を参照し、81方向と傾き3段階の計243コマの車体を dist/art/turn.webp に書き出す。1コマ176×144、9列で配置。寸法を変えたら dist/journey.js も合わせる。車と麺を再生成した場合は、その後に目次と単体版を更新する。
 
 ### 巻いた麺を作り直す場合
 通常は同梱の coils.webp をそのまま使う。形状や照明を変える場合のみ、Node から @napi-rs/canvas 0.1.100 を参照できる環境で node scripts/coils.cjs を実行する。出力は既存の dist/art/coils.webp を更新する。コマ数や寸法を変えたら dist/pasta.js の切り出しも合わせる。
@@ -37,3 +37,14 @@ dist/collection.js が順序と読み込む素材、timeline.js が周回と進�
 GitHub リポジトリは Private。Vercel の GitHub 連携で main の更新を自動デプロイする。配信対象は dist のみ。scripts/vercel-build.mjs がビルド時に VERCEL_PROJECT_PRODUCTION_URL を使って canonical と共有カードの URL を設定する。ドメインを変更する場合は単体版用に dist/index.html の URL とこの案内も更新する。
 
 アイコンを変更する場合は dist/favicon.svg を編集し、目次と同じ環境で node scripts/identity.cjs を実行する。node scripts/previews.cjs は共有用の share.jpg も更新する。最後に単体版を書き出す。
+
+### 人物とツバメの再生成
+
+配信時は dist/art の WebP を使う。再生成時はリポジトリのルートで作業する。
+
+1. 以前の作業用ディレクトリ `../bake10` があれば別名に退避する。中断から再開する場合に限り、既存の PNG を再利用する。
+2. `node scripts/poses.cjs` で階段の接地点から姿勢データを作る。
+3. Blender 5.2 のテキストエディターで `scripts/figures.py` を開き、スクリプトを実行する。Cycles の CPU で描画し、`../bake10/progress.txt` が done になったら次へ進む。
+4. `node scripts/figures.cjs` で枠のはみ出しを検査し、雪山64コマ、パスタ64コマ、階段483コマ、ツバメ125コマを4枚にまとめる。
+
+オレンジだけを作り直す場合は `node scripts/press.cjs` を使う。各変換には @napi-rs/canvas を使用。素材更新後は目次と単体版を更新し、`node --test` を実行する。
