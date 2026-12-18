@@ -245,3 +245,25 @@ test('スプーンと粉糖の落下口は縦長・横長ともに山頂上に�
     assert.ok(x>0&&x<w&&Math.abs(x-frame.peakX)<frame.width*.01);
   }
 });
+test('スマホの縦横で下端をぼかさず、草地と紅葉が画面の下まで続く',()=>{
+  for(const [w,h] of [[320,720],[390,762],[435,850],[430,932],[844,390],[932,430]]){
+    const {stageFrame,lens,extendGround}=vm.runInNewContext(read('motion')+
+      '\n;({stageFrame,lens,extendGround})',{w,h});
+    // Neither pass should need a temporary canvas or a readback on phones.
+    lens(.124);
+    extendGround('#756e3c');
+    for(const [name,zoom] of [['bare',.021],['brass',.052]]){
+      for(let i=0;i<=32;i++){
+        const {y,H}=stageFrame(name,.5,1+zoom*i/32,i/32);
+        assert.ok(y+H>=h-1e-6,name+' '+w+'x'+h);
+      }
+    }
+  }
+});
+test('段ボールの足元にスマホのタイトル用の余白を残し、PCの前景は保つ',()=>{
+  const frame=(w,h)=>vm.runInNewContext(read('motion')+'\n;stageFrame',{w,h});
+  const phone=frame(390,762)('carton');
+  assert.ok(phone.y+phone.H<.88*762);
+  const desktop=frame(768,1024)('bare');
+  assert.ok(desktop.y+desktop.H<1024);
+});

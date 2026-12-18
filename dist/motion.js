@@ -32,13 +32,18 @@ function curve(point,from=0,to=1,n=70){
   return path;
 }
 function unit(){return Math.min(h,w*.92)}
+// Include landscape phones without softening the lower edge on rotation.
+function phoneFrame(){return w<=570||(h<=480&&w<=960)}
 // For tall frames lift the horizon by using the plain sky from each
 // model. Keep the base of the model on the bottom edge, not a colour band.
 function stageFrame(name,focus=.5,zoom=1,track=0){
-  const limit={slope:2.47,carton:2.53,brass:2.24,bare:2.16}[name];
+  const phone=phoneFrame();
+  // On phones the grass and leaves themselves reach the frame edge.
+  const limit={slope:2.47,carton:2.53,brass:phone?2.39:2.24,bare:phone?2.56:2.16}[name];
   const W=Math.max(w,Math.min(h*1.776,w*limit))*zoom,H=W*941/1672;
   const x=(w-W)*focus;
-  const foreground=name==='carton'?Math.min(h*.133,Math.max(0,(h-H)*.51)):(name==='bare'||name==='brass')?Math.min(h*.173,Math.max(0,(h-H)*.51)):0;
+  const reserve=name==='carton'?.133:!phone&&(name==='bare'||name==='brass')?.173:0;
+  const foreground=Math.min(h*reserve,Math.max(0,(h-H)*.51));
   const y=(name==='slope'?Math.min(0,h-H):
     name==='bare'?Math.max(h*.074,h-H)+track*Math.min(0,.80*h-.84*H):
     Math.min(h-H,0)*(name==='carton'?1-.94*track:.33)+Math.max(0,h-H))-foreground;
@@ -62,6 +67,7 @@ function stage(name,focus,zoom,track){
 }
 let footTile;
 function extendGround(paint){
+  if(phoneFrame())return;
   // Sample the actual foot of the model after the leaf/carpet pass and
   // project a defocused foreground toward the camera in a portrait crop.
   const tr=ctx.getTransform(),floor=(tr.f+941*tr.d)/dpr;
@@ -87,6 +93,10 @@ function extendGround(paint){
 // surface instead of filtering the full viewport or reading pixels back.
 let lensTile;
 function lens(near,far=0){
+  if(phoneFrame()){
+    near=0;
+    if(!far)return;
+  }
   lensTile??=document.createElement('canvas');
   const g=lensTile.getContext('2d'),W=Math.ceil(w/3.4),H=Math.ceil(h*Math.max(near,far)/3.4);
   if(lensTile.width!==W||lensTile.height!==H){lensTile.width=W;lensTile.height=H}

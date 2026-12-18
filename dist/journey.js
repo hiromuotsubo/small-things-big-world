@@ -150,7 +150,16 @@ function stairs(p,still,showFlag=true){
     }
   }
   // Reserve room underneath the lowest boot for the portrait caption.
-  extendGround('#c28a55');
+  if(phoneFrame()){
+    // Continue the last full tread under the caption at native resolution.
+    // The exposed edges run diagonally left as they approach the viewer.
+    const tr=ctx.getTransform(),bottom=(h*dpr-tr.f)/tr.d;
+    ctx.save();ctx.translate(0,940);ctx.transform(1,0,-.39,1,0,0);
+    for(let y=0,step=74;y<bottom-940;y+=step,step+=4){
+      ctx.drawImage(art.carton,0,870,1672,71,0,y,1672,step+1);
+    }
+    ctx.restore();
+  }else extendGround('#c28a55');
   // The summit pennant unfurls as the first boot reaches the last tread.
   if(p>.78){
     const lift=ease(.78,.92,p),unfold=ease(.852,.98,p);
